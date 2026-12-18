@@ -73,7 +73,8 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * The extras check: each track, place or artwork is marked clear, ask or
   replace. "Clear" needs proof, a file (PDF or photo, up to 10 MB, on the
   private disk, opened by owners and editors only) or an https link. A
-  version can't be made while any extra is open. The version records who
+  version can't be made while any extra is open (Kevin, 18 December 2026).
+  The version records who
   on the job chose each extra and who cleared it, with the proof's SHA-256;
   proof files are never deleted. Signers see the extras, and who chose
   them only when that's a party or themselves; the job's link shows each
