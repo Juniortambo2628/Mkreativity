@@ -36,13 +36,7 @@ class PaymentController extends Controller
 
         $rows = $people->map(function (JobPerson $p) use ($seesFees, $today) {
             $paid = $p->payments->sum('amount');
-            $status = match (true) {
-                $paid >= $p->net_fee => 'paid',
-                $p->pay_by && $p->pay_by->toDateString() < $today => 'overdue',
-                $paid > 0 => 'part-paid',
-                (bool) $p->pay_by => 'due',
-                default => 'no-date',
-            };
+            $status = $p->paymentStatus($paid, $today);
             $row = [
                 'id' => $p->id, 'name' => $p->name, 'part' => $p->part, 'role' => $p->role,
                 'pay_by' => $p->pay_by?->toDateString(), 'status' => $status,

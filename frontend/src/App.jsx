@@ -18,7 +18,9 @@ const JobSign = lazy(() => import('./pages/JobSign'));
 const SignIn = lazy(() => import('./pages/SignIn'));
 const SignUp = lazy(() => import('./pages/SignUp'));
 const AuthPages = lazy(() => import('./pages/AuthPages'));
-const Workspaces = lazy(() => import('./pages/Workspaces'));
+const Work = lazy(() => import('./pages/Work'));
+const WorkJob = lazy(() => import('./pages/WorkJob'));
+const ShootDay = lazy(() => import('./pages/ShootDay'));
 const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
 const Overview = lazy(() => import('./pages/dashboard/Overview'));
 const Notes = lazy(() => import('./pages/dashboard/Notes'));
@@ -33,8 +35,8 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 /**
- * Mkreativity: the public pages (/, /verify, the /demo/sign example), signing in and up, your jobs (/jobs),
- * and the dashboard of the job you open (/dashboard).
+ * Mkreativity: the public pages (/, /verify, the /demo/sign example), signing in and up, your work
+ * (/jobs: every job, one job, its shoot day) and the dashboard of the job you open (/dashboard).
  */
 export default function App() {
   return (
@@ -56,7 +58,9 @@ export default function App() {
                 <Route path="/sign-up" element={<SignUp />} />
                 <Route path="/verify-email/:id/:hash" element={<AuthPages page="verify" />} />
                 <Route path="/accept-invite" element={<AuthPages page="invite" />} />
-                <Route path="/jobs" element={<RequireAuth><Workspaces /></RequireAuth>} />
+                <Route path="/jobs" element={<RequireAuth><Work /></RequireAuth>} />
+                <Route path="/jobs/:slug" element={<RequireAuth><WorkJob /></RequireAuth>} />
+                <Route path="/jobs/:slug/day" element={<RequireAuth><ShootDay /></RequireAuth>} />
                 <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>}>
                   <Route index element={<Overview />} />
                   <Route path="brief" element={<Brief />} />

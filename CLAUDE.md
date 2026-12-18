@@ -79,6 +79,12 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   proof files are never deleted. Signers see the extras, and who chose
   them only when that's a party or themselves; the job's link shows each
   extra's name and how it stands (PR 7).
+* Your work (`/jobs`), one job (`/jobs/{slug}`) and the shoot day
+  (`/jobs/{slug}/day`) show the jobs someone runs and the jobs they sign
+  from a link, never anyone else's. People on a job see their own fee and
+  payment only; the team's fees and payments follow the fee rule above.
+  The job's link goes only to people on the job and to owners. Call-sheet
+  times read as written, in Kenyan time (PR 8).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

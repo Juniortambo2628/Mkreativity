@@ -57,6 +57,21 @@ class JobPerson extends Model
         return $this->total_fee - $this->tax_amount;
     }
 
+    /**
+     * How their payment stands on $today (a Kenyan day, Y-m-d): paid,
+     * overdue, part-paid, due, or no-date. $paid is what's been recorded.
+     */
+    public function paymentStatus(int $paid, string $today): string
+    {
+        return match (true) {
+            $paid >= $this->net_fee => 'paid',
+            $this->pay_by && $this->pay_by->toDateString() < $today => 'overdue',
+            $paid > 0 => 'part-paid',
+            (bool) $this->pay_by => 'due',
+            default => 'no-date',
+        };
+    }
+
     public function revisionLabel(): string
     {
         return $this->name;

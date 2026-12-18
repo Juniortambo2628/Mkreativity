@@ -42,6 +42,8 @@ $config['workspace']['open_routes'] = [
     'api/2fa/*',
     'api/collaborators/accept',
     'api/jobs',
+    'api/work',
+    'api/work/*',
     'api/team',
     'api/team/*',
     'api/console/*',

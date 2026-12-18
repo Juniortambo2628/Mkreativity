@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@okjt/companion": "^0.2.0",
     "@okjt/dashboard": "^0.25.0",
     "@okjt/site": "^0.7.0",
     "@okjt/ui": "^0.11.0",

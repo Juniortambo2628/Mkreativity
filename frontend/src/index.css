@@ -10,6 +10,7 @@
 @source "../node_modules/@okjt/ui/dist";
 @source "../node_modules/@okjt/site/dist";
 @source "../node_modules/@okjt/dashboard/dist";
+@source "../node_modules/@okjt/companion/dist";
 
 /* "fit": desktop viewports tall enough for the dashboard's fixed-height
    lists (AdminPageLayout `fill`), where only the rows scroll. */
