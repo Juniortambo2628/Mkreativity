@@ -1,0 +1,111 @@
+/**
+ * The pieces every Mkreativity page is built from, as in the approved
+ * prototype (handoff/prototype/src/Screens.jsx). Styles come from ui.js.
+ */
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { Container, Eyebrow } from '@okjt/site';
+import { BlurWords, CountUp, HugeCard, Reveal, useStill } from '../motion.jsx';
+import { TITLE_XL, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL } from '../ui.js';
+
+const tones = {
+  ok: 'bg-[#1f3a2c]/85 text-[#b9e2c6]',
+  wait: 'bg-[#3a2c12]/85 text-[#f3d9a0]',
+  risk: 'bg-[#401c14]/85 text-[#f6b8a8]',
+  info: 'bg-surface text-ink',
+};
+
+/* A status tag: the kit Chip's shape, coloured by what it means. */
+export function Pill({ tone = 'info', children }) {
+  return <span className={`${TAG} backdrop-blur ${tones[tone]}`}>{children}</span>;
+}
+
+export function Frost({ className = '', children }) {
+  return <div className={`frost ${RADIUS} p-5 sm:p-7 ${className}`}>{children}</div>;
+}
+
+export function PanelTitle({ children, className = '' }) {
+  return <p className={`${PANEL_TITLE} ${className}`}>{children}</p>;
+}
+
+export function Btn({ variant = 'light', className = '', children, ...rest }) {
+  return <button type="button" className={`${BTN} okjt-pill-${variant} ${className}`} {...rest}>{children}</button>;
+}
+
+export function Row({ k, v }) {
+  return (
+    <div className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-white/10 py-3 text-sm last:border-0">
+      <span className="text-muted">{k}</span><span className="text-ink">{v}</span>
+    </div>
+  );
+}
+
+/* The row of big numbers under a title: the home page hero uses the same one. */
+export function StatRow({ stats }) {
+  return (
+    <div className="flex flex-wrap divide-x divide-white/15">
+      {stats.map(([n, pre, l, suf = '']) => (
+        <div key={l} className="px-5 py-1 first:pl-0 sm:px-7">
+          <p className={STAT_NUM}>{typeof n === 'number' ? <CountUp to={n} prefix={pre} suffix={suf} /> : n}</p>
+          <p className={STAT_LABEL}>{l}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Top of a page: eyebrow, the one big title, a line, actions and the numbers. */
+export function PageTop({ eyebrow, title, lead, actions, stats }) {
+  return (
+    <Container as="section" className="pb-14 pt-36 sm:pt-40">
+      <Reveal now y={10}><Eyebrow>{eyebrow}</Eyebrow></Reveal>
+      <h1 className={`mt-5 max-w-6xl ${TITLE_XL} text-ink`}><BlurWords text={title} /></h1>
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+        <Reveal now delay={0.4}>
+          {lead && <p className="max-w-xl text-lg leading-relaxed text-body">{lead}</p>}
+          {actions && <div className="mt-7 flex flex-wrap gap-3">{actions}</div>}
+        </Reveal>
+        {stats && <Reveal now delay={0.6}><StatRow stats={stats} /></Reveal>}
+      </div>
+    </Container>
+  );
+}
+
+export function Section({ eyebrow, children, className = '' }) {
+  return (
+    <section className={`px-3 pb-20 sm:px-4 ${className}`}>
+      {eyebrow && <div className="mb-6 px-3 sm:px-6"><Eyebrow>{eyebrow}</Eyebrow></div>}
+      {children}
+    </section>
+  );
+}
+
+/* Phone pages (signing, shoot day...): a huge photo card, then glass panels. */
+export function Phone({ image, eyebrow, title, step, children }) {
+  return (
+    <div className="okjt-site min-h-screen text-body">
+      <div className="buni-bg" style={{ backgroundImage: `url(${image})` }} />
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between px-4">
+        <Link to="/"><img src="/brand/logo-light.svg" alt="Mkreativity" className="h-5" /></Link>
+        <span className="frost rounded-full px-4 py-1.5 text-xs text-ink">{step}</span>
+      </header>
+      <main className="mx-auto max-w-md space-y-3 px-3 pb-10">
+        <HugeCard image={image} meta={[eyebrow]} title={title} as="h1" className="!h-[62svh]" />
+        {children}
+      </main>
+    </div>
+  );
+}
+
+/* A soft light that follows the pointer on the home page. */
+export function CursorLight() {
+  const ref = useRef(null);
+  const still = useStill();
+  useEffect(() => {
+    if (still) return undefined;
+    const m = (e) => { if (ref.current) ref.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; };
+    window.addEventListener('pointermove', m);
+    return () => window.removeEventListener('pointermove', m);
+  }, [still]);
+  return still ? null : <div ref={ref} className="buni-cursor" aria-hidden="true" />;
+}

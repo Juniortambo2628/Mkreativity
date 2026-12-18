@@ -9,6 +9,10 @@ import { site } from './site.config';
 import RequireAuth from './components/RequireAuth';
 import Home from './pages/Home';
 
+const Verify = lazy(() => import('./pages/Verify'));
+const DemoSign = lazy(() => import('./pages/DemoSign'));
+const NotReady = lazy(() => import('./pages/NotReady'));
+
 const SignIn = lazy(() => import('./pages/SignIn'));
 const SignUp = lazy(() => import('./pages/SignUp'));
 const AuthPages = lazy(() => import('./pages/AuthPages'));
@@ -21,7 +25,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 /**
- * Mkreativity: the public pages (/), signing in and up, your jobs (/jobs),
+ * Mkreativity: the public pages (/, /verify, the /demo/sign example), signing in and up, your jobs (/jobs),
  * and the dashboard of the job you open (/dashboard).
  */
 export default function App() {
@@ -34,6 +38,10 @@ export default function App() {
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/verify" element={<Verify />} />
+                <Route path="/demo/sign" element={<DemoSign />} />
+                <Route path="/advocates" element={<NotReady eyebrow="For advocates" />} />
+                <Route path="/check" element={<NotReady eyebrow="Check a brand contract" image="creator" />} />
                 <Route path="/sign-in" element={<SignIn />} />
                 <Route path="/sign-up" element={<SignUp />} />
                 <Route path="/verify-email/:id/:hash" element={<AuthPages page="verify" />} />

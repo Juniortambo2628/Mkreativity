@@ -36,7 +36,7 @@ Emails (verification, invitations) go to `backend/storage/logs/laravel.log` unti
 cd backend && php artisan test
 ```
 ```bash
-cd frontend && npm run build
+cd frontend && npm test && npm run build
 ```
 ```bash
 bash deploy/tests/bootstrap-vps.test.sh
@@ -51,6 +51,8 @@ pwsh deploy/tests/setup-staging.tests.ps1
 |---|---|
 | Colours and fonts | `frontend/okjt.config.js` (`npm run theme` writes `src/okjt-theme.css`) |
 | Public pages: words, links, footer, SEO | `frontend/src/site.config.jsx`, `frontend/src/pages/` |
+| Shared pieces, styles, motion, photos | `frontend/src/components/Parts.jsx`, `ui.js`, `motion.jsx`, `photos.js` (`P('key')`) |
+| Logo and favicon sources | `brand/` (served copies in `frontend/public/`) |
 | Dashboard: sidebar, roles, modules | `frontend/src/dashboard.config.js` |
 | Roles, messages, features on the server | `backend/config/okjt.php` (over the kit's `vendor/okjt/laravel-kit/config/okjt.php`) |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
