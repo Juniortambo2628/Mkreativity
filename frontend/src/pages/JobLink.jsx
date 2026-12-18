@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Frost, PanelTitle, Phone, Row } from '../components/Parts.jsx';
+import { Frost, PanelTitle, Phone, Pill, Row } from '../components/Parts.jsx';
+import { EXTRA_STATUS, extraKind } from '../licence';
 import { BTN } from '../ui.js';
 import { P } from '../photos.js';
 import api from '../services/api';
@@ -58,6 +59,17 @@ export default function JobLink() {
             <Row key={`${c.starts_at}${c.title}`}
               k={`${days.length > 1 ? `${day(c.starts_at)}, ` : ''}${time(c.starts_at)}${c.ends_at ? `–${time(c.ends_at)}` : ''}`}
               v={<>{c.title}{c.location && <span className="text-muted"> · {c.location}</span>}{c.notes && <span className="mt-1 block text-muted">{c.notes}</span>}</>} />
+          ))}
+        </Frost>
+      )}
+      {job.extras?.length > 0 && (
+        <Frost>
+          <PanelTitle className="mb-3">The extras</PanelTitle>
+          {job.extras.map((e) => (
+            <div key={`${e.kind}${e.name}`} className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm last:border-0">
+              <span className="min-w-0 text-ink">{e.name}<span className="text-muted"> · {extraKind(e.kind)}</span></span>
+              <Pill tone={EXTRA_STATUS[e.status]?.tone}>{EXTRA_STATUS[e.status]?.label}</Pill>
+            </div>
           ))}
         </Frost>
       )}

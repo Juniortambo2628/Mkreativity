@@ -6,7 +6,7 @@ import { Btn, Field, Frost, PanelTitle, Phone, Pill, Row, Tick } from '../compon
 import { P } from '../photos.js';
 import api from '../services/api';
 import { day, dayTime, kes, list, taxOn } from '../format';
-import { PAYERS, renewalFee, usageLines } from '../licence';
+import { EXTRA_STATUS, PAYERS, chosenBy, extraKind, renewalFee, usageLines } from '../licence';
 
 /**
  * Signing your part of a job's licence from its link (/j/:token/sign):
@@ -140,6 +140,21 @@ function Document({ doc, sha }) {
         </ul>
         {parties.length > 0 && <p className="mt-4 text-sm text-soft">The licence is with {list(parties.map((p) => p.name))}.</p>}
       </Frost>
+      {doc.extras?.length > 0 && (
+        <Frost>
+          <PanelTitle className="mb-2">The extras</PanelTitle>
+          <p className="mb-3 text-sm text-soft">The music, places and artwork in the work. Each one is cleared, with proof kept on the job.</p>
+          {doc.extras.map((e) => (
+            <div key={`${e.kind}${e.name}`} className="border-b border-white/10 py-3 text-sm last:border-0">
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0 text-ink">{e.name}<span className="text-muted"> · {extraKind(e.kind)}</span></span>
+                <Pill tone={EXTRA_STATUS[e.status]?.tone}>{EXTRA_STATUS[e.status]?.label}</Pill>
+              </div>
+              <p className="mt-1 text-muted">{[e.detail, chosenBy(e.chosen_by), e.cleared_at && `cleared ${day(e.cleared_at)}`].filter(Boolean).join(' · ')}</p>
+            </div>
+          ))}
+        </Frost>
+      )}
       {payer && !(doc.you.day_rate + doc.you.usage_fee) ? (
         <Frost>
           <PanelTitle className="mb-2">The fees</PanelTitle>

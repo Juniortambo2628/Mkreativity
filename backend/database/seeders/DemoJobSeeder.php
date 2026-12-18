@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Brief;
 use App\Models\CallSheetItem;
+use App\Models\Extra;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\User;
@@ -31,7 +32,7 @@ class DemoJobSeeder extends Seeder
         $job = Job::firstOrCreate(['slug' => 'coastal-linen-demo'], ['name' => 'Coastal Linen (example)', 'status' => 'active', 'account_id' => $account->id]);
         $owner->setRoleIn($job, config('okjt.roles.owner'));
 
-        CurrentWorkspace::run($job, function () {
+        CurrentWorkspace::run($job, function () use ($owner) {
             Brief::updateOrCreate([], [
                 'kind' => 'Photo shoot', 'shoot_on' => '2027-01-03', 'location' => 'Diani',
                 'brief' => 'The summer lookbook: linen shirts and evening wear by the sea. Natural light, relaxed and warm.',
@@ -49,6 +50,16 @@ class DemoJobSeeder extends Seeder
                 ] as $person) {
                     JobPerson::create($person);
                 }
+            }
+
+            // No music; the place, cleared with the owner's permission (an example link).
+            if (Extra::count() === 0) {
+                Extra::create([
+                    'kind' => 'place', 'name' => 'A private beach house', 'detail' => 'Diani: the terrace, the pool deck and Villa 2',
+                    'chosen_by_person_id' => JobPerson::where('part', 'brand')->value('id'), 'status' => 'clear',
+                    'proof_link' => 'https://example.com/permission/beach-house', 'proof_note' => 'Example: written permission from the owner.',
+                    'cleared_by' => $owner->id, 'cleared_at' => '2026-12-17 10:00',
+                ]);
             }
 
             if (CallSheetItem::count() === 0) {

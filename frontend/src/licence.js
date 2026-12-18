@@ -1,6 +1,5 @@
-import { day, list } from './format';
+import { day, list, partLabel } from './format';
 
-/** What renewing pays someone again: their usage fee times the agreed percentage (as the server works it out). */
 // Paid again on renewal: the whole fee (day rate and usage fee, before tax) times the agreed percentage.
 export const renewalFee = (fee, percent) => (percent == null ? null : Math.round(((Number(fee) || 0) * percent) / 100));
 
@@ -25,3 +24,24 @@ export function usageLines(work = {}) {
 
 /** The brand and any agency: who the licence is with. */
 export const PAYERS = ['brand', 'agency'];
+
+/** The kinds of extra (the server's Extra::KINDS). */
+export const EXTRA_KINDS = [
+  { value: 'music', label: 'Music' },
+  { value: 'place', label: 'A place' },
+  { value: 'artwork', label: 'Artwork' },
+];
+export const extraKind = (k) => EXTRA_KINDS.find((x) => x.value === k)?.label || k;
+
+/** How an extra stands, and the status tag's tone for it (the server's Extra::STATUSES). */
+export const EXTRA_STATUS = {
+  clear: { tone: 'ok', label: 'Clear', hint: 'Allowed, and the proof is attached.' },
+  ask: { tone: 'wait', label: 'Ask', hint: 'Not cleared yet: ask whose it is.' },
+  replace: { tone: 'risk', label: 'Replace', hint: 'Can’t be used: swap it for something else.' },
+};
+
+/** Who chose an extra, as a signer is shown it: a name for the parties and themselves, otherwise the part. */
+export function chosenBy(c) {
+  if (!c) return '';
+  return c.name ? `Chosen by ${c.name}` : `Chosen by the ${partLabel(c.part).toLowerCase()}`;
+}

@@ -2,6 +2,7 @@
 
 namespace App\Signing;
 
+use App\Models\Extra;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\LicenceVersion;
@@ -10,7 +11,8 @@ use App\Models\LicenceVersion;
  * What a licence version freezes, and what each signer is shown from it.
  *
  * A version holds the whole plan: the work and its usage, everyone on the
- * job with their part and fee, and the wording. A signer is shown their own
+ * job with their part and fee, the extras (each track, place or artwork,
+ * cleared with proof, who chose it and who cleared it), and the wording. A signer is shown their own
  * part: the brand and any agency (who the licence is with), themselves and
  * their own fee. Nobody is shown anyone else's fee, the brand and the
  * agency included (Kevin, 18 December 2026).
@@ -39,6 +41,16 @@ class Terms
             return [null, 'Add the people on the job first.'];
         }
 
+        $extras = $job->extras()->withoutGlobalScopes()->with(['chosenBy' => fn ($q) => $q->withoutGlobalScopes(), 'clearer:id,name'])->orderBy('id')->get();
+        $open = $extras->where('status', '!=', 'clear');
+        if ($open->isNotEmpty()) {
+            $ask = $open->where('status', 'ask')->count();
+            $replace = $open->where('status', 'replace')->count();
+            $left = collect([$ask ? "{$ask} to ask about" : null, $replace ? "{$replace} to replace" : null])->filter()->join(' and ');
+
+            return [null, "Clear the extras first: {$left}. Every track, place and artwork needs its proof before anyone signs."];
+        }
+
         $work = [];
         foreach (self::WORK as $field) {
             $value = $brief->{$field};
@@ -53,7 +65,22 @@ class Terms
                 'tax_percent' => $p->tax_percent, 'pay_by' => $p->pay_by?->format('Y-m-d'),
             ])->all(),
             'wording' => LicenceWording::current(),
-        ], null];
+        ] + ($extras->isEmpty() ? [] : ['extras' => $extras->map(fn (Extra $e) => self::extra($e))->all()]), null];
+    }
+
+    /**
+     * An extra as a version freezes it. Only when a job has extras: a version
+     * made before the extras check, or for a job without any, stays as it was.
+     */
+    private static function extra(Extra $e): array
+    {
+        return [
+            'kind' => $e->kind, 'name' => $e->name, 'detail' => $e->detail, 'status' => $e->status,
+            'chosen_by' => $e->chosenBy ? ['ref' => $e->chosenBy->id, 'name' => $e->chosenBy->name, 'part' => $e->chosenBy->part] : null,
+            'cleared_by' => $e->clearer?->name,
+            'cleared_at' => $e->cleared_at?->toIso8601String(),
+            'proof' => ['file' => $e->proof_name, 'sha256' => $e->proof_sha256, 'link' => $e->proof_link, 'note' => $e->proof_note],
+        ];
     }
 
     /** The version as one document: what its fingerprint (sha256) covers. */
@@ -79,6 +106,18 @@ class Terms
             'parties' => $people->whereIn('part', self::PARTIES)->map($named)->values()->all(),
             'you' => collect($you)->except('ref')->all(),
         ];
+        // The extras, with who chose each when that's a party or the signer;
+        // otherwise only their part. The proof itself stays inside the job.
+        if (isset($version->terms['extras'])) {
+            $document['extras'] = collect($version->terms['extras'])->map(fn ($e) => [
+                'kind' => $e['kind'], 'name' => $e['name'], 'detail' => $e['detail'], 'status' => $e['status'],
+                'chosen_by' => $e['chosen_by'] ? (in_array($e['chosen_by']['part'], self::PARTIES, true) || $e['chosen_by']['ref'] === $personId
+                    ? ['name' => $e['chosen_by']['name'], 'part' => $e['chosen_by']['part']]
+                    : ['name' => null, 'part' => $e['chosen_by']['part']]) : null,
+                'cleared_at' => $e['cleared_at'],
+                'proof_sha256' => $e['proof']['sha256'],
+            ])->all();
+        }
 
         return $document;
     }

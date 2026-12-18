@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Extra;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Console\Commands\RemindRenewals;
@@ -34,7 +35,7 @@ class LicenceController extends Controller
     {
         $job = $this->job();
         $current = LicenceVersion::with('maker:id,name')->latest('number')->first();
-        [$terms] = Terms::fromPlan($job);
+        [$terms, $waiting] = Terms::fromPlan($job);
         $signatures = $current ? $current->signatures()->get()->keyBy('job_person_id') : collect();
         $inVersion = collect($current?->terms['people'] ?? [])->pluck('ref');
 
@@ -59,6 +60,9 @@ class LicenceController extends Controller
             'versions' => LicenceVersion::withCount('signatures')->latest('number')->get(['id', 'number', 'sha256', 'created_at'])
                 ->map(fn ($v) => ['number' => $v->number, 'sha256' => $v->sha256, 'made_at' => $v->created_at, 'signatures' => $v->signatures_count]),
             'renewal' => $this->renewal($current),
+            // Why a version can't be made yet (the brief, the people, or extras still open), or null.
+            'waiting_on' => $waiting,
+            'extras_open' => Extra::where('status', '!=', 'clear')->count(),
             'can_make' => $this->canWrite(),
         ]);
     }

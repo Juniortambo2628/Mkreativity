@@ -13,7 +13,8 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
 
 /**
  * The job's one shareable link (/j/{token}). Anyone with it sees the plan:
- * the brief, the usage, the call sheet and how many people are on the job.
+ * the brief, the usage, the call sheet, the extras and how many people are
+ * on the job.
  * Names, contacts and fees stay inside the job. Whether there's a version
  * of the licence to sign is shown too; someone on the job opens their own
  * part and signs it with a code (SigningController).
@@ -49,6 +50,8 @@ class JobLinkController extends Controller
             'name' => $job->name,
             'brief' => $brief?->only(['kind', 'shoot_on', 'location', 'brief', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive']),
             'call_sheet' => $job->callSheet()->get(['starts_at', 'ends_at', 'title', 'location', 'notes']),
+            // The extras and how they stand; who chose them and the proof stay inside the job.
+            'extras' => $job->extras()->orderBy('id')->get(['kind', 'name', 'status']),
             'people' => collect(JobPerson::PARTS)->mapWithKeys(fn ($p) => [$p => $parts[$p] ?? 0]),
             'signing' => ['version' => LicenceVersion::currentFor($job)?->number],
         ]);

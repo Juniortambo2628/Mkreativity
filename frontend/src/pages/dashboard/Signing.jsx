@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FilePen, FileSignature, History, ShieldCheck } from 'lucide-react';
 import {
@@ -42,7 +43,14 @@ export default function Signing() {
       actions={data?.can_make ? [{ id: 'make-version', label: current ? 'Make a new version' : 'Make version 1', icon: FilePen, onClick: () => make.run() }] : []}
     >
       <div className="space-y-4">
-        {current?.out_of_date && (
+        {data?.waiting_on && (current || data.extras_open > 0) ? (
+          <AdminCard>
+            <p className="text-sm text-soft">
+              {current ? `The plan has changed since version ${current.number}, but a new version can’t be made yet. ` : ''}{data.waiting_on}
+              {data.extras_open > 0 && <> <Link to="/dashboard/extras" className="font-medium text-accent-strong hover:underline">Open the extras</Link></>}
+            </p>
+          </AdminCard>
+        ) : current?.out_of_date && (
           <AdminCard>
             <p className="text-sm text-soft">The plan has changed since version {current.number}. Make a new version so everyone signs what’s agreed now.</p>
           </AdminCard>
