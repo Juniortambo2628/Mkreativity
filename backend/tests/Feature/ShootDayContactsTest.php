@@ -125,6 +125,10 @@ class ShootDayContactsTest extends TestCase
         $work = $this->actingAs($this->achieng, 'sanctum')->getJson("/api/work/{$this->slug}")->assertOk()
             ->assertJsonPath('data.contact', ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'phone' => '07** *** 902']);
         $this->assertStringNotContainsString('345', $work->getContent());
+        // The full number, only when someone on the job asks to see it.
+        $this->postJson("/api/work/{$this->slug}/contact")->assertOk()->assertJsonPath('data.phone', '0712 345 902');
+        $this->actingAs($this->owner, 'sanctum')->postJson("/api/work/{$this->slug}/contact")->assertOk();
+        $this->actingAs($this->user('stranger@example.com', 'Stranger'), 'sanctum')->postJson("/api/work/{$this->slug}/contact")->assertNotFound();
         $token = $this->actingAs($this->owner, 'sanctum')->getJson('/api/job-link', $this->h)->json('data.token');
         $this->app['auth']->forgetGuards();
         $this->assertStringNotContainsString('902', $this->getJson("/api/link/{$token}")->assertOk()->getContent());
@@ -135,5 +139,6 @@ class ShootDayContactsTest extends TestCase
         $this->actingAs($viewer, 'sanctum')->putJson('/api/call-sheet/contact', ['person_id' => null], $this->h)->assertForbidden();
         $this->actingAs($this->owner, 'sanctum')->deleteJson("/api/people/{$this->ids['Nia W.']}", [], $this->h)->assertOk();
         $this->actingAs($this->achieng, 'sanctum')->getJson("/api/work/{$this->slug}")->assertJsonPath('data.contact', null);
+        $this->postJson("/api/work/{$this->slug}/contact")->assertNotFound();
     }
 }

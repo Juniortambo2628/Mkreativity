@@ -92,6 +92,10 @@ describe('the signed-in pages', () => {
     expect(screen.getByText(/Contact on set: Nia W\., photographer,/)).toBeInTheDocument();
     expect(screen.getByText('07** *** 902')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /902/ })).not.toBeInTheDocument();
+    api.post = vi.fn(() => Promise.resolve({ data: { phone: '0712 345 902' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the number' }));
+    expect(await screen.findByRole('link', { name: '0712 345 902' })).toHaveAttribute('href', 'tel:0712345902');
+    expect(api.post).toHaveBeenCalledWith('/work/coastal-linen/contact');
 
     const team = { ...JOB, you: null, role: 'owner', signed: { count: 1, of: 3 }, extras: [{ kind: 'music', name: 'Pwani Breeze', status: 'ask' }], team: { sees_fees: true, people: [] } };
     const toSign = { ...JOB, you: { ...JOB.you, signed_at: null, to_sign: true } };

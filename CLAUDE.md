@@ -103,7 +103,8 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   directly; Mkreativity only passes it on. The contact on set is someone on
   the job with a phone, chosen on the Call sheet page; everyone on the job
   sees their name and their number masked ("07** *** 902", Kevin, 18
-  December 2026) on the shoot day, never the public link (PR 10).
+  December 2026) on the shoot day, never the public link; "Show the
+  number" gives people on the job the full one to call (PR 10).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

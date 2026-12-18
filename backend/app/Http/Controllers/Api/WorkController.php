@@ -36,6 +36,7 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *   GET /work          your jobs, with the numbers that matter
  *   GET /work/{slug}   one job: the licence, the extras, your fee or everyone's payments, the call sheet, the contact on set
  *   PUT /work/{slug}/mpesa  your M-Pesa number on that job, for the brand to pay you directly
+ *   POST /work/{slug}/contact  the contact on set's full number, when someone on the job asks to see it
  *
  * Both are open routes (no X-Workspace): each job is read in its own workspace.
  */
@@ -143,6 +144,26 @@ class WorkController extends Controller
         });
 
         return $this->successResponse(['mpesa' => KenyanPhone::display($number)], 'Saved. The brand pays you on this number, directly.');
+    }
+
+    /** The contact on set's full number: shown only when someone on the job asks for it ("Show the number"). */
+    public function revealContact(Request $request, string $slug): JsonResponse
+    {
+        $j = $this->jobs($request->user())->first(fn ($j) => $j['job']->slug === $slug);
+        if (! $j) {
+            return $this->notFoundResponse('This job isn’t one of yours. Open it from the link you were sent.');
+        }
+        $phone = CurrentWorkspace::run($j['job'], function () {
+            $brief = Brief::first();
+            $p = $brief?->on_set_contact_id ? JobPerson::find($brief->on_set_contact_id) : null;
+
+            return $p?->phone;
+        });
+        if (! $phone) {
+            return $this->notFoundResponse('There’s no contact on set for this job yet.');
+        }
+
+        return $this->successResponse(['phone' => KenyanPhone::display(KenyanPhone::normalise($phone)) ?? $phone]);
     }
 
     /** The job's contact on set, when there is one: name, part and their phone, masked ("07** *** 902"; Kevin, 18 December 2026). */

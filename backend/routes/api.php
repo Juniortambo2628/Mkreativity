@@ -60,6 +60,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::get('/work', [WorkController::class, 'index']);
     Route::get('/work/{slug}', [WorkController::class, 'show']);
     Route::put('/work/{slug}/mpesa', [WorkController::class, 'mpesa'])->middleware('throttle:10,1');
+    Route::post('/work/{slug}/contact', [WorkController::class, 'revealContact'])->middleware('throttle:10,1');
     Route::get('/jobs', [JobController::class, 'index']);
     Route::post('/jobs', [JobController::class, 'store'])->middleware('throttle:10,1,new-workspace');
 

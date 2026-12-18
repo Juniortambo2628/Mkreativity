@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CompanionPage, Notices, NowNext, TaskList, getLiveStatus, useNow } from '@okjt/companion';
@@ -52,10 +53,34 @@ export function shootTasks(job, { dashboard } = {}) {
   return tasks;
 }
 
-/** Who to ask for on set: everyone on the job sees it, never the public link. The number comes masked ("07** *** 902"). */
-function Contact({ c }) {
+/**
+ * Who to ask for on set: everyone on the job sees it, never the public link.
+ * The number comes masked ("07** *** 902"); "Show the number" asks for the
+ * full one, to call.
+ */
+function Contact({ slug, c }) {
+  const [phone, setPhone] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const who = c.role ? `${c.name}, ${c.role.toLowerCase()}` : `${c.name} (${partLabel(c.part).toLowerCase()})`;
-  return <>Contact on set: {who}, <span className="font-semibold">{c.phone}</span></>;
+  const show = async () => {
+    setBusy(true); setFailed(false);
+    try { setPhone((await api.post(`/work/${slug}/contact`)).data.phone); } catch { setFailed(true); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      Contact on set: {who},{' '}
+      {phone
+        ? <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="font-semibold underline underline-offset-4">{phone}</a>
+        : <span className="font-semibold">{c.phone}</span>}
+      {!phone && (
+        <span className="mt-2 block">
+          <button type="button" onClick={show} disabled={busy} className="font-semibold text-accent underline underline-offset-4 disabled:opacity-60">Show the number</button>
+          {failed && <span className="ml-2 text-xs">That didn’t work. Try again in a moment.</span>}
+        </span>
+      )}
+    </>
+  );
 }
 
 /**
@@ -91,7 +116,7 @@ export default function ShootDay() {
     <Phone image={P('beach')} eyebrow={[shoot, job.location].filter(Boolean).join(' · ') || job.name} title="Shoot day." step={job.name}>
       <div className="buni-companion">
         <CompanionPage
-          nowNext={<NowNext items={items} status={live} notice={job.contact && <Contact c={job.contact} />} emptyText="The call sheet appears here once it’s written." doneText="That’s everything on the call sheet." />}
+          nowNext={<NowNext items={items} status={live} notice={job.contact && <Contact slug={slug} c={job.contact} />} emptyText="The call sheet appears here once it’s written." doneText="That’s everything on the call sheet." />}
           tasks={<TaskList tasks={shootTasks(job, { dashboard })} linkAs={RouterLink} title="Your tasks" emptyText="Nothing to do. Enjoy the shoot." />}
           notices={<Notices notices={notes} title="On the day" emptyText="No notes on the call sheet." storageKey={`mkreativity-day-${slug}`} />}
         />
