@@ -23,3 +23,7 @@ export const PARTS = [
   { value: 'crew', label: 'Crew', one: 'crew member', plural: 'crew' },
 ];
 export const partLabel = (p) => PARTS.find((x) => x.value === p)?.label || p;
+
+const dayTimeFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+/** "18 December 2026, 14:05" */
+export const dayTime = (v) => (asDate(v) ? dayTimeFmt.format(asDate(v)).replace(' at ', ', ') : '');

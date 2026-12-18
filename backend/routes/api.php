@@ -5,14 +5,17 @@ use App\Http\Controllers\Api\BriefController;
 use App\Http\Controllers\Api\CallSheetController;
 use App\Http\Controllers\Api\FeeAccessController;
 use App\Http\Controllers\Api\JobLinkController;
+use App\Http\Controllers\Api\LicenceController;
 use App\Http\Controllers\Api\JobPersonController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\RevisionController;
+use App\Http\Controllers\Api\SigningController;
 use Illuminate\Support\Facades\Route;
 use Okjt\Kit\Http\Controllers\CollaborationController;
 use Okjt\Kit\Http\Controllers\ConsoleController;
 use Okjt\Kit\Http\Controllers\EmailVerificationController;
+use Okjt\Kit\Http\Controllers\LoginCodeController;
 use Okjt\Kit\Http\Controllers\NotificationController;
 use Okjt\Kit\Http\Controllers\TeamController;
 use Okjt\Kit\Http\Controllers\TwoFactorController;
@@ -27,6 +30,9 @@ use Okjt\Kit\Http\Middleware\EnsureSuperadmin;
 Route::middleware('throttle:15,1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/verify-2fa', [AuthController::class, 'verify2fa']);
+    // Signing in with a code by email: how people whose account came from signing get in.
+    Route::post('/login-code', [LoginCodeController::class, 'request'])->middleware('throttle:5,1,login-code');
+    Route::post('/login-code/verify', [LoginCodeController::class, 'verify']);
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1,register');
     Route::post('/email/verify', [EmailVerificationController::class, 'verify']);
     Route::post('/email/resend', [EmailVerificationController::class, 'resend']);
@@ -35,6 +41,10 @@ Route::middleware('throttle:15,1')->group(function () {
 
 // A job's shareable link: anyone with it sees the plan (no names, contacts or fees).
 Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
+// Signing from it: a code by email, their part, then the signature and its proof record.
+Route::post('/link/{token}/sign/code', [SigningController::class, 'code'])->middleware('throttle:6,1,signing-code');
+Route::post('/link/{token}/sign/open', [SigningController::class, 'show'])->middleware('throttle:20,1,signing-open');
+Route::post('/link/{token}/sign', [SigningController::class, 'sign'])->middleware('throttle:10,1,signing');
 
 Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -82,6 +92,11 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::get('/job-link', [JobLinkController::class, 'show']);
         Route::post('/job-link/reset', [JobLinkController::class, 'reset']);
     });
+
+    // Its licence: versions to sign, who has signed, and the proof records.
+    Route::get('/licence', [LicenceController::class, 'index']);
+    Route::post('/licence', [LicenceController::class, 'store'])->middleware('throttle:10,1,licence');
+    Route::get('/licence/signatures/{signature}', [LicenceController::class, 'proof']);
 
     Route::get('/notes', [NoteController::class, 'index']);
     Route::post('/notes', [NoteController::class, 'store']);

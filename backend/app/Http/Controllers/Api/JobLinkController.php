@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Job;
 use App\Models\JobPerson;
+use App\Models\LicenceVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -13,9 +14,9 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
 /**
  * The job's one shareable link (/j/{token}). Anyone with it sees the plan:
  * the brief, the usage, the call sheet and how many people are on the job.
- * Names, contacts and fees stay inside the job.
- * TODO(PR 4): someone on the job opens their own part (and signs) from this
- * link with a one-time code, which quietly creates their account.
+ * Names, contacts and fees stay inside the job. Whether there's a version
+ * of the licence to sign is shown too; someone on the job opens their own
+ * part and signs it with a code (SigningController).
  */
 class JobLinkController extends Controller
 {
@@ -49,6 +50,7 @@ class JobLinkController extends Controller
             'brief' => $brief?->only(['kind', 'shoot_on', 'location', 'brief', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive']),
             'call_sheet' => $job->callSheet()->get(['starts_at', 'ends_at', 'title', 'location', 'notes']),
             'people' => collect(JobPerson::PARTS)->mapWithKeys(fn ($p) => [$p => $parts[$p] ?? 0]),
+            'signing' => ['version' => LicenceVersion::currentFor($job)?->number],
         ]);
     }
 

@@ -1,6 +1,7 @@
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Frost, PanelTitle, Phone, Row } from '../components/Parts.jsx';
+import { BTN } from '../ui.js';
 import { P } from '../photos.js';
 import api from '../services/api';
 import { PARTS, day, list, time } from '../format';
@@ -8,7 +9,8 @@ import { PARTS, day, list, time } from '../format';
 /**
  * A job's one shareable link (/j/:token): the brief, where the work may run,
  * the call sheet and who's on the job. Names, contacts and fees aren't shown.
- * TODO(PR 4): your own part and fee, and signing, after a one-time code.
+ * Once there's a version of the licence, people on the job open their own
+ * part and sign it from here (JobSign).
  */
 export default function JobLink() {
   const { token } = useParams();
@@ -65,6 +67,15 @@ export default function JobLink() {
           <p className="text-sm leading-relaxed text-body">{list(who)}. Each person sees their own fee when they open their part.</p>
         </Frost>
       )}
+      <Frost>
+        <PanelTitle className="mb-2">{job.signing?.version ? 'Are you on this job?' : 'Signing'}</PanelTitle>
+        {job.signing?.version ? (
+          <>
+            <p className="text-sm leading-relaxed text-body">Open your own part with a code sent to your email: what you’re agreeing to and your fee. Then sign it on your phone.</p>
+            <Link to={`/j/${token}/sign`} className={`${BTN} okjt-pill-light mt-5 w-full !py-3.5`}>Open my part and sign</Link>
+          </>
+        ) : <p className="text-sm leading-relaxed text-body">The licence isn’t ready to sign yet. Whoever runs the job will tell you when it is.</p>}
+      </Frost>
     </Phone>
   );
 }
