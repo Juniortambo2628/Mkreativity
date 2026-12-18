@@ -44,6 +44,7 @@ class Terms
             'people' => $people->map(fn (JobPerson $p) => [
                 'ref' => $p->id, 'name' => $p->name, 'part' => $p->part, 'role' => $p->role,
                 'day_rate' => $p->day_rate, 'usage_fee' => $p->usage_fee,
+                'tax_percent' => $p->tax_percent, 'pay_by' => $p->pay_by?->format('Y-m-d'),
             ])->all(),
             'wording' => LicenceWording::current(),
         ], null];

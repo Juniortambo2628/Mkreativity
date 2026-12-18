@@ -20,7 +20,7 @@ const wording = { status: 'placeholder', reference: 'draft-0', text: 'The final 
 const model = {
   licence: { job: 'Coastal Linen', version: 2, version_sha256: 'b'.repeat(64) }, wording, work,
   parties: [{ name: 'Coastal Linen', part: 'brand', role: null }],
-  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000 },
+  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000, tax_percent: 5, pay_by: '2027-01-10' },
 };
 const fail = (status, data) => Promise.reject(Object.assign(new Error(String(status)), { response: { status, data } }));
 
@@ -62,7 +62,9 @@ describe('signing from the job link', () => {
     expect(api.post).toHaveBeenCalledWith('/link/tok/sign/open', { email: 'achieng@example.com', code: '482916' });
     expect(screen.getByText('The work may run on Instagram and TikTok, including paid adverts.')).toBeInTheDocument();
     expect(screen.getByText('KES 15,000')).toBeInTheDocument();
-    expect(screen.getByText('KES 25,000')).toBeInTheDocument();
+    expect(screen.getByText('Tax deducted (5%)')).toBeInTheDocument();
+    expect(screen.getByText('KES 1,250')).toBeInTheDocument();
+    expect(screen.getByText('KES 23,750 by 10 January 2027')).toBeInTheDocument();
     expect(screen.getByText('The licence is with Coastal Linen.')).toBeInTheDocument();
     expect(screen.getByText('Draft')).toBeInTheDocument();
     expect(screen.getByText(SHA)).toBeInTheDocument();
@@ -81,7 +83,7 @@ describe('signing from the job link', () => {
   });
 
   it('tells the brand each person signs their own fee, and asks to start again when the licence changed', async () => {
-    await reachDocument({ ...model, you: { name: 'Coastal Linen', part: 'brand', role: null, day_rate: 0, usage_fee: 0 } });
+    await reachDocument({ ...model, you: { name: 'Coastal Linen', part: 'brand', role: null, day_rate: 0, usage_fee: 0, tax_percent: 0, pay_by: null } });
     expect(screen.getByText(/Each person sees and signs their own fee/)).toBeInTheDocument();
     expect(screen.queryByText('Your fee')).not.toBeInTheDocument();
     expect(screen.queryByText(/KES/)).not.toBeInTheDocument();

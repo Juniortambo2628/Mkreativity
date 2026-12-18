@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\LicenceController;
 use App\Http\Controllers\Api\JobPersonController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\NoteController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\RevisionController;
 use App\Http\Controllers\Api\SigningController;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +93,11 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::get('/job-link', [JobLinkController::class, 'show']);
         Route::post('/job-link/reset', [JobLinkController::class, 'reset']);
     });
+
+    // Payments: who is paid what and by when, and the record of what was paid (no money moves here).
+    Route::get('/payments', [PaymentController::class, 'index']);
+    Route::post('/payments', [PaymentController::class, 'store']);
+    Route::delete('/payments/{payment}', [PaymentController::class, 'destroy']);
 
     // Its licence: versions to sign, who has signed, and the proof records.
     Route::get('/licence', [LicenceController::class, 'index']);

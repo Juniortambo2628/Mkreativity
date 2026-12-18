@@ -57,7 +57,11 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   declines or later takes it back; until then the fees are hidden from
   them everywhere, the version history included (Kevin, 18 December 2026).
 * Fees are whole Kenyan shillings, the day rate and the usage fee always
-  apart. Tax and payment dates come with payments (PR 5).
+  apart. Each person has the withholding tax the brand deducts (whole
+  percent, entered by the owner) and a pay-by date; both go into the
+  licence version. Payments are records of what the brand paid directly
+  (table `job_payments`; the kit's `payments` is its M-Pesa collection,
+  unused). Due dates are Kenyan days (`app.local_timezone`) (PR 5).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

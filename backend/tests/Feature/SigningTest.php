@@ -64,7 +64,7 @@ class SigningTest extends TestCase
             'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'paid_promotion' => true, 'exclusive' => false,
         ], $this->h)->assertOk();
         $this->postJson('/api/people', ['name' => 'Coastal Linen', 'part' => 'brand', 'email' => 'brand@example.com', 'day_rate' => 0, 'usage_fee' => 0], $this->h)->assertCreated();
-        $this->postJson('/api/people', ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000], $this->h)->assertCreated();
+        $this->postJson('/api/people', ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'], $this->h)->assertCreated();
         $this->postJson('/api/people', ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 7000], $this->h)->assertCreated();
     }
 
@@ -141,7 +141,7 @@ class SigningTest extends TestCase
 
         $open = $this->postJson("/api/link/{$this->token}/sign/open", ['email' => 'achieng@example.com', 'code' => $code])->assertOk();
         $doc = $open->json('data.document');
-        $this->assertSame(['name' => 'Achieng O.', 'part' => 'model', 'role' => null, 'day_rate' => 15000, 'usage_fee' => 10000], $doc['you']);
+        $this->assertSame(['name' => 'Achieng O.', 'part' => 'model', 'role' => null, 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'], $doc['you']);
         $this->assertSame([['name' => 'Coastal Linen', 'part' => 'brand', 'role' => null]], $doc['parties']);
         $this->assertArrayNotHasKey('everyone', $doc);
         $this->assertStringNotContainsString('Nia W.', $open->getContent());

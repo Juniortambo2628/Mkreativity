@@ -5,7 +5,7 @@ import { StepFlow } from '@okjt/ui';
 import { Btn, Field, Frost, PanelTitle, Phone, Pill, Row, Tick } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import api from '../services/api';
-import { dayTime, kes, list } from '../format';
+import { day, dayTime, kes, list, taxOn } from '../format';
 import { PAYERS, usageLines } from '../licence';
 
 /**
@@ -128,6 +128,8 @@ export default function JobSign() {
 
 function Document({ doc, sha }) {
   const payer = PAYERS.includes(doc.you.part);
+  const total = doc.you.day_rate + doc.you.usage_fee;
+  const tax = taxOn(total, doc.you.tax_percent);
   const parties = doc.parties.filter((p) => p.name !== doc.you.name || p.part !== doc.you.part);
   return (
     <>
@@ -147,7 +149,8 @@ function Document({ doc, sha }) {
         <Frost>
           <PanelTitle className="mb-2">Your fee</PanelTitle>
           <Row k="Day rate" v={kes(doc.you.day_rate)} /><Row k="Usage fee" v={kes(doc.you.usage_fee)} />
-          <div className="grid grid-cols-[8.5rem_1fr] gap-4 pt-3 text-base font-semibold text-ink"><span>In all</span><span className="text-accent">{kes(doc.you.day_rate + doc.you.usage_fee)}</span></div>
+          {doc.you.tax_percent > 0 && <Row k={`Tax deducted (${doc.you.tax_percent}%)`} v={kes(tax)} />}
+          <div className="grid grid-cols-[8.5rem_1fr] gap-4 pt-3 text-base font-semibold text-ink"><span>You receive</span><span className="text-accent">{kes(total - tax)}{doc.you.pay_by ? ` by ${day(doc.you.pay_by)}` : ''}</span></div>
           <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
         </Frost>
       )}

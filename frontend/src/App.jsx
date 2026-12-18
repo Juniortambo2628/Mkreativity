@@ -26,6 +26,7 @@ const Brief = lazy(() => import('./pages/dashboard/Brief'));
 const People = lazy(() => import('./pages/dashboard/People'));
 const CallSheet = lazy(() => import('./pages/dashboard/CallSheet'));
 const Signing = lazy(() => import('./pages/dashboard/Signing'));
+const Payments = lazy(() => import('./pages/dashboard/Payments'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -61,6 +62,7 @@ export default function App() {
                   <Route path="people" element={<People />} />
                   <Route path="call-sheet" element={<CallSheet />} />
                   <Route path="signing" element={<Signing />} />
+                  <Route path="payments" element={<Payments />} />
                   <Route path="notes" element={<Notes />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />
