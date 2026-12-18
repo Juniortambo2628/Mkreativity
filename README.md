@@ -2,4 +2,61 @@
 
 Mkreativity crosses your T's and dots your I's: one link and one signed licence for every shoot and brand deal, for Kenyan models, creators and the people who book them.
 
-Built by OKJ Technologies on the OKJT kit. Work starts from `handoff/HANDOFF.md`.
+Built by OKJ Technologies on the OKJT kit, with `create-okjt-app`:
+
+* `backend/`: a Laravel 12 API on [okjt/laravel-kit](https://packagist.org/packages/okjt/laravel-kit).
+* `frontend/`: a React app on `@okjt/site`, `@okjt/dashboard` and `@okjt/ui`.
+
+The approved design is the clickable prototype in `handoff/prototype/`, and the brief is `handoff/HANDOFF.md`.
+
+* **Roles:** `full` preset: superadmin › account owner / staff › owner / editor / viewer. A brand or an agency is an account, and each job is a workspace.
+* **What people work on together:** jobs (`Job`, header `X-Workspace`). Laravel's own queue tables are renamed `queue_jobs` so they don't clash with `jobs`.
+* **Features:** console with audit log (superadmin).
+
+## Run it on your computer
+
+```bash
+cd backend && cp .env.example .env && composer install && php artisan key:generate
+```
+```bash
+php artisan migrate --seed     # the first user: OKJT_ADMIN_EMAIL / OKJT_ADMIN_PASSWORD in .env
+```
+```bash
+php artisan serve              # the API on http://127.0.0.1:8000
+```
+```bash
+cd frontend && npm install && npm run dev    # the app on http://localhost:5173 (it calls the API through /api)
+```
+
+Emails (verification, invitations) go to `backend/storage/logs/laravel.log` until `MAIL_*` is set in `backend/.env`.
+
+## Checks
+
+```bash
+cd backend && php artisan test
+```
+```bash
+cd frontend && npm run build
+```
+```bash
+bash deploy/tests/bootstrap-vps.test.sh
+```
+```bash
+pwsh deploy/tests/setup-staging.tests.ps1
+```
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Colours and fonts | `frontend/okjt.config.js` (`npm run theme` writes `src/okjt-theme.css`) |
+| Public pages: words, links, footer, SEO | `frontend/src/site.config.jsx`, `frontend/src/pages/` |
+| Dashboard: sidebar, roles, modules | `frontend/src/dashboard.config.js` |
+| Roles, messages, features on the server | `backend/config/okjt.php` (over the kit's `vendor/okjt/laravel-kit/config/okjt.php`) |
+| The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
+| Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |
+
+## Add a module
+
+1. **Server:** a model with `BelongsToWorkspace` and `RecordsRevisions` (`$revisionModule = 'tasks'`), its migration (with `job_id`), a controller, and routes inside the `auth:sanctum` group of `routes/api.php`.
+2. **App:** a page in `src/pages/dashboard/`, its route in `App.jsx`, a sidebar item and a `MODULES` entry in `dashboard.config.js`.
