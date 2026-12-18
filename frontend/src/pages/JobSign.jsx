@@ -6,7 +6,7 @@ import { Btn, Field, Frost, PanelTitle, Phone, Pill, Row, Tick } from '../compon
 import { P } from '../photos.js';
 import api from '../services/api';
 import { day, dayTime, kes, list, taxOn } from '../format';
-import { PAYERS, usageLines } from '../licence';
+import { PAYERS, renewalFee, usageLines } from '../licence';
 
 /**
  * Signing your part of a job's licence from its link (/j/:token/sign):
@@ -151,6 +151,7 @@ function Document({ doc, sha }) {
           <Row k="Day rate" v={kes(doc.you.day_rate)} /><Row k="Usage fee" v={kes(doc.you.usage_fee)} />
           {doc.you.tax_percent > 0 && <Row k={`Tax deducted (${doc.you.tax_percent}%)`} v={kes(tax)} />}
           <div className="grid grid-cols-[8.5rem_1fr] gap-4 pt-3 text-base font-semibold text-ink"><span>You receive</span><span className="text-accent">{kes(total - tax)}{doc.you.pay_by ? ` by ${day(doc.you.pay_by)}` : ''}</span></div>
+          {doc.work.renewal_percent != null && <p className="mt-3 text-sm text-body">If the brand renews, you’re paid {kes(renewalFee(doc.you.usage_fee, doc.work.renewal_percent))} again ({doc.work.renewal_percent}% of your usage fee).</p>}
           <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
         </Frost>
       )}

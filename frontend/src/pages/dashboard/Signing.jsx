@@ -80,6 +80,20 @@ export default function Signing() {
           </AdminSectionCard>
         )}
 
+        {data?.renewal && (
+          <AdminSectionCard title="Renewal" description={`Version ${current.number} of the licence ends on ${day(data.renewal.ends_on)}.`}>
+            <p className="px-5 py-4 text-sm text-soft">
+              {data.renewal.reminded_at
+                ? `Everyone on the job was reminded on ${day(data.renewal.reminded_at)}.`
+                : `Everyone on the job is reminded on ${day(data.renewal.remind_on)}, 30 days before.`}
+              {' '}
+              {data.renewal.percent != null
+                ? `Renewing pays each person ${data.renewal.percent}% of their usage fee again, as agreed.`
+                : 'No renewal fee was agreed: set one on the brief, then make a new version.'}
+            </p>
+          </AdminSectionCard>
+        )}
+
         {data?.versions?.length > 1 && (
           <AdminSectionCard title="Earlier versions" description="Signatures on earlier versions stay on record.">
             <ul className="divide-y divide-line">
