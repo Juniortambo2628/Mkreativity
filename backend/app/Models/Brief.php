@@ -7,8 +7,8 @@ use Okjt\Kit\Revisions\RecordsRevisions;
 use Okjt\Kit\Workspace\BelongsToWorkspace;
 
 /**
- * A job's brief and usage: what the job is, where and for how long the work
- * may run, and the renewal fee (a percentage of each person's whole fee,
+ * A job's brief and usage: what the job is, what the work is for (the
+ * release's purpose), where and for how long the work may run, and the renewal fee (a percentage of each person's whole fee,
  * paid again if the brand renews). One per job.
  */
 class Brief extends Model
@@ -20,7 +20,7 @@ class Brief extends Model
     protected string $revisionModule = 'brief';
 
     protected $fillable = [
-        'kind', 'shoot_on', 'location', 'brief',
+        'kind', 'shoot_on', 'location', 'brief', 'purpose',
         'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive',
         'renewal_percent',
     ];

@@ -5,7 +5,7 @@ import api from '../../services/api';
 import { Checkbox, CheckboxGroup, SaveButton } from '../../components/AdminParts';
 
 export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X', 'Website', 'Billboards', 'Print', 'TV', 'Radio'];
-const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false, renewal_percent: '' };
+const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', purpose: '', platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false, renewal_percent: '' };
 
 /** The job's brief, and where and for how long the work may run. Every change is kept in the version history. */
 export default function Brief() {
@@ -33,6 +33,11 @@ export default function Brief() {
               <AdminInput id="location" label="Where" placeholder="Diani" value={form.location} onChange={set('location')} error={err('location')} />
               <div className="sm:col-span-3">
                 <AdminTextarea id="brief" label="The brief" rows={5} placeholder="What you're making, the look and feel, anything people should know." value={form.brief} onChange={set('brief')} error={err('brief')} />
+              </div>
+              <div className="sm:col-span-3">
+                <AdminTextarea id="purpose" label="What the work is for" rows={2} placeholder="Adverts for the summer collection, on our own pages and in paid adverts."
+                  value={form.purpose} onChange={set('purpose')} error={err('purpose')} />
+                <p className="mt-1.5 text-sm text-soft">Each person’s release names this, with where the work runs and for how long. It’s needed before anyone signs.</p>
               </div>
             </div>
           </AdminSectionCard>

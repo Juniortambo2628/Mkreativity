@@ -7,16 +7,19 @@ import {
   DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
 } from '@okjt/dashboard';
 import api from '../../services/api';
-import { OutlineButton, QuietButton, SaveButton } from '../../components/AdminParts';
+import { Checkbox, CheckboxGroup, OutlineButton, QuietButton, SaveButton } from '../../components/AdminParts';
+import { MEDIA, releaseSummary } from '../../licence';
 import { useFeeAccess } from '../../feeAccess';
 import { PARTS, day, kes, partLabel, taxOn } from '../../format';
 
 // New people start at 5% tax, the rate the prototype shows (Kevin, 18 December 2026); the owner can change it.
-const NEW = { name: '', part: 'model', role: '', email: '', phone: '', day_rate: 0, usage_fee: 0, tax_percent: 5, pay_by: '' };
+const NEW = { name: '', part: 'model', role: '', email: '', phone: '', day_rate: 0, usage_fee: 0, tax_percent: 5, pay_by: '', media: [], ai_copies: false };
 
 /**
  * The people on the job: their part (brand, agency, model, creator, crew) and
- * their fee, with the day rate and the usage fee always shown apart.
+ * their fee, with the day rate and the usage fee always shown apart, and
+ * their release: what is recorded of them, and AI copies (off unless they
+ * said yes).
  */
 export default function People() {
   const { data: people = [], isLoading } = useQuery({ queryKey: ['people'], queryFn: () => api.get('/people').then((res) => res.data) });
@@ -105,6 +108,7 @@ export default function People() {
                 <button type="button" onClick={() => open(p)} className="min-w-0 text-left">
                   <span className="block font-semibold text-ink">{p.name}</span>
                   <span className="mt-1 block text-sm text-soft">{partLabel(p.part)}{p.role ? ` · ${p.role}` : ''}</span>
+                  {releaseSummary(p) && <span className="mt-1 block text-sm text-soft">{releaseSummary(p)}</span>}
                   <span className="mt-1 block text-sm text-soft">{seesFees ? `Day rate ${kes(p.day_rate)} · Usage fee ${kes(p.usage_fee)}${p.tax_percent ? ` · ${p.tax_percent}% tax` : ''}` : 'Fees hidden'}{p.pay_by ? ` · Paid by ${day(p.pay_by)}` : ''}</span>
                 </button>
                 <DeleteButton onClick={() => remove.run(p.id)} />
@@ -131,6 +135,11 @@ export default function People() {
                 <AdminInput id="person-tax" type="number" min="0" max="50" step="1" label="Tax the brand deducts (%)" placeholder="0" value={editing.tax_percent ?? 0} onChange={set('tax_percent')} error={err('tax_percent')} />
               </>}
               <AdminInput id="person-pay-by" type="date" label="Paid by (optional)" value={editing.pay_by || ''} onChange={set('pay_by')} error={err('pay_by')} />
+            </div>
+            <div className="space-y-3 rounded-2xl border border-line p-4">
+              <CheckboxGroup legend="What’s recorded of them" options={MEDIA} value={editing.media || []} onChange={(media) => setEditing({ ...editing, media })} />
+              <Checkbox label="AI copies of their face or voice: they’ve said yes" checked={editing.ai_copies} onChange={(ai_copies) => setEditing({ ...editing, ai_copies })} />
+              <p className="text-sm text-soft">Their release names what it’s for, what’s recorded of them, where it runs and for how long. AI copies stay off unless they’ve told you yes.</p>
             </div>
             {seesFees && (() => {
               const total = (Number(editing.day_rate) || 0) + (Number(editing.usage_fee) || 0);

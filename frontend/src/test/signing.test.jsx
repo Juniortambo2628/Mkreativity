@@ -18,9 +18,9 @@ const SHA = 'a'.repeat(64);
 const work = { platforms: ['Instagram', 'TikTok'], countries: ['Kenya'], usage_starts_on: '2027-01-01', usage_ends_on: '2027-06-30', paid_promotion: true, exclusive: false, renewal_percent: 110 };
 const wording = { status: 'placeholder', reference: 'draft-0', text: 'The final licence wording is waiting on a legal review.' };
 const model = {
-  licence: { job: 'Coastal Linen', version: 2, version_sha256: 'b'.repeat(64) }, wording, work,
+  licence: { job: 'Coastal Linen', version: 2, version_sha256: 'b'.repeat(64) }, wording, work: { ...work, purpose: 'Example: adverts for the summer collection' },
   parties: [{ name: 'Coastal Linen', part: 'brand', role: null }],
-  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000, tax_percent: 5, pay_by: '2027-01-10' },
+  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000, tax_percent: 5, pay_by: '2027-01-10', media: ['photo', 'name'], ai_copies: false },
   extras: [
     { kind: 'music', name: 'Pwani Breeze', detail: null, status: 'clear', chosen_by: { name: null, part: 'crew' }, cleared_at: '2027-01-02T09:00:00+03:00', proof_sha256: 'c'.repeat(64) },
     { kind: 'place', name: 'A private beach house', detail: 'Diani', status: 'clear', chosen_by: { name: 'Coastal Linen', part: 'brand' }, cleared_at: '2027-01-02T09:00:00+03:00', proof_sha256: 'd'.repeat(64) },
@@ -69,6 +69,9 @@ describe('signing from the job link', () => {
     await reachDocument();
     expect(api.post).toHaveBeenCalledWith('/link/tok/sign/open', { email: 'achieng@example.com', code: '482916' });
     expect(screen.getByText('The work may run on Instagram and TikTok, including paid adverts.')).toBeInTheDocument();
+    expect(screen.getByText('What it’s for: Example: adverts for the summer collection.')).toBeInTheDocument();
+    expect(screen.getByText('What’s recorded: photos of you and your name.')).toBeInTheDocument();
+    expect(screen.getByText('No AI copies of your face or voice.')).toBeInTheDocument();
     expect(screen.getByText('KES 15,000')).toBeInTheDocument();
     expect(screen.getByText('Tax deducted (5%)')).toBeInTheDocument();
     expect(screen.getByText('KES 1,250')).toBeInTheDocument();

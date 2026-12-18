@@ -6,7 +6,7 @@ import { Btn, Field, Frost, PanelTitle, Phone, Pill, Row, Tick } from '../compon
 import { P } from '../photos.js';
 import api from '../services/api';
 import { day, dayTime, kes, list, taxOn } from '../format';
-import { EXTRA_STATUS, PAYERS, chosenBy, extraKind, renewalFee, usageLines } from '../licence';
+import { EXTRA_STATUS, PAYERS, chosenBy, extraKind, releaseLines, renewalFee, usageLines } from '../licence';
 
 /**
  * Signing your part of a job's licence from its link (/j/:token/sign):
@@ -136,7 +136,7 @@ function Document({ doc, sha }) {
       <Frost>
         <PanelTitle className="mb-4">What you’re agreeing to</PanelTitle>
         <ul className="space-y-3 text-sm text-body">
-          {usageLines(doc.work).map((t) => <li key={t} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />{t}</li>)}
+          {[...releaseLines(doc.work, doc.you), ...usageLines(doc.work)].map((t) => <li key={t} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />{t}</li>)}
         </ul>
         {parties.length > 0 && <p className="mt-4 text-sm text-soft">The licence is with {list(parties.map((p) => p.name))}.</p>}
       </Frost>

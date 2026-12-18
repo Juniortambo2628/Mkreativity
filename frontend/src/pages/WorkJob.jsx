@@ -8,7 +8,7 @@ import { AppPage, Btn, Frost, PageTop, PanelTitle, Pill, Row, Section } from '..
 import { HugeCard } from '../motion.jsx';
 import { P } from '../photos.js';
 import { day, kes, list, partLabel } from '../format';
-import { EXTRA_STATUS, extraKind, usageLines } from '../licence';
+import { EXTRA_STATUS, extraKind, releaseLines, usageLines } from '../licence';
 import { openWorkspace } from '../workspace';
 import { paymentTag, workTag } from '../work';
 
@@ -92,7 +92,7 @@ export default function WorkJob() {
           <Frost>
             <PanelTitle className="mb-3">What the licence allows</PanelTitle>
             {w.platforms?.length ? (
-              <ul className="space-y-2 text-sm leading-relaxed text-body">{usageLines(w).map((t) => <li key={t}>{t}</li>)}</ul>
+              <ul className="space-y-2 text-sm leading-relaxed text-body">{[...releaseLines(w, job.you || {}), ...usageLines(w)].map((t) => <li key={t}>{t}</li>)}</ul>
             ) : <p className="text-sm text-soft">Not agreed yet. It goes into the licence before anyone signs.</p>}
             {job.extras.length > 0 && (
               <div className="mt-4">

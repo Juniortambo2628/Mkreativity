@@ -36,6 +36,7 @@ class DemoJobSeeder extends Seeder
             Brief::updateOrCreate([], [
                 'kind' => 'Photo shoot', 'shoot_on' => '2027-01-03', 'location' => 'Diani',
                 'brief' => 'The summer lookbook: linen shirts and evening wear by the sea. Natural light, relaxed and warm.',
+                'purpose' => 'Example: adverts for Coastal Linen’s summer collection, on its own pages and in paid adverts.',
                 'platforms' => ['Instagram', 'TikTok', 'Website'], 'countries' => ['Kenya'],
                 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'paid_promotion' => true, 'exclusive' => false,
                 'renewal_percent' => 110,
@@ -49,6 +50,12 @@ class DemoJobSeeder extends Seeder
                     ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'],
                 ] as $person) {
                     JobPerson::create($person);
+                }
+            }
+            // The models' releases: photos and their names, no AI copies.
+            foreach (JobPerson::where('part', 'model')->get() as $model) {
+                if (empty($model->media)) {
+                    $model->update(['media' => ['photo', 'name']]);
                 }
             }
 

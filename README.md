@@ -63,6 +63,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | Renewals: the renewal fee, the daily 30-day reminder | `backend/app/Console/Commands/RemindRenewals.php` (scheduled in `routes/console.php`), `backend/app/Notifications/RenewalReminderNotification.php` |
 | The extras check: clear, ask or replace, with proof | `backend/app/Http/Controllers/Api/ExtraController.php` (proof files on the private disk), `frontend/src/pages/dashboard/Extras.jsx` |
 | Your work, one job, shoot day (signed-in pages) | `backend/app/Http/Controllers/Api/WorkController.php`, `frontend/src/pages/{Work,WorkJob,ShootDay}.jsx`, `frontend/src/work.js` |
+| The release fields: purpose, what's recorded, AI copies | `backend/app/Signing/Terms.php` (frozen into each version), `frontend/src/licence.js` (`releaseLines`), `frontend/src/pages/dashboard/{Brief,People}.jsx` |
 | Signing: licence versions, codes, proof records | `backend/app/Signing/`, `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
 | Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |

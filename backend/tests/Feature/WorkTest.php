@@ -33,13 +33,13 @@ class WorkTest extends TestCase
         $this->owner = $this->person('owner@example.com', 'Wanjiru Owner');
         $slug = $this->actingAs($this->owner, 'sanctum')->postJson('/api/jobs', ['name' => 'Coastal Linen'])->json('data.slug');
         $this->h = ['X-Workspace' => $slug];
-        $this->putJson('/api/brief', [
+        $this->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 
             'kind' => 'Photo shoot', 'shoot_on' => '2027-01-03', 'location' => 'Diani', 'brief' => 'The summer lookbook.',
             'platforms' => ['Instagram'], 'countries' => ['Kenya'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-01-31', 'renewal_percent' => 110,
         ], $this->h)->assertOk();
         foreach ([
             ['name' => 'Coastal Linen', 'part' => 'brand', 'day_rate' => 0, 'usage_fee' => 0],
-            ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'],
+            ['name' => 'Achieng O.', 'part' => 'model', 'media' => ['photo', 'name'], 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'],
             ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-04'],
         ] as $p) {
             $this->ids[$p['name']] = $this->postJson('/api/people', $p, $this->h)->assertCreated()->json('data.id');
@@ -124,6 +124,7 @@ class WorkTest extends TestCase
         $job = $this->getJson('/api/work/'.$this->job()->slug)->assertOk()
             ->assertJsonPath('data.you.net_fee', 23750)->assertJsonPath('data.you.paid', 10000)
             ->assertJsonPath('data.you.payment', 'part-paid')->assertJsonPath('data.you.renewal_fee', 27500)
+            ->assertJsonPath('data.you.media', ['photo', 'name'])->assertJsonPath('data.you.ai_copies', false)->assertJsonPath('data.work.purpose', 'Example: adverts for the summer collection')
             ->assertJsonPath('data.link', $this->token)->assertJsonMissingPath('data.team');
         foreach (['Nia W.', '30000', '38000', 'nia@example.com', 'Wanjiru'] as $private) {
             $this->assertStringNotContainsString($private, $job->getContent().$list->getContent());
@@ -131,7 +132,7 @@ class WorkTest extends TestCase
 
         // A new version: it's waiting for their signature again.
         $this->app['auth']->forgetGuards();
-        $this->actingAs($this->owner, 'sanctum')->putJson('/api/people/'.$this->ids['Achieng O.'], ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 16000, 'usage_fee' => 10000, 'tax_percent' => 5], $this->h)->assertOk();
+        $this->actingAs($this->owner, 'sanctum')->putJson('/api/people/'.$this->ids['Achieng O.'], ['name' => 'Achieng O.', 'part' => 'model', 'media' => ['photo', 'name'], 'email' => 'achieng@example.com', 'day_rate' => 16000, 'usage_fee' => 10000, 'tax_percent' => 5], $this->h)->assertOk();
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
         $this->app['auth']->forgetGuards();
         $this->actingAs($achieng, 'sanctum')->getJson('/api/work')->assertJsonPath('data.stats.to_sign', 1)->assertJsonPath('data.jobs.0.you.to_sign', true);

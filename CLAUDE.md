@@ -85,6 +85,13 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   payment only; the team's fees and payments follow the fee rule above.
   The job's link goes only to people on the job and to owners. Call-sheet
   times read as written, in Kenyan time (PR 8).
+* The release fields (data protection): the brief says what the work is
+  for (its purpose), and the places and period are its usage (platforms,
+  countries, dates). Each person says what is recorded of them (photos,
+  video, voice, their name) and whether AI copies may be made: off unless
+  the owner records their yes. A version can't be made without the purpose,
+  or while a model or creator has nothing recorded. The version freezes
+  each release; each signer reads their own, never anyone else's (PR 9).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

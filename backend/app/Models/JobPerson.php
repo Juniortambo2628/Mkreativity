@@ -10,7 +10,9 @@ use Okjt\Kit\Workspace\BelongsToWorkspace;
 /**
  * Someone on a job, with their part (brand, agency, model, creator, crew) and
  * their fee: a day rate and a usage fee, always apart, any withholding tax
- * the brand deducts, and the day they're paid by. Their part is separate
+ * the brand deducts, and the day they're paid by. Their release says what is
+ * recorded of them (MEDIA) and whether AI copies may be made: no, unless
+ * the owner records their yes. Their part is separate
  * from their role in the dashboard (owner, editor, viewer).
  */
 class JobPerson extends Model
@@ -26,13 +28,19 @@ class JobPerson extends Model
     /** What only those allowed to see the job's fees see (FeeAccessRequest). */
     public const FEE_FIELDS = ['day_rate', 'usage_fee', 'total_fee', 'tax_percent', 'tax_amount', 'net_fee'];
 
-    protected $fillable = ['name', 'part', 'role', 'email', 'phone', 'day_rate', 'usage_fee', 'tax_percent', 'pay_by'];
+    /** What can be recorded of someone, for their release. */
+    public const MEDIA = ['photo', 'video', 'voice', 'name'];
+
+    /** The parts that appear in the work, so their release says what is recorded of them. */
+    public const APPEARS = ['model', 'creator'];
+
+    protected $fillable = ['name', 'part', 'role', 'email', 'phone', 'day_rate', 'usage_fee', 'tax_percent', 'pay_by', 'media', 'ai_copies'];
 
     protected $appends = ['total_fee', 'tax_amount', 'net_fee'];
 
     protected function casts(): array
     {
-        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d'];
+        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d', 'media' => 'array', 'ai_copies' => 'boolean'];
     }
 
     public function payments(): HasMany
