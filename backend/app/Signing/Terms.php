@@ -12,7 +12,8 @@ use App\Models\LicenceVersion;
  * A version holds the whole plan: the work and its usage, everyone on the
  * job with their part and fee, and the wording. A signer is shown their own
  * part: the brand and any agency (who the licence is with), themselves and
- * their fee. The brand and the agency are shown everyone, as they pay them.
+ * their own fee. Nobody is shown anyone else's fee, the brand and the
+ * agency included (Kevin, 18 December 2026).
  */
 class Terms
 {
@@ -71,9 +72,6 @@ class Terms
             'parties' => $people->whereIn('part', self::PARTIES)->map($named)->values()->all(),
             'you' => collect($you)->except('ref')->all(),
         ];
-        if (in_array($you['part'], self::PARTIES, true)) {
-            $document['everyone'] = $people->map(fn ($p) => collect($p)->except('ref')->all())->values()->all();
-        }
 
         return $document;
     }

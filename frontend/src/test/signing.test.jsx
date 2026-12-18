@@ -80,15 +80,11 @@ describe('signing from the job link', () => {
     expect(screen.getByText(/You signed version 2 on 18 December 2026, 14:05/)).toBeInTheDocument();
   });
 
-  it('shows the brand everyone it pays, and asks to start again when the licence changed', async () => {
-    await reachDocument({
-      ...model,
-      you: { name: 'Coastal Linen', part: 'brand', role: null, day_rate: 0, usage_fee: 0 },
-      everyone: [{ name: 'Coastal Linen', part: 'brand', role: null, day_rate: 0, usage_fee: 0 }, model.you, { name: 'Nia W.', part: 'crew', role: 'Photographer', day_rate: 30000, usage_fee: 7000 }],
-    });
-    expect(screen.getByText('Everyone you pay')).toBeInTheDocument();
-    expect(screen.getByText('Nia W.')).toBeInTheDocument();
+  it('tells the brand each person signs their own fee, and asks to start again when the licence changed', async () => {
+    await reachDocument({ ...model, you: { name: 'Coastal Linen', part: 'brand', role: null, day_rate: 0, usage_fee: 0 } });
+    expect(screen.getByText(/Each person sees and signs their own fee/)).toBeInTheDocument();
     expect(screen.queryByText('Your fee')).not.toBeInTheDocument();
+    expect(screen.queryByText(/KES/)).not.toBeInTheDocument();
 
     api.post.mockImplementationOnce(() => fail(409, { message: 'The licence changed while you were reading. Open your link again to read the new version.' }));
     await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));

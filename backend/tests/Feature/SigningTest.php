@@ -205,15 +205,25 @@ class SigningTest extends TestCase
         $this->assertNotNull($again['signed_at']);
     }
 
-    public function test_the_brand_is_shown_everyone_it_pays(): void
+    public function test_the_brand_too_sees_only_its_own_part(): void
     {
         $this->plan();
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
         $this->app['auth']->forgetGuards();
 
-        $doc = $this->opened('brand@example.com')['document'];
-        $this->assertCount(3, $doc['everyone']);
-        $this->assertSame(30000, $doc['everyone'][2]['day_rate']);
+        $this->postJson("/api/link/{$this->token}/sign/code", ['email' => 'brand@example.com'])->assertOk();
+        $code = null;
+        Notification::assertSentOnDemand(SigningCodeNotification::class, function ($n) use (&$code) {
+            $code = $n->code;
+
+            return true;
+        });
+        $open = $this->postJson("/api/link/{$this->token}/sign/open", ['email' => 'brand@example.com', 'code' => $code])->assertOk();
+        $this->assertArrayNotHasKey('everyone', $open->json('data.document'));
+        $this->assertSame('brand', $open->json('data.document.you.part'));
+        foreach (['Achieng O.', 'Nia W.', '15000', '30000'] as $private) {
+            $this->assertStringNotContainsString($private, $open->getContent());
+        }
     }
 
     public function test_a_new_version_while_someone_reads_asks_them_to_read_it_again(): void

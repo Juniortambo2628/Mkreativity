@@ -5,7 +5,7 @@ import { StepFlow } from '@okjt/ui';
 import { Btn, Field, Frost, PanelTitle, Phone, Pill, Row, Tick } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import api from '../services/api';
-import { dayTime, kes, list, partLabel } from '../format';
+import { dayTime, kes, list } from '../format';
 import { PAYERS, usageLines } from '../licence';
 
 /**
@@ -138,13 +138,10 @@ function Document({ doc, sha }) {
         </ul>
         {parties.length > 0 && <p className="mt-4 text-sm text-soft">The licence is with {list(parties.map((p) => p.name))}.</p>}
       </Frost>
-      {payer ? (
+      {payer && !(doc.you.day_rate + doc.you.usage_fee) ? (
         <Frost>
-          <PanelTitle className="mb-2">Everyone you pay</PanelTitle>
-          {doc.everyone.filter((p) => !PAYERS.includes(p.part)).map((p) => (
-            <Row key={`${p.name}${p.part}`} k={`${p.name}`} v={<>{kes(p.day_rate)} day rate · {kes(p.usage_fee)} usage<span className="block text-muted">{p.role || partLabel(p.part)}</span></>} />
-          ))}
-          <p className="mt-3 text-xs text-muted">You pay each person directly. Mkreativity never holds money.</p>
+          <PanelTitle className="mb-2">The fees</PanelTitle>
+          <p className="text-sm leading-relaxed text-body">Each person sees and signs their own fee. You pay each of them directly; Mkreativity never holds money.</p>
         </Frost>
       ) : (
         <Frost>
