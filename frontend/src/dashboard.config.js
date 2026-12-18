@@ -1,5 +1,5 @@
 import { useActivityPanel, useCollaboration, NotificationsBell } from '@okjt/dashboard';
-import { Banknote, CalendarClock, FileSignature, FileText, LayoutDashboard, NotebookPen, Users } from 'lucide-react';
+import { Banknote, CalendarClock, FileSignature, FileText, LayoutDashboard, Music, NotebookPen, Users } from 'lucide-react';
 import api from './services/api';
 import AccountMenu from './pages/dashboard/AccountMenu';
 
@@ -13,6 +13,7 @@ export const MODULES = [
   { key: 'brief', path: '/dashboard/brief', label: 'Brief and usage' },
   { key: 'people', path: '/dashboard/people', label: 'People and fees' },
   { key: 'call-sheet', path: '/dashboard/call-sheet', label: 'Call sheet' },
+  { key: 'extras', path: '/dashboard/extras', label: 'Extras' },
   { key: 'signing', path: '/dashboard/signing', label: 'Signing' },
   { key: 'payments', path: '/dashboard/payments', label: 'Payments' },
   { key: 'notes', path: '/dashboard/notes', label: 'Notes' },
@@ -45,6 +46,7 @@ export const TUTORIAL_STEPS = [
   { title: 'Brief and usage', content: 'What the job is, and where and for how long the work may run.', target: 'sidebar-brief', position: 'right' },
   { title: 'People and fees', content: 'Everyone on the job, their part, and their day rate and usage fee, always apart.', target: 'sidebar-people', position: 'right' },
   { title: 'Call sheet', content: 'What happens when, and where. Every change is kept, and any version can be restored.', target: 'sidebar-call-sheet', position: 'right' },
+  { title: 'Extras', content: 'The music, places and artwork in the work, each marked clear, ask or replace. Clear needs proof.', target: 'sidebar-extras', position: 'right' },
   { title: 'Signing', content: 'Freeze the plan as a version of the licence, see who has signed it, and open each signature’s proof record.', target: 'sidebar-signing', position: 'right' },
   { title: 'Payments', content: 'What reaches each person and by when, and a record of what the brand paid them. No money moves through Mkreativity.', target: 'sidebar-payments', position: 'right' },
   { title: 'You', content: 'Your role, your other jobs, and signing out.', target: 'header-account', position: 'bottom' },
@@ -78,6 +80,7 @@ export const dashboard = {
         { path: '/dashboard/brief', icon: FileText, label: 'Brief and usage', id: 'sidebar-brief' },
         { path: '/dashboard/people', icon: Users, label: 'People and fees', id: 'sidebar-people' },
         { path: '/dashboard/call-sheet', icon: CalendarClock, label: 'Call sheet', id: 'sidebar-call-sheet' },
+        { path: '/dashboard/extras', icon: Music, label: 'Extras', id: 'sidebar-extras' },
         { path: '/dashboard/signing', icon: FileSignature, label: 'Signing', id: 'sidebar-signing' },
         { path: '/dashboard/payments', icon: Banknote, label: 'Payments', id: 'sidebar-payments' },
         { path: '/dashboard/notes', icon: NotebookPen, label: 'Notes', id: 'sidebar-notes' },

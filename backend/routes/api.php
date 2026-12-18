@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BriefController;
 use App\Http\Controllers\Api\CallSheetController;
+use App\Http\Controllers\Api\ExtraController;
 use App\Http\Controllers\Api\FeeAccessController;
 use App\Http\Controllers\Api\JobLinkController;
 use App\Http\Controllers\Api\LicenceController;
@@ -98,6 +99,13 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::get('/payments', [PaymentController::class, 'index']);
     Route::post('/payments', [PaymentController::class, 'store']);
     Route::delete('/payments/{payment}', [PaymentController::class, 'destroy']);
+
+    // The extras check: each track, place or artwork, marked clear, ask or replace.
+    Route::get('/extras', [ExtraController::class, 'index']);
+    Route::post('/extras', [ExtraController::class, 'store'])->middleware('throttle:30,1,extras');
+    Route::post('/extras/{extra}', [ExtraController::class, 'update'])->middleware('throttle:30,1,extras');
+    Route::delete('/extras/{extra}', [ExtraController::class, 'destroy']);
+    Route::get('/extras/{extra}/proof', [ExtraController::class, 'proof']);
 
     // Its licence: versions to sign, who has signed, and the proof records.
     Route::get('/licence', [LicenceController::class, 'index']);

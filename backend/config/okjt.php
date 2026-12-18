@@ -22,7 +22,7 @@ $config = array_replace_recursive($kit, [
     'collaboration' => [
         'token_name' => 'mkreativity',
         'default_role' => 'editor',
-        'badge_modules' => ['brief', 'call-sheet', 'people', 'payments', 'notes'],
+        'badge_modules' => ['brief', 'call-sheet', 'people', 'extras', 'payments', 'notes'],
     ],
     'accounts' => [
         'model' => App\Models\Account::class,

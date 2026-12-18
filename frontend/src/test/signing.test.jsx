@@ -21,6 +21,10 @@ const model = {
   licence: { job: 'Coastal Linen', version: 2, version_sha256: 'b'.repeat(64) }, wording, work,
   parties: [{ name: 'Coastal Linen', part: 'brand', role: null }],
   you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000, tax_percent: 5, pay_by: '2027-01-10' },
+  extras: [
+    { kind: 'music', name: 'Pwani Breeze', detail: null, status: 'clear', chosen_by: { name: null, part: 'crew' }, cleared_at: '2027-01-02T09:00:00+03:00', proof_sha256: 'c'.repeat(64) },
+    { kind: 'place', name: 'A private beach house', detail: 'Diani', status: 'clear', chosen_by: { name: 'Coastal Linen', part: 'brand' }, cleared_at: '2027-01-02T09:00:00+03:00', proof_sha256: 'd'.repeat(64) },
+  ],
 };
 const fail = (status, data) => Promise.reject(Object.assign(new Error(String(status)), { response: { status, data } }));
 
@@ -71,6 +75,8 @@ describe('signing from the job link', () => {
     expect(screen.getByText('KES 23,750 by 10 January 2027')).toBeInTheDocument();
     expect(screen.getByText('If the brand renews, you’re paid KES 27,500 again (110% of your whole fee).')).toBeInTheDocument();
     expect(screen.getByText('The licence is with Coastal Linen.')).toBeInTheDocument();
+    expect(screen.getByText('Chosen by the crew · cleared 2 January 2027')).toBeInTheDocument();
+    expect(screen.getByText('Diani · Chosen by Coastal Linen · cleared 2 January 2027')).toBeInTheDocument();
     expect(screen.getByText('Draft')).toBeInTheDocument();
     expect(screen.getByText(SHA)).toBeInTheDocument();
 

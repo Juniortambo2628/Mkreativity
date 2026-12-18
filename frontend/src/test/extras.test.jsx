@@ -1,0 +1,57 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Extras from '../pages/dashboard/Extras';
+import api from '../services/api';
+
+const EXTRAS = {
+  extras: [
+    { id: 1, kind: 'place', name: 'A private beach house', detail: 'Diani', status: 'clear', chosen_by: { id: 1, name: 'Coastal Linen', part: 'brand' }, cleared_by: 'Owner', cleared_at: '2027-01-02T09:00:00+03:00', proof: { file: { name: 'Permission.pdf', size: 52000, sha256: 'a'.repeat(64) }, link: null, note: 'Signed by the owner' } },
+    { id: 2, kind: 'music', name: 'Pwani Breeze', detail: null, status: 'ask', chosen_by: null, cleared_by: null, cleared_at: null, proof: null },
+  ],
+  counts: { clear: 1, ask: 1, replace: 0 },
+  can_edit: true,
+};
+vi.mock('../services/api', () => ({
+  default: {
+    get: vi.fn((url) => Promise.resolve({ data: url === '/extras' ? EXTRAS : [{ id: 1, name: 'Coastal Linen', part: 'brand' }] })),
+    post: vi.fn(() => Promise.resolve({ data: {} })),
+  },
+}));
+vi.mock('@okjt/dashboard', async (real) => ({
+  ...(await real()),
+  useAdminAction: (fn) => ({ run: fn, pending: false }),
+}));
+
+function open() {
+  return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Extras /></MemoryRouter></QueryClientProvider>);
+}
+
+describe('the extras check', () => {
+  it('shows how each extra stands, who chose it and who cleared it', async () => {
+    open();
+    expect(await screen.findByText('A private beach house')).toBeInTheDocument();
+    expect(screen.getByText('Chosen by Coastal Linen (brand) · Cleared by Owner, 2 January 2027')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Proof (51 KB)' })).toBeInTheDocument();
+    expect(screen.getByText('Who chose it isn’t noted')).toBeInTheDocument();
+    expect(screen.getByText(/The licence can be signed once every extra is clear\. One is still open\./)).toBeInTheDocument();
+  });
+
+  it('sends the proof file with the form', async () => {
+    open();
+    fireEvent.click(await screen.findByText('Pwani Breeze'));
+    await screen.findByLabelText('How it stands');
+    const dialog = document.body;
+    fireEvent.change(within(dialog).getByLabelText('How it stands'), { target: { value: 'clear' } });
+    expect(within(dialog).getByText('Allowed, and the proof is attached.')).toBeInTheDocument();
+    const file = new File(['%PDF-1.4'], 'Licence.pdf', { type: 'application/pdf' });
+    fireEvent.change(within(dialog).getByLabelText(/The permission or licence/), { target: { files: [file] } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const [url, form, config] = api.post.mock.calls.at(-1);
+    expect(url).toBe('/extras/2');
+    expect(config.headers['Content-Type']).toBe('multipart/form-data');
+    expect(form.get('status')).toBe('clear');
+    expect(form.get('proof')).toBe(file);
+  });
+});

@@ -45,6 +45,11 @@ class Job extends Model implements Workspace
         return $this->hasMany(JobPerson::class);
     }
 
+    public function extras(): HasMany
+    {
+        return $this->hasMany(Extra::class);
+    }
+
     public function callSheet(): HasMany
     {
         return $this->hasMany(CallSheetItem::class)->orderBy('starts_at');

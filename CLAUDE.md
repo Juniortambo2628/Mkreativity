@@ -70,6 +70,14 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   both sides once, 30 days before the signed version's end date: each
   person hears their own renewal fee; the brand and agency get no fees;
   the job's owners and editors get the total (PR 6).
+* The extras check: each track, place or artwork is marked clear, ask or
+  replace. "Clear" needs proof, a file (PDF or photo, up to 10 MB, on the
+  private disk, opened by owners and editors only) or an https link. A
+  version can't be made while any extra is open. The version records who
+  on the job chose each extra and who cleared it, with the proof's SHA-256;
+  proof files are never deleted. Signers see the extras, and who chose
+  them only when that's a party or themselves; the job's link shows each
+  extra's name and how it stands (PR 7).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 
