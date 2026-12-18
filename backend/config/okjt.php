@@ -1,0 +1,50 @@
+<?php
+
+/*
+ * Mkreativity's settings for the OKJT kit (okjt/laravel-kit). Only what differs
+ * from the kit is here; everything else, and what each setting means, is in
+ * vendor/okjt/laravel-kit/config/okjt.php. Lists are replaced whole.
+ */
+$kit = require base_path('vendor/okjt/laravel-kit/config/okjt.php');
+
+$config = array_replace_recursive($kit, [
+    'workspace' => [
+        'model' => App\Models\Job::class,
+        'foreign_key' => 'job_id',
+        'members_table' => 'job_user',
+        'folder' => 'jobs',
+    ],
+    'label' => 'job',
+    'auth' => [
+        'token_name' => 'mkreativity',
+        'welcome' => 'Welcome to Mkreativity — check your inbox to verify your email.',
+    ],
+    'collaboration' => [
+        'token_name' => 'mkreativity',
+        'default_role' => 'editor',
+        'badge_modules' => ['notes'],
+    ],
+    'accounts' => [
+        'model' => App\Models\Account::class,
+        'foreign_key' => 'account_id',
+    ],
+]);
+
+$config['workspace']['open_routes'] = [
+    'api/login',
+    'api/logout',
+    'api/register',
+    'api/user',
+    'api/verify-2fa',
+    'api/email/*',
+    'api/2fa/*',
+    'api/collaborators/accept',
+    'api/jobs',
+    'api/team',
+    'api/team/*',
+    'api/console/*',
+];
+$config['roles']['all'] = ['owner', 'editor', 'viewer'];
+$config['roles']['viewer_writes'] = ['api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];
+
+return $config;

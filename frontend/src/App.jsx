@@ -1,0 +1,54 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from '@okjt/dashboard';
+import { SiteProvider } from '@okjt/site';
+import api from './services/api';
+import { site } from './site.config';
+import RequireAuth from './components/RequireAuth';
+import Home from './pages/Home';
+
+const SignIn = lazy(() => import('./pages/SignIn'));
+const SignUp = lazy(() => import('./pages/SignUp'));
+const AuthPages = lazy(() => import('./pages/AuthPages'));
+const Workspaces = lazy(() => import('./pages/Workspaces'));
+const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
+const Overview = lazy(() => import('./pages/dashboard/Overview'));
+const Notes = lazy(() => import('./pages/dashboard/Notes'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
+
+/**
+ * Mkreativity: the public pages (/), signing in and up, your jobs (/jobs),
+ * and the dashboard of the job you open (/dashboard).
+ */
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthProvider api={api}>
+          <SiteProvider site={site}>
+            <Toaster position="top-right" />
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/sign-up" element={<SignUp />} />
+                <Route path="/verify-email/:id/:hash" element={<AuthPages page="verify" />} />
+                <Route path="/accept-invite" element={<AuthPages page="invite" />} />
+                <Route path="/jobs" element={<RequireAuth><Workspaces /></RequireAuth>} />
+                <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>}>
+                  <Route index element={<Overview />} />
+                  <Route path="notes" element={<Notes />} />
+                </Route>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </SiteProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

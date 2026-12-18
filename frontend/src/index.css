@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "./okjt-theme.css";
+
+/* Let Tailwind see the kit's class names. */
+@source "../node_modules/@okjt/ui/dist";
+@source "../node_modules/@okjt/site/dist";
+@source "../node_modules/@okjt/dashboard/dist";
+
+/* "fit": desktop viewports tall enough for the dashboard's fixed-height
+   lists (AdminPageLayout `fill`), where only the rows scroll. */
+@custom-variant fit (@media (min-width: 64rem) and (min-height: 40rem));
+
+body {
+  background: var(--color-paper);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+}
+
+/* ---- The dashboard (DashboardShell sets .admin-theme on <html>) ---- */
+/* Light greys used for text: darker in the dashboard, for contrast. */
+.admin-theme {
+  --color-tone-400: #79716b;
+  --color-tone-500: #66605a;
+}
+
+/* Always show where keyboard focus is. */
+.admin-theme :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme *,
+  .admin-theme *::before,
+  .admin-theme *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* View-only people: fields in an EditableFieldset are disabled. */
+.admin-theme fieldset:disabled :is(input, select, textarea, button, label) {
+  cursor: not-allowed;
+}

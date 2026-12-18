@@ -1,0 +1,70 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\NoteController;
+use Illuminate\Support\Facades\Route;
+use Okjt\Kit\Http\Controllers\CollaborationController;
+use Okjt\Kit\Http\Controllers\ConsoleController;
+use Okjt\Kit\Http\Controllers\EmailVerificationController;
+use Okjt\Kit\Http\Controllers\NotificationController;
+use Okjt\Kit\Http\Controllers\RevisionController;
+use Okjt\Kit\Http\Controllers\TeamController;
+use Okjt\Kit\Http\Controllers\TwoFactorController;
+use Okjt\Kit\Http\Middleware\EnforceRole;
+use Okjt\Kit\Http\Middleware\EnsureSuperadmin;
+
+/*
+ * Without a workspace (see open_routes in config/okjt.php): signing in and
+ * up, your account, your jobs, your team, the console.
+ * Everything else works on the job the request names (X-Workspace).
+ */
+Route::middleware('throttle:15,1')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/verify-2fa', [AuthController::class, 'verify2fa']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1,register');
+    Route::post('/email/verify', [EmailVerificationController::class, 'verify']);
+    Route::post('/email/resend', [EmailVerificationController::class, 'resend']);
+    Route::post('/collaborators/accept', [CollaborationController::class, 'accept']);
+});
+
+Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+    Route::post('/2fa/setup', [TwoFactorController::class, 'setup']);
+    Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm']);
+    Route::post('/2fa/disable', [TwoFactorController::class, 'disable']);
+
+    Route::get('/jobs', [JobController::class, 'index']);
+    Route::post('/jobs', [JobController::class, 'store'])->middleware('throttle:10,1,new-workspace');
+
+    Route::get('/team', [TeamController::class, 'index']);
+    Route::post('/team', [TeamController::class, 'invite'])->middleware('throttle:20,1,team');
+    Route::put('/team/{user}', [TeamController::class, 'update']);
+    Route::delete('/team/{user}', [TeamController::class, 'destroy']);
+
+    // Inside a job: working together, version history, the bell, and its notes.
+    Route::post('/collaboration/heartbeat', [CollaborationController::class, 'heartbeat']);
+    Route::get('/collaborators', [CollaborationController::class, 'collaborators']);
+    Route::middleware(EnforceRole::class.':owner')->group(function () {
+        Route::post('/collaborators/invite', [CollaborationController::class, 'invite']);
+        Route::patch('/collaborators/{user}/role', [CollaborationController::class, 'updateRole']);
+        Route::delete('/collaborators/{user}', [CollaborationController::class, 'remove']);
+    });
+    Route::get('/revisions', [RevisionController::class, 'index']);
+    Route::post('/revisions/{revision}/restore', [RevisionController::class, 'restore']);
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/mark-read', [NotificationController::class, 'markAllRead']);
+
+    Route::get('/notes', [NoteController::class, 'index']);
+    Route::post('/notes', [NoteController::class, 'store']);
+    Route::put('/notes/{note}', [NoteController::class, 'update']);
+    Route::delete('/notes/{note}', [NoteController::class, 'destroy']);
+
+    Route::prefix('console')->middleware(EnsureSuperadmin::class)->group(function () {
+        Route::get('/workspaces', [ConsoleController::class, 'workspaces']);
+        Route::patch('/workspaces/{workspace}/status', [ConsoleController::class, 'setStatus']);
+        Route::delete('/workspaces/{workspace}', [ConsoleController::class, 'destroyWorkspace']);
+        Route::get('/audit', [ConsoleController::class, 'audit']);
+    });
+});
