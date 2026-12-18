@@ -46,6 +46,6 @@ $config['workspace']['open_routes'] = [
     'api/link/*',
 ];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
-$config['roles']['viewer_writes'] = ['api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];
+$config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];
 
 return $config;

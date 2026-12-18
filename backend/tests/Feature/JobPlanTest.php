@@ -154,4 +154,50 @@ class JobPlanTest extends TestCase
         $this->assertSame(4, $job->callSheet()->count());
         $this->assertSame('Diani', $job->brief->location);
     }
+
+    public function test_viewers_ask_to_see_the_fees_and_an_owner_decides(): void
+    {
+        $this->plan();
+        $this->putJson('/api/people/'.$this->job()->people()->first()->id, ['name' => 'Achieng O.', 'part' => 'model', 'day_rate' => 18000, 'usage_fee' => 12000], $this->h)->assertOk();
+        $viewer = $this->person('viewer@example.com');
+        $viewer->setRoleIn($this->job(), 'viewer');
+        $editor = $this->person('editor@example.com');
+        $editor->setRoleIn($this->job(), 'editor');
+
+        // A viewer sees everyone, but no fees: not in the list, not in the history.
+        $this->actingAs($viewer, 'sanctum');
+        $people = $this->getJson('/api/people', $this->h)->assertOk()->assertJsonPath('data.0.name', 'Achieng O.');
+        $this->assertArrayNotHasKey('day_rate', $people->json('data.0'));
+        $this->assertArrayNotHasKey('total_fee', $people->json('data.0'));
+        $history = $this->getJson('/api/revisions?module=people', $this->h)->assertOk()->getContent();
+        $this->assertStringNotContainsString('day_rate', $history);
+        $this->assertStringNotContainsString('18000', $history);
+        $this->assertStringContainsString('Achieng O.', $history);
+        $this->getJson('/api/fee-access', $this->h)->assertJsonPath('data.can_see', false)->assertJsonPath('data.status', null)->assertJsonPath('data.requests', []);
+
+        // They ask; asking again doesn't ask twice; they can't decide for themselves.
+        $this->postJson('/api/fee-access', [], $this->h)->assertCreated();
+        $this->postJson('/api/fee-access', [], $this->h)->assertOk();
+        $ask = \App\Models\FeeAccessRequest::first();
+        $this->assertSame('pending', $ask->status);
+        $this->patchJson("/api/fee-access/{$ask->id}", ['status' => 'approved'], $this->h)->assertForbidden();
+        $this->assertDatabaseHas('notifications', ['type' => 'FeeAccessRequested', 'notifiable_id' => $this->owner->id]);
+
+        // Editors already see the fees.
+        $this->actingAs($editor, 'sanctum')->getJson('/api/people', $this->h)->assertJsonPath('data.0.day_rate', 18000);
+        $this->postJson('/api/fee-access', [], $this->h)->assertStatus(422);
+
+        // The owner sees the request and allows it.
+        $this->actingAs($this->owner, 'sanctum')->getJson('/api/fee-access', $this->h)
+            ->assertJsonPath('data.requests.0.status', 'pending')->assertJsonPath('data.requests.0.user.name', 'Viewer');
+        $this->patchJson("/api/fee-access/{$ask->id}", ['status' => 'approved'], $this->h)->assertOk();
+        $this->actingAs($viewer, 'sanctum')->getJson('/api/people', $this->h)->assertJsonPath('data.0.total_fee', 30000);
+        $this->assertStringContainsString('day_rate', $this->getJson('/api/revisions?module=people', $this->h)->getContent());
+
+        // And can take it back.
+        $this->actingAs($this->owner, 'sanctum')->patchJson("/api/fee-access/{$ask->id}", ['status' => 'declined'], $this->h)->assertOk();
+        $this->assertArrayNotHasKey('day_rate', $this->actingAs($viewer, 'sanctum')->getJson('/api/people', $this->h)->json('data.0'));
+        $this->getJson('/api/fee-access', $this->h)->assertJsonPath('data.status', 'declined');
+        $this->postJson('/api/fee-access', [], $this->h)->assertCreated();
+    }
 }

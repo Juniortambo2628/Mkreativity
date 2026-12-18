@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\FeeAccessRequest;
 use App\Models\JobPerson;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +15,15 @@ class JobPersonController extends Controller
 {
     use ApiResponse;
 
-    public function index(): JsonResponse
+    /** Viewers who haven't been allowed to see the fees get everyone without them (FeeAccessController). */
+    public function index(Request $request): JsonResponse
     {
-        return $this->successResponse(JobPerson::orderByRaw("case part when 'brand' then 1 when 'agency' then 2 when 'model' then 3 when 'creator' then 4 else 5 end")->orderBy('name')->get());
+        $people = JobPerson::orderByRaw("case part when 'brand' then 1 when 'agency' then 2 when 'model' then 3 when 'creator' then 4 else 5 end")->orderBy('name')->get();
+        if (! FeeAccessRequest::allows($request->user())) {
+            $people->each->makeHidden(['day_rate', 'usage_fee', 'total_fee']);
+        }
+
+        return $this->successResponse($people);
     }
 
     public function store(Request $request): JsonResponse

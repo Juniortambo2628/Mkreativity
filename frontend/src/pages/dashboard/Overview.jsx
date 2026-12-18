@@ -6,6 +6,7 @@ import { AdminCard, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSumma
 import api from '../../services/api';
 import { day, kes, list } from '../../format';
 import { OutlineButton, QuietButton } from '../../components/AdminParts';
+import { useFeeAccess } from '../../feeAccess';
 
 const linkClass = 'font-medium text-accent-strong hover:underline';
 
@@ -16,6 +17,7 @@ export default function Overview() {
   const { data: brief } = useQuery({ queryKey: ['brief'], queryFn: () => api.get('/brief').then((res) => res.data) });
   const { data: people = [] } = useQuery({ queryKey: ['people'], queryFn: () => api.get('/people').then((res) => res.data) });
   const { data: items = [] } = useQuery({ queryKey: ['call-sheet'], queryFn: () => api.get('/call-sheet').then((res) => res.data) });
+  const { data: access } = useFeeAccess();
   const { data: link } = useQuery({ queryKey: ['job-link'], enabled: isOwner, queryFn: () => api.get('/job-link').then((res) => res.data) });
   const url = link?.token ? `${window.location.origin}/j/${link.token}` : '';
 
@@ -31,7 +33,7 @@ export default function Overview() {
       hero={<AdminPageHero title={workspace.name} breadcrumb="Overview" description={[brief?.kind, brief?.shoot_on && day(brief.shoot_on), brief?.location].filter(Boolean).join(' · ') || 'Everything in this job, at a glance.'} />}
       summary={<AdminSummaryCards cards={[
         { label: 'People on the job', value: people.length, icon: Users },
-        { label: 'Fees in total', value: kes(fees) },
+        { label: 'Fees in total', value: access?.can_see ? kes(fees) : 'Hidden' },
         { label: 'On the call sheet', value: items.length, icon: CalendarClock },
         { label: 'Usage until', value: brief?.usage_ends_on ? day(brief.usage_ends_on) : 'Not set' },
       ]} />}

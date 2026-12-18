@@ -22,6 +22,8 @@ describe('home page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('From the booking to the billboard, the timeline, the lookbook and the reel.');
     expect(screen.getByText(/crosses your T’s and dots your I’s/)).toBeInTheDocument();
     expect(screen.getAllByText('Everyone signs').length).toBeGreaterThan(0);
+    expect(screen.getByText('What the research found')).toBeInTheDocument();
+    expect(screen.queryByText(/Kevin/)).not.toBeInTheDocument();
   });
 
   it('leads to the real app, not the prototype', () => {

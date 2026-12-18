@@ -22,7 +22,9 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 ## Design
 
 * Keep the home page's layout, motion, story copy and type exactly as the
-  prototype has them. The other pages share its look.
+  prototype has them. The other pages share its look. One change, Kevin's
+  (18 December 2026): the "Where it started" section is now "What the
+  research found", from the Buni Research Tracker, not Kevin's own story.
 * One style per shared role, in `frontend/src/ui.js` (titles, huge cards,
   card meta/title/text, panel titles, tags, buttons, stat numbers, radius,
   gutter). No one-off styles.
@@ -43,8 +45,12 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * Signers sign from their link with a one-time code, and that quietly
   creates their account (Kevin, 18 December 2026).
 * A job's one link (`/j/{token}`) shows the plan: brief, usage, call sheet
-  and how many people. Names, contacts and fees stay inside the job. Owners
-  can make a new link, which retires the old one.
+  and how many people, the call sheet included (Kevin, 18 December 2026).
+  Names, contacts and fees stay inside the job. Owners can make a new
+  link, which retires the old one.
+* Owners and editors see a job's fees. Viewers ask, and an owner allows,
+  declines or later takes it back; until then the fees are hidden from
+  them everywhere, the version history included (Kevin, 18 December 2026).
 * Fees are whole Kenyan shillings, the day rate and the usage fee always
   apart. Tax and payment dates come with payments (PR 5).
 * Pages waiting on the legal review show the "Not open yet" page
