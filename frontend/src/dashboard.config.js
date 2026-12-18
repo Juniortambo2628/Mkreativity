@@ -56,8 +56,18 @@ export const dashboard = {
   roles: ROLES,
   roleLabel,
   shell: {
-    // The sidebar is cream, so the dark logo (black letters).
-    logo: { src: '/brand/logo-dark.svg', alt: "Mkreativity", to: '/jobs' },
+    // The sidebar is deep brown like the rest of the site, so the light logo
+    // (white letters). Links are cream; the open page is gold on dark brown,
+    // the filled-control look (fill / onInk) the buttons use.
+    sidebarBackground: 'linear-gradient(180deg, var(--color-surface) 0%, var(--color-paper) 100%)',
+    sidebarScrollbar: 'var(--color-line-strong) var(--color-surface)',
+    sidebarClass: 'border-r border-line',
+    navTitleClass: 'px-3 mb-1 text-[length:max(10px,var(--okjt-min-text,0px))] font-bold uppercase tracking-[0.18em] text-soft',
+    navActiveClass: 'text-on-ink bg-fill shadow-sm ring-1 ring-accent/30',
+    navIdleClass: 'text-body hover:text-ink hover:bg-fill/60',
+    badgeClass: 'bg-accent text-ink-deep',
+    logoClass: 'h-8 w-auto', // leaves room for the drawer's close button on a phone
+    logo: { src: '/brand/logo-light.svg', alt: "Mkreativity", to: '/jobs' },
     nav: [
       { items: [{ path: '/dashboard', icon: LayoutDashboard, label: 'Overview', id: 'sidebar-overview' }] },
       { title: 'The job', items: [
