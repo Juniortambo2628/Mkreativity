@@ -1,36 +1,60 @@
 /**
- * Mkreativity's theme for the OKJT kit (@okjt/ui): the colours and fonts every
- * page and the dashboard use (`text-ink`, `bg-accent`, `border-line`).
- * src/okjt-theme.css is generated from it before every `npm run dev` and
- * `npm run build` (or now: npm run theme).
+ * Mkreativity's theme for the OKJT kit (@okjt/ui): deep brown and warm gold,
+ * as the tokens every kit page and the dashboard use. The public pages and
+ * the dashboard are both dark, so the light and dark tokens are swapped
+ * compared with a light project: `ink` (headlines) is the lightest cream,
+ * `paper`/`tint` (the page) the deep brown, and the grey ramp runs from dark
+ * (50) to light (950). Approved with the prototype (handoff/prototype).
  *
- * Made from two colours: accent #C9A45C and ink #0B0906. Change any of them.
+ * src/okjt-theme.css is generated from this before every `npm run dev` and
+ * `npm run build` (or now: npm run theme).
  */
 export default {
   theme: {
     colors: {
-      ink: "#0B0906",
-      inkDeep: "#080604",
-      body: "#302E2B",
-      soft: "#545351",
-      muted: "#797876",
-      faint: "#999896",
-      accent: "#C9A45C",
-      accentStrong: "#B59453",
-      accentDark: "#977B45",
-      accentSoft: "#DFC89D",
-      line: "#F7F1E7",
-      lineStrong: "#F2E8D6",
-      tint: "#FBF9F4",
-      paper: "#FEFDFB",
-      paperWarm: "#FDFBF8",
-      positive: "#5B8A5B",
-      positiveDark: "#3F6B3F",
-      tone: "stone",
+      ink: '#faf5e8',
+      inkDeep: '#0b0906',
+      body: '#dcc89a',
+      soft: '#bba67e',
+      muted: '#978561',
+      faint: '#7a6a4c',
+      accent: '#ebc882',
+      accentStrong: '#f3d9a0',
+      accentDark: '#c9a45c',
+      accentSoft: '#9c8558',
+      line: '#3a3221',
+      lineStrong: '#5b4e33',
+      tint: '#070504',
+      paper: '#070504',
+      paperWarm: '#0e0b07',
+      positive: '#9cbf74',
+      positiveDark: '#b9d896',
+      surface: '#1c170f',
+      contrast: '#ffffff',
+      action: '#ebc882',
+      // Filled controls (buttons, the chosen tab) sit close to the page, in
+      // dark brown with gold text; headlines stay cream (ink).
+      fill: '#3a3020',
+      fillHover: '#4a3e29',
+      onInk: '#f3d9a0',
+      panel: '#040302',
+      tone: {
+        50: '#1e1a11',
+        100: '#2a2418',
+        200: '#3a3221',
+        300: '#5b4e33',
+        400: '#8f7f60',
+        500: '#a8977a',
+        600: '#bfae8f',
+        700: '#d4c4a3',
+        800: '#e6d9bc',
+        900: '#f3ead5',
+        950: '#faf5e8',
+      },
     },
     fonts: {
-      sans: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-      display: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      sans: "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      display: "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
     },
   },
 };

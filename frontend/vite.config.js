@@ -9,4 +9,10 @@ export default defineConfig({
   server: {
     proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
   },
+  // npm test: the pages render in jsdom, in still mode (?shot=1, no motion).
+  test: {
+    environment: 'jsdom',
+    environmentOptions: { jsdom: { url: 'http://localhost/?shot=1' } },
+    setupFiles: ['./src/test/setup.js'],
+  },
 });

@@ -1,55 +1,67 @@
-import { FileText, ShieldCheck } from 'lucide-react';
+import { FileSignature, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@okjt/dashboard';
+import { P, ALT } from './photos.js';
 
 /**
  * Mkreativity's public pages (@okjt/site): the words, links and pictures the
- * kit's layout and sections show. Colours and fonts are in okjt.config.js.
+ * kit's layout and sections show, as in the approved prototype. Colours and
+ * fonts are in okjt.config.js.
  */
+const ABOUT = 'Mkreativity gives every shoot and brand deal one link and one signed licence: who is in the work, where it may run, for how long and for what pay.';
+
 export const site = {
-  brand: { name: "Mkreativity", logo: { light: '/brand/logo-light.svg', dark: '/brand/logo-dark.svg' } },
+  // The pages are dark, so the light logo (white letters) is used everywhere.
+  brand: { name: 'Mkreativity', logo: { light: '/brand/logo-light.svg', dark: '/brand/logo-light.svg' } },
 
   nav: [
-    { to: '/', label: 'Home' },
-    { to: '/#faq', label: 'Questions' },
+    { to: '/', label: 'How it works' },
+    { to: '/verify', label: 'Check a licence' },
+    { to: '/advocates', label: 'For advocates' },
   ],
+  linkHover: 'dot',
 
   useAccount: () => ({ signedIn: useAuth().isAuthenticated }),
   accountLinks: {
     signIn: { to: '/sign-in', label: 'Sign in' },
-    signUp: { to: '/sign-up', label: 'Get started' },
-    home: { to: '/jobs', label: "Your jobs" },
+    signUp: { to: '/sign-up', label: 'Start a job' },
+    home: { to: '/jobs', label: 'Your work' },
   },
 
-  // Photos are keys; add pictures to public/photos and name them here.
-  usePhotos: () => ({ url: (key) => `/photos/${key}.jpg`, alt: () => '' }),
-  usePlaces: () => () => null,
+  // Photos are keys: see photos.js.
+  usePhotos: () => ({ url: (key) => P(key), alt: (key) => ALT[key] || '' }),
+  usePlaces: () => (place) => ({ footer: 'venue' })[place],
   media: {},
 
   footer: {
-    about: "One link and one signed licence for every shoot and brand deal.",
+    about: ABOUT,
     columns: [
-      { title: 'Product', links: [{ to: '/sign-up', label: 'Get started', signedIn: false }, { to: '/sign-in', label: 'Sign in', signedIn: false }] },
+      { title: 'Mkreativity', links: [{ to: '/', label: 'How it works' }, { to: '/verify', label: 'Check a licence' }] },
+      { title: 'For you', links: [{ to: '/demo/sign', label: 'Models' }, { to: '/check', label: 'Creators' }, { to: '/sign-up', label: 'Organisers and brands' }] },
     ],
-    promises: [{ icon: ShieldCheck, text: 'Your data stays yours' }],
-    watermark: "mkreativity.",
-    copyright: "Mkreativity",
-    madeBy: { label: 'Built by', name: 'OKJ Technologies', href: 'https://okjtech.co.ke', logo: '/brand/okjt-mark.svg' },
+    // TODO(legal review): "Wording approved by an advocate" holds once the review is done.
+    promises: [{ icon: ShieldCheck, text: 'Mkreativity never holds your money' }, { icon: FileSignature, text: 'Wording approved by an advocate' }],
+    cta: {
+      place: 'footer', eyebrow: 'Already on a job?', title: 'Open it, sign it, or check it first.', text: 'Find a licence someone sent you, or read a brand contract in plain words before you agree.',
+      primary: { to: '/jobs', label: 'Your work' }, secondary: { to: '/check', label: 'Check a brand contract' },
+    },
+    watermark: 'mkreativity.',
+    copyright: 'Mkreativity',
+    madeBy: { label: 'Built by', name: 'OKJ Technologies', href: 'https://okjtech.co.ke', logo: '/brand/okj-logo-white.png' },
   },
 
-  legal: {
-    documents: [{ to: '/terms', label: 'Terms of service', icon: FileText }],
-    contact: 'Contact OKJ Technologies through okjtech.co.ke.',
-    lastUpdated: "2026-12-18",
-    seeAlso: [],
-  },
+  // TODO(legal review): the terms and privacy notice.
+  legal: { documents: [], contact: 'Contact OKJ Technologies through okjtech.co.ke.', lastUpdated: '2026-12-18', seeAlso: [] },
 
   seo: {
-    origin: "https://mkreativity.okjtech.co.ke",
-    siteName: "Mkreativity",
+    origin: 'https://mkreativity.okjtech.co.ke',
+    siteName: 'Mkreativity',
     locale: 'en_KE',
-    defaultTitle: "Mkreativity",
-    defaultDescription: "One link and one signed licence for every shoot and brand deal.",
-    pages: { '/': { title: "Mkreativity", description: "One link and one signed licence for every shoot and brand deal." } },
+    defaultTitle: 'Mkreativity',
+    defaultDescription: ABOUT,
+    pages: {
+      '/': { title: 'Mkreativity', description: ABOUT },
+      '/verify': { title: 'Check a licence', description: 'Check a Mkreativity licence before you run the work. No personal details are shown.' },
+    },
     resolve: () => undefined,
   },
 };

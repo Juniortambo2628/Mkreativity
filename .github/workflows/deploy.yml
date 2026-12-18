@@ -52,7 +52,7 @@ jobs:
         run: pwsh -NoProfile -File deploy/tests/setup-staging.tests.ps1
 
   frontend:
-    name: App build
+    name: App build and tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,6 +63,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
+      - run: npm test
       - run: npm run build
 
   deploy:
