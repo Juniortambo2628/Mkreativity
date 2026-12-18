@@ -11,7 +11,8 @@ import { OutlineButton, QuietButton, SaveButton } from '../../components/AdminPa
 import { useFeeAccess } from '../../feeAccess';
 import { PARTS, day, kes, partLabel, taxOn } from '../../format';
 
-const NEW = { name: '', part: 'model', role: '', email: '', phone: '', day_rate: 0, usage_fee: 0, tax_percent: 0, pay_by: '' };
+// New people start at 5% tax, the rate the prototype shows (Kevin, 18 December 2026); the owner can change it.
+const NEW = { name: '', part: 'model', role: '', email: '', phone: '', day_rate: 0, usage_fee: 0, tax_percent: 5, pay_by: '' };
 
 /**
  * The people on the job: their part (brand, agency, model, creator, crew) and
