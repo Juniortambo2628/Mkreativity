@@ -7,7 +7,7 @@ import { P } from '../photos.js';
 /*
  * "See it on a phone": signing a release, as an example with invented
  * details. Nothing here is sent or signed.
- * TODO(PR 4): the real signing page (/sign/:token) with the one-time code.
+ * The real signing page is JobSign (/j/:token/sign).
  * TODO(legal review): the release wording, who issues it, and Lu.
  */
 export default function DemoSign() {

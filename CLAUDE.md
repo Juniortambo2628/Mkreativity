@@ -43,7 +43,12 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 ## Decisions
 
 * Signers sign from their link with a one-time code, and that quietly
-  creates their account (Kevin, 18 December 2026).
+  creates their account (Kevin, 18 December 2026). A licence version
+  freezes the plan and a signature keeps its proof record (who, when,
+  device, IP, how, and the SHA-256 of exactly what they were shown). Never
+  change either: a change to the plan makes a new version (PR 4). Each
+  signer sees the parties (brand, agency), themselves and their own fee,
+  never anyone else's, the brand and agency included (Kevin, 18 December 2026).
 * A job's one link (`/j/{token}`) shows the plan: brief, usage, call sheet
   and how many people, the call sheet included (Kevin, 18 December 2026).
   Names, contacts and fees stay inside the job. Owners can make a new

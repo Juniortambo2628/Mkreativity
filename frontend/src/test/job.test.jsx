@@ -10,9 +10,10 @@ const JOB = {
   brief: { kind: 'Photo shoot', shoot_on: '2027-01-03', location: 'Diani', brief: 'The summer lookbook.', platforms: ['Instagram', 'TikTok'], countries: ['Kenya'], usage_starts_on: '2027-01-01', usage_ends_on: '2027-06-30', paid_promotion: true, exclusive: false },
   call_sheet: [{ starts_at: '2027-01-03T07:30', ends_at: '2027-01-03T08:30', title: 'Hair and make-up', location: 'Villa 2', notes: null }],
   people: { brand: 1, agency: 0, model: 2, creator: 0, crew: 1 },
+  signing: { version: 2 },
 };
 vi.mock('../services/api', () => ({
-  default: { get: vi.fn((url) => (url.endsWith('/good') ? Promise.resolve({ data: JOB }) : Promise.reject(new Error('404')))) },
+  default: { get: vi.fn((url) => (url.endsWith('/good') ? Promise.resolve({ data: JOB }) : url.endsWith('/unsigned') ? Promise.resolve({ data: { ...JOB, signing: { version: null } } }) : Promise.reject(new Error('404')))) },
 }));
 
 function open(token) {
@@ -44,6 +45,13 @@ describe('the job link', () => {
     expect(screen.getByText('07:30–08:30')).toBeInTheDocument();
     expect(screen.getByText(/1 brand, 2 models and 1 crew member\./)).toBeInTheDocument();
     expect(screen.queryByText(/KES/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open my part and sign' })).toHaveAttribute('href', '/j/good/sign');
+  });
+
+  it('says when there is nothing to sign yet', async () => {
+    open('unsigned');
+    expect(await screen.findByText(/The licence isn’t ready to sign yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open my part and sign' })).not.toBeInTheDocument();
   });
 
   it('says plainly when a link no longer opens a job', async () => {

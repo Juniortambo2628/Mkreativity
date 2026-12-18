@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { dayTime } from '../format';
+import { usageLines } from '../licence';
+import JobSign from '../pages/JobSign';
+import api from '../services/api';
+
+vi.mock('../services/api', () => ({ default: { post: vi.fn() } }));
+
+// Typing and clicking, as a person would (fireEvent: no extra test library).
+const user = {
+  type: async (el, value) => fireEvent.change(el, { target: { value } }),
+  click: async (el) => fireEvent.click(el),
+};
+
+const SHA = 'a'.repeat(64);
+const work = { platforms: ['Instagram', 'TikTok'], countries: ['Kenya'], usage_starts_on: '2027-01-01', usage_ends_on: '2027-06-30', paid_promotion: true, exclusive: false };
+const wording = { status: 'placeholder', reference: 'draft-0', text: 'The final licence wording is waiting on a legal review.' };
+const model = {
+  licence: { job: 'Coastal Linen', version: 2, version_sha256: 'b'.repeat(64) }, wording, work,
+  parties: [{ name: 'Coastal Linen', part: 'brand', role: null }],
+  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000 },
+};
+const fail = (status, data) => Promise.reject(Object.assign(new Error(String(status)), { response: { status, data } }));
+
+function open() {
+  return render(<MemoryRouter initialEntries={['/j/tok/sign']}><Routes><Route path="/j/:token/sign" element={<JobSign />} /></Routes></MemoryRouter>);
+}
+
+async function reachDocument(doc = model) {
+  api.post.mockImplementation((url) => {
+    if (url.endsWith('/sign/code')) return Promise.resolve({ data: { email: 'achieng@example.com' } });
+    if (url.endsWith('/sign/open')) return Promise.resolve({ data: { document: doc, document_sha256: SHA, ticket: 'sealed', signed_at: null } });
+    return fail(500, {});
+  });
+  open();
+  await user.type(screen.getByLabelText('Your email address'), 'achieng@example.com');
+  await user.click(screen.getByRole('button', { name: 'Send me a code' }));
+  await user.type(await screen.findByLabelText('The code sent to achieng@example.com'), '482916');
+  await user.click(screen.getByRole('button', { name: 'Open my part' }));
+  await screen.findByRole('heading', { level: 1, name: 'Coastal Linen.' });
+}
+
+describe('what the licence says about the work', () => {
+  it('reads as plain sentences', () => {
+    expect(usageLines(work)).toEqual([
+      'The work may run on Instagram and TikTok, including paid adverts.',
+      'In Kenya.',
+      'From 1 January 2027 until 30 June 2027. After that it comes down unless it’s renewed.',
+      'You may work for other brands.',
+    ]);
+    expect(dayTime('2026-12-18T14:05:00')).toBe('18 December 2026, 14:05');
+  });
+});
+
+describe('signing from the job link', () => {
+  beforeEach(() => { api.post.mockReset(); });
+
+  it('opens your part with a code, shows your fee, and signs', async () => {
+    await reachDocument();
+    expect(api.post).toHaveBeenCalledWith('/link/tok/sign/open', { email: 'achieng@example.com', code: '482916' });
+    expect(screen.getByText('The work may run on Instagram and TikTok, including paid adverts.')).toBeInTheDocument();
+    expect(screen.getByText('KES 15,000')).toBeInTheDocument();
+    expect(screen.getByText('KES 25,000')).toBeInTheDocument();
+    expect(screen.getByText('The licence is with Coastal Linen.')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    expect(screen.getByText(SHA)).toBeInTheDocument();
+
+    // Not ticked: the server's message shows by the box.
+    api.post.mockImplementationOnce(() => fail(422, { message: 'Tick the box to say you agree.', errors: { agree: ['Tick the box to say you agree.'] } }));
+    await user.click(screen.getByRole('button', { name: 'Sign my release' }));
+    expect(await screen.findByText('Tick the box to say you agree.')).toBeInTheDocument();
+
+    api.post.mockImplementationOnce(() => Promise.resolve({ data: { version: 2, signed_at: '2026-12-18T14:05:00', document_sha256: SHA } }));
+    await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));
+    await user.click(screen.getByRole('button', { name: 'Sign my release' }));
+    expect(await screen.findByText('Signed.')).toBeInTheDocument();
+    expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign', { ticket: 'sealed', document_sha256: SHA, agree: true });
+    expect(screen.getByText(/You signed version 2 on 18 December 2026, 14:05/)).toBeInTheDocument();
+  });
+
+  it('tells the brand each person signs their own fee, and asks to start again when the licence changed', async () => {
+    await reachDocument({ ...model, you: { name: 'Coastal Linen', part: 'brand', role: null, day_rate: 0, usage_fee: 0 } });
+    expect(screen.getByText(/Each person sees and signs their own fee/)).toBeInTheDocument();
+    expect(screen.queryByText('Your fee')).not.toBeInTheDocument();
+    expect(screen.queryByText(/KES/)).not.toBeInTheDocument();
+
+    api.post.mockImplementationOnce(() => fail(409, { message: 'The licence changed while you were reading. Open your link again to read the new version.' }));
+    await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));
+    await user.click(screen.getByRole('button', { name: 'Sign' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The licence changed while you were reading.');
+    await user.click(screen.getByRole('button', { name: 'Start again' }));
+    expect(screen.getByLabelText('Your email address')).toBeInTheDocument();
+  });
+});

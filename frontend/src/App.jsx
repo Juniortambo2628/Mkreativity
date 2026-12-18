@@ -13,6 +13,7 @@ const Verify = lazy(() => import('./pages/Verify'));
 const DemoSign = lazy(() => import('./pages/DemoSign'));
 const NotReady = lazy(() => import('./pages/NotReady'));
 const JobLink = lazy(() => import('./pages/JobLink'));
+const JobSign = lazy(() => import('./pages/JobSign'));
 
 const SignIn = lazy(() => import('./pages/SignIn'));
 const SignUp = lazy(() => import('./pages/SignUp'));
@@ -24,6 +25,7 @@ const Notes = lazy(() => import('./pages/dashboard/Notes'));
 const Brief = lazy(() => import('./pages/dashboard/Brief'));
 const People = lazy(() => import('./pages/dashboard/People'));
 const CallSheet = lazy(() => import('./pages/dashboard/CallSheet'));
+const Signing = lazy(() => import('./pages/dashboard/Signing'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -45,6 +47,7 @@ export default function App() {
                 <Route path="/verify" element={<Verify />} />
                 <Route path="/demo/sign" element={<DemoSign />} />
                 <Route path="/j/:token" element={<JobLink />} />
+                <Route path="/j/:token/sign" element={<JobSign />} />
                 <Route path="/advocates" element={<NotReady eyebrow="For advocates" />} />
                 <Route path="/check" element={<NotReady eyebrow="Check a brand contract" image="creator" />} />
                 <Route path="/sign-in" element={<SignIn />} />
@@ -57,6 +60,7 @@ export default function App() {
                   <Route path="brief" element={<Brief />} />
                   <Route path="people" element={<People />} />
                   <Route path="call-sheet" element={<CallSheet />} />
+                  <Route path="signing" element={<Signing />} />
                   <Route path="notes" element={<Notes />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />

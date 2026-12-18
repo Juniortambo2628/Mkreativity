@@ -32,6 +32,32 @@ export function Btn({ variant = 'light', className = '', children, ...rest }) {
   return <button type="button" className={`${BTN} okjt-pill-${variant} ${className}`} {...rest}>{children}</button>;
 }
 
+/* A field on a phone page: the prototype's code box, with its label and any error. */
+export function Field({ id, label, error, hint, className = '', ...rest }) {
+  return (
+    <div>
+      <label htmlFor={id} className={`block ${PANEL_TITLE}`}>{label}</label>
+      <input id={id} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined}
+        className={`mt-4 w-full rounded-2xl border border-white/20 bg-black/30 px-4 py-3 text-lg text-ink ${className}`} {...rest} />
+      {error && <p id={`${id}-error`} className="mt-2 text-sm text-[#f6b8a8]">{error}</p>}
+      {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+/* A tick box on a phone page. */
+export function Tick({ id, label, error, ...rest }) {
+  return (
+    <div>
+      <label htmlFor={id} className="flex items-start gap-3 text-sm leading-relaxed text-body">
+        <input id={id} type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-accent)]" aria-invalid={error ? 'true' : undefined} {...rest} />
+        <span>{label}</span>
+      </label>
+      {error && <p className="mt-2 text-sm text-[#f6b8a8]">{error}</p>}
+    </div>
+  );
+}
+
 export function Row({ k, v }) {
   return (
     <div className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-white/10 py-3 text-sm last:border-0">

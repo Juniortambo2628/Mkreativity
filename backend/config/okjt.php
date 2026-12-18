@@ -36,6 +36,8 @@ $config['workspace']['open_routes'] = [
     'api/register',
     'api/user',
     'api/verify-2fa',
+    'api/login-code',
+    'api/login-code/*',
     'api/email/*',
     'api/2fa/*',
     'api/collaborators/accept',
