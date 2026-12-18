@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120d08"/><stop offset="1" stop-color="#040302"/></linearGradient><radialGradient id="g0" cx="800" cy="380" r="600" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f3d9a0" stop-opacity="0.22"/><stop offset="1" stop-color="#f3d9a0" stop-opacity="0"/></radialGradient>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="9" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 0.9  0 0 0 0 0.7  0 0 0 0.09 0"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/><rect width="1600" height="1000" fill="url(#g0)"/><g stroke="#c9a45c" stroke-width="10" fill="none" stroke-linecap="round"><path d="M800 180 L800 860 M620 860 L980 860 M500 300 L1100 300"/><path d="M500 300 L420 560 M500 300 L580 560 M1100 300 L1020 560 M1100 300 L1180 560"/></g>
+<path d="M400 560 Q500 650 600 560 Z" fill="#c9a45c"/><path d="M1000 560 Q1100 650 1200 560 Z" fill="#c9a45c"/><circle cx="800" cy="170" r="26" fill="#ebc882"/>
+<g opacity=".8"><rect x="160" y="640" width="300" height="300" rx="10" fill="#efe4c8" transform="rotate(-10 310 790)"/><rect x="1180" y="620" width="300" height="320" rx="10" fill="#efe4c8" transform="rotate(8 1330 780)"/></g>
+<rect width="1600" height="1000" filter="url(#grain)"/>
+</svg>
