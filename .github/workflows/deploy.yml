@@ -38,6 +38,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The tests read the .env back with Laravel's own reader (phpdotenv).
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        working-directory: backend
       - run: bash -n deploy/bootstrap-vps.sh
       - run: bash deploy/tests/bootstrap-vps.test.sh
       - name: PowerShell wrapper tests

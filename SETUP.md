@@ -31,10 +31,17 @@ every push to `main`. This is the part Kevin does once. Everything else
 
 All in PowerShell on your PC.
 
-1. **DNS.** At your registrar, add an `A` record for `mkreativity` in the
-   `okjtech.co.ke` zone, pointing at `102.212.246.224`. Skip this if the zone is
-   in Hestia: pass `-DnsZone okjtech.co.ke` in step 3 and the script adds the
-   record.
+1. **DNS.** In cPanel's Zone Editor for `okjtech.co.ke`, add an `A` record
+   `mkreativity` pointing at `102.212.246.224`. Check it:
+   `nslookup mkreativity.okjtech.co.ke` must show that address. (If a zone
+   is ever in Hestia instead, pass `-DnsZone <zone>` in step 3 and the script
+   adds the record.)
+
+   **Mailbox.** `okjtech.co.ke` mail is on cPanel, so create the app's mailbox
+   there: cPanel → Email Accounts → Create, `mkreativity@okjtech.co.ke`, with a
+   strong password without a `'` (single quote). The app sends its emails
+   (sign-in codes, signing codes, reminders) through cPanel's mail server,
+   which your SPF record already allows.
 
 2. **Clone both repositories** (or update the clones you have with `git pull`):
    ```powershell
@@ -54,19 +61,23 @@ All in PowerShell on your PC.
    ```
    (After the pull request is merged, use `main` instead.)
 
-3. **Run the setup.** It asks for the email of the first admin account.
+3. **Run the setup.** It asks for the email of the first admin account, then
+   the mailbox's password (typed hidden; it reaches the server over ssh's
+   input, never in a command line or a log).
    ```powershell
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    ```
    ```powershell
-   .\deploy\setup-staging.ps1 -OkjtDir $HOME\OKJT
+   .\deploy\setup-staging.ps1 -OkjtDir $HOME\OKJT -SmtpHost mail.okjtech.co.ke
    ```
    Options:
-   * `-DnsZone okjtech.co.ke`: the zone is in Hestia; add the `A` record there.
-   * `-MailDomain okjtech.co.ke`: create the mailbox `mkreativity@okjtech.co.ke`
-     in Hestia and send the app's emails (sign-in codes, signing codes,
-     reminders) from it. Without it, emails are only written to the app's log.
-     Change the name with `-MailUser`.
+   * `-SmtpUser`: another mailbox address (default `mkreativity@okjtech.co.ke`);
+     `-SmtpPort`: another port (default `587`, STARTTLS).
+   * Leave out `-SmtpHost` to set up without email for now: emails are then
+     only written to the app's log. Add it on any later run.
+   * `-MailDomain <domain>`: instead of `-SmtpHost`, a mail domain that is in
+     Hestia; the script creates the mailbox on the VPS (`-MailUser` names it).
+   * `-DnsZone <zone>`: the zone is in Hestia; add the `A` record there.
 
    At the end it shows the site's address and the first admin's email and
    password. Keep the password, or change it after you first sign in.
@@ -75,7 +86,8 @@ All in PowerShell on your PC.
    deploys. The Deploy job must end with `Verification passed`. Its check goes
    straight to the server's address, so it passes before DNS has spread.
 
-5. **HTTPS, once DNS points at the server.** If step 3 said "HTTPS is off",
+5. **HTTPS, once DNS points at the server.** Nothing to do if step 3 said
+   "HTTPS on" (DNS already pointed at the server). If it said "HTTPS is off",
    wait until `nslookup mkreativity.okjtech.co.ke` shows `102.212.246.224`,
    then run:
    ```powershell
@@ -112,7 +124,7 @@ key and passwords are never replaced.
 | Database `dev_mkreativity` and its user, with a new 32-character password | `v-add-database dev mkreativity mkreativity …` |
 | Release folders and web root | deploy-kit's `new-site.sh laravel mkreativity.okjtech.co.ke mkreativity` |
 | HTTPS, only once the domain resolves to the server | `v-add-letsencrypt-domain`, `v-add-web-domain-ssl-force` |
-| Mailbox (only with `-MailDomain`). An existing mailbox is never changed. | `v-add-mail-account dev okjtech.co.ke mkreativity …` |
+| Mail: with `-SmtpHost`, the cPanel mailbox's settings; with `-MailDomain`, a new Hestia mailbox (an existing one is never changed); with neither, the settings from an earlier run | `v-add-mail-account …` (Hestia only) |
 | The app's `.env`, kept in `private/mkreativity/shared/.env` (600) | |
 
 ## Secrets on the repository
@@ -145,16 +157,22 @@ SESSION_DOMAIN=mkreativity.okjtech.co.ke
 SESSION_SECURE_COOKIE=false          # true once HTTPS is on
 SANCTUM_STATEFUL_DOMAINS=mkreativity.okjtech.co.ke
 QUEUE_CONNECTION=database
-MAIL_MAILER=log                      # smtp with -MailDomain
-MAIL_FROM_ADDRESS=…
+MAIL_MAILER=smtp                     # log without a mailbox
+MAIL_HOST=mail.okjtech.co.ke
+MAIL_PORT=587
+MAIL_USERNAME=mkreativity@okjtech.co.ke
+MAIL_PASSWORD='…'                    # in single quotes: read literally
+MAIL_FROM_ADDRESS=mkreativity@okjtech.co.ke
 OKJT_ADMIN_NAME=Admin
 OKJT_ADMIN_EMAIL=…                   # the first admin, made by the first deploy
 OKJT_ADMIN_PASSWORD=…
 ```
 
-To change a value: edit `/home/dev/web/mkreativity.okjtech.co.ke/private/mkreativity/shared/.env`
-on the server and re-run `setup-staging.ps1 -SslOnly`. It keeps the values and
-copies them back to `PROD_ENV`. Never replace `APP_KEY` alone: rotate it
+Each run writes the `.env` afresh from `deploy/bootstrap-vps.sh`. It keeps
+`APP_KEY`, the database password, the first admin and the mail settings, and
+copies the result to `PROD_ENV`. To change the mailbox password, run step 3
+again with `-SmtpHost`. Any other new setting belongs in `bootstrap-vps.sh`,
+so it survives the next run. Never replace `APP_KEY` alone: rotate it
 through `APP_PREVIOUS_KEYS`.
 
 ## If the PowerShell script can't run
@@ -166,8 +184,9 @@ put `handoff/claude-code` in place of `main` in the address):
 curl -fsSLo /root/mkreativity-bootstrap.sh https://raw.githubusercontent.com/Juniortambo2628/Mkreativity/main/deploy/bootstrap-vps.sh
 ```
 ```bash
-bash /root/mkreativity-bootstrap.sh --admin-email you@example.com
+bash /root/mkreativity-bootstrap.sh --admin-email you@example.com --smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke
 ```
+It waits for the mailbox password on one line; type it and press Enter.
 
 Copy what it prints after the progress messages (from `# Written by` to the
 end) into **GitHub → Mkreativity → Settings → Secrets and variables →

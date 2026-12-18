@@ -21,6 +21,7 @@ echo "ssh `$*" >> '$log'
 case "`$*" in
   *'id -u'*) echo 0 ;;
   *mkreativity-bootstrap.sh\ --*)
+    case "`$*" in *--smtp-host*) IFS= read -r pw; printf '%s' "`$pw" > '$t/stdin' ;; esac
     echo 'server: working' >&2
     [ $ServerExit -ne 0 ] && exit $ServerExit
     printf '# Written by deploy/bootstrap-vps.sh; ssl=$Ssl\nAPP_NAME=Mkreativity\nAPP_KEY=base64:abc=\nAPP_URL=http://mkreativity.okjtech.co.ke\nOKJT_ADMIN_EMAIL=admin@example.test\nOKJT_ADMIN_PASSWORD=pw123\n' ;;
@@ -39,10 +40,11 @@ esac
   @{ Dir = $t; Bin = $bin; Okjt = $okjt; Home = $home_; Log = $log; Script = (Join-Path $deploy 'setup-staging.ps1') }
 }
 
-function Invoke-Setup($f, [string[]]$Arguments) {
+function Invoke-Setup($f, [string[]]$Arguments, [string]$Stdin) {
   $env:PATH = "$($f.Bin)$([IO.Path]::PathSeparator)$env:PATH0"
   $env:HOME = $f.Home
-  $out = & pwsh -NoProfile -File $f.Script @Arguments 2>&1 | Out-String
+  $out = if ($PSBoundParameters.ContainsKey('Stdin')) { $Stdin | & pwsh -NoProfile -File $f.Script @Arguments 2>&1 | Out-String }
+         else { & pwsh -NoProfile -File $f.Script @Arguments 2>&1 | Out-String }
   @{ Code = $LASTEXITCODE; Out = $out; Calls = (Get-Content $f.Log -ErrorAction SilentlyContinue) -join "`n" }
 }
 $env:PATH0 = $env:PATH; $realHome = $env:HOME
@@ -67,6 +69,20 @@ Write-Host 'With the DNS zone and a mailbox:'
 $f = New-Fake
 $r = Invoke-Setup $f @('-OkjtDir', $f.Okjt, '-AdminEmail', 'admin@example.test', '-DnsZone', 'okjtech.co.ke', '-MailDomain', 'okjtech.co.ke')
 Expect 'passes them on' ($r.Calls -match '--dns-zone okjtech.co.ke --mail-domain okjtech.co.ke --mail-user mkreativity')
+
+Write-Host 'A mailbox kept on cPanel:'
+$f = New-Fake
+$r = Invoke-Setup $f @('-OkjtDir', $f.Okjt, '-AdminEmail', 'admin@example.test', '-SmtpHost', 'mail.okjtech.co.ke') -Stdin 'pa$$ #word'
+Expect 'exits 0' ($r.Code -eq 0)
+Expect 'passes the server, the mailbox and the port' ($r.Calls -match '--smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke --smtp-port 587')
+Expect 'sends the password on ssh input' ((Get-Content -Raw "$($f.Dir)/stdin") -eq 'pa$$ #word')
+Expect 'never puts the password in a command line' (-not $r.Calls.Contains('pa$$'))
+$f = New-Fake
+$r = Invoke-Setup $f @('-OkjtDir', $f.Okjt, '-AdminEmail', 'admin@example.test', '-SmtpHost', 'mail.okjtech.co.ke') -Stdin "it's"
+Expect "a password with a ' stops it before the server is touched" ($r.Code -ne 0 -and -not ($r.Calls -match 'bootstrap'))
+$f = New-Fake
+$r = Invoke-Setup $f @('-OkjtDir', $f.Okjt, '-AdminEmail', 'admin@example.test', '-SmtpHost', 'mail.okjtech.co.ke', '-MailDomain', 'okjtech.co.ke') -Stdin 'x'
+Expect '-SmtpHost with -MailDomain stops it' ($r.Code -ne 0 -and -not ($r.Calls -match 'bootstrap'))
 
 Write-Host '-SslOnly, once DNS works:'
 $f = New-Fake -Ssl on

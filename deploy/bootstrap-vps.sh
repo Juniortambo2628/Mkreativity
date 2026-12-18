@@ -7,6 +7,8 @@
 #   bash bootstrap-vps.sh [--domain D] [--app A] [--user dev]
 #                         [--dns-zone okjtech.co.ke]
 #                         [--mail-domain okjtech.co.ke --mail-user mkreativity]
+#                         [--smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke
+#                          [--smtp-port 587]  < password-on-stdin]
 #                         [--admin-email you@example.com]
 #
 # Does, skipping whatever is already there:
@@ -15,7 +17,10 @@
 #   2. the MySQL database dev_<app> and its user;
 #   3. deploy-kit's new-site.sh: private/<app>/{releases,shared}, web root link;
 #   4. Let's Encrypt and the HTTPS redirect, once the domain resolves here;
-#   5. with --mail-domain, a mailbox for the app's emails;
+#   5. with --mail-domain, a mailbox in Hestia for the app's emails; or, with
+#      --smtp-host, a mailbox kept elsewhere (e.g. cPanel), its password read
+#      from the first line of stdin so it never appears in a command line;
+#      with neither, the mail settings already in shared/.env are kept;
 #   6. the app's .env, written to private/<app>/shared/.env (600) and printed
 #      on stdout, so the caller can store it as the PROD_ENV secret.
 #
@@ -31,6 +36,9 @@ DNS_ZONE=""
 MAIL_DOMAIN=""
 MAIL_USER=""
 ADMIN_EMAIL=""
+SMTP_HOST=""
+SMTP_USER=""
+SMTP_PORT=587
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --domain)      DOMAIN="$2"; shift 2 ;;
@@ -40,6 +48,9 @@ while [[ $# -gt 0 ]]; do
     --mail-domain) MAIL_DOMAIN="$2"; shift 2 ;;
     --mail-user)   MAIL_USER="$2"; shift 2 ;;
     --admin-email) ADMIN_EMAIL="$2"; shift 2 ;;
+    --smtp-host)   SMTP_HOST="$2"; shift 2 ;;
+    --smtp-user)   SMTP_USER="$2"; shift 2 ;;
+    --smtp-port)   SMTP_PORT="$2"; shift 2 ;;
     *) echo "Unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -59,6 +70,9 @@ secret() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "${1:-32}" || true; }
 [[ $EUID -eq 0 || "${ALLOW_NON_ROOT:-}" == 1 ]] || die "Run as root (ssh vps1)."
 [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ && "$APP" =~ ^[a-z0-9-]+$ ]] || die "Bad --domain or --app."
 [[ -z "$MAIL_DOMAIN" || -n "$MAIL_USER" ]] || die "--mail-domain needs --mail-user."
+[[ -z "$MAIL_DOMAIN" || -z "$SMTP_HOST" ]] || die "Use --mail-domain (a Hestia mailbox) or --smtp-host (one kept elsewhere), not both."
+[[ -z "$SMTP_HOST" || ( "$SMTP_HOST" =~ ^[A-Za-z0-9.-]+$ && "$SMTP_USER" =~ ^[^@[:space:]\'\"]+@[A-Za-z0-9.-]+$ && "$SMTP_PORT" =~ ^[0-9]+$ ) ]] \
+  || die "--smtp-host needs a host name, --smtp-user an email address and --smtp-port a number."
 for c in v-list-web-domain v-add-web-domain v-list-database v-add-database v-add-letsencrypt-domain; do
   command -v "$c" >/dev/null || die "$c not found: is this the Hestia server?"
 done
@@ -69,7 +83,7 @@ DB="${HUSER}_${APP//-/_}"
 ENV_FILE="$SHARED/.env"
 
 # A value from the existing shared/.env, so re-runs keep secrets.
-old() { [[ -f "$ENV_FILE" ]] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 || true; }
+old() { [[ -f "$ENV_FILE" ]] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | sed "s/^'\\(.*\\)'$/\\1/" || true; }
 
 step "1. Web domain $DOMAIN"
 if v-list-web-domain "$HUSER" "$DOMAIN" >/dev/null 2>&1; then
@@ -136,6 +150,20 @@ else
   say "skipped: $DOMAIN resolves to '${RESOLVED:-nothing}', not $IP. Add the DNS record, wait, re-run."
 fi
 
+if [[ -n "$SMTP_HOST" ]]; then
+  step "5. Mailbox $SMTP_USER on $SMTP_HOST"
+  SMTP_PASSWORD=""
+  IFS= read -r SMTP_PASSWORD || true
+  SMTP_PASSWORD="${SMTP_PASSWORD%$'\r'}"
+  if [[ -z "$SMTP_PASSWORD" && "$(old MAIL_HOST)" == "$SMTP_HOST" && "$(old MAIL_USERNAME)" == "$SMTP_USER" ]]; then
+    SMTP_PASSWORD="$(old MAIL_PASSWORD)"
+    say "no password given: keeping the one in shared/.env"
+  fi
+  [[ -n "$SMTP_PASSWORD" ]] || die "No password for $SMTP_USER: send it on the first line of stdin."
+  [[ "$SMTP_PASSWORD" != *"'"* ]] || die "The mailbox password contains a ' (single quote), which the .env can't hold. Choose another password in cPanel."
+  say "using it (password not shown)"
+fi
+
 if [[ -n "$MAIL_DOMAIN" ]]; then
   step "5. Mailbox $MAIL_USER@$MAIL_DOMAIN"
   MAIL_PASSWORD="$(old MAIL_PASSWORD)"
@@ -188,15 +216,31 @@ URL="$SCHEME://$DOMAIN"
   echo "CACHE_STORE=database"
   echo "QUEUE_CONNECTION=database"
   echo "FILESYSTEM_DISK=local"
-  if [[ -n "$MAIL_DOMAIN" ]]; then
+  if [[ -n "$SMTP_HOST" ]]; then
+    echo "MAIL_MAILER=smtp"
+    echo "MAIL_HOST=$SMTP_HOST"
+    echo "MAIL_PORT=$SMTP_PORT"
+    echo "MAIL_USERNAME=$SMTP_USER"
+    # In single quotes: the .env reads them literally ($, #, spaces).
+    echo "MAIL_PASSWORD='$SMTP_PASSWORD'"
+    echo "MAIL_FROM_ADDRESS=$SMTP_USER"
+  elif [[ -n "$MAIL_DOMAIN" ]]; then
     echo "MAIL_MAILER=smtp"
     echo "MAIL_HOST=localhost"
     echo "MAIL_PORT=587"
     echo "MAIL_USERNAME=$MAIL_USER@$MAIL_DOMAIN"
-    echo "MAIL_PASSWORD=$MAIL_PASSWORD"
+    echo "MAIL_PASSWORD='$MAIL_PASSWORD'"
     echo "MAIL_FROM_ADDRESS=$MAIL_USER@$MAIL_DOMAIN"
+  elif [[ "$(old MAIL_MAILER)" == smtp ]]; then
+    # Set up on an earlier run: keep it.
+    echo "MAIL_MAILER=smtp"
+    echo "MAIL_HOST=$(old MAIL_HOST)"
+    echo "MAIL_PORT=$(old MAIL_PORT)"
+    echo "MAIL_USERNAME=$(old MAIL_USERNAME)"
+    echo "MAIL_PASSWORD='$(old MAIL_PASSWORD)'"
+    echo "MAIL_FROM_ADDRESS=$(old MAIL_FROM_ADDRESS)"
   else
-    echo "# No mailbox yet: emails are written to the log. Re-run with --mail-domain."
+    echo "# No mailbox yet: emails are written to the log. Re-run with --smtp-host or --mail-domain."
     echo "MAIL_MAILER=log"
     echo "MAIL_FROM_ADDRESS=no-reply@$DOMAIN"
   fi

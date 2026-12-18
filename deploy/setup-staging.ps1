@@ -32,10 +32,18 @@
   The first admin account's email. Asked for on the first run if not given.
 .PARAMETER DnsZone
   If the domain's DNS zone is in Hestia (e.g. okjtech.co.ke), add its A record there too.
+.PARAMETER SmtpHost
+  The mail server of a mailbox kept elsewhere, e.g. cPanel's mail.okjtech.co.ke.
+  Create the mailbox there first; the script asks for its password (typed
+  hidden, sent to the server over ssh's input, never in a command line).
+.PARAMETER SmtpUser
+  That mailbox's address (default mkreativity@okjtech.co.ke).
 .PARAMETER MailDomain
-  A mail domain in Hestia (e.g. okjtech.co.ke): creates the mailbox
-  <MailUser>@<MailDomain> and sends the app's emails from it. Without it,
-  emails are only written to the app's log.
+  Instead of -SmtpHost: a mail domain in Hestia (e.g. okjtech.co.ke). Creates
+  the mailbox <MailUser>@<MailDomain> on the VPS and sends from it.
+
+  With neither, the mail settings from an earlier run are kept, or emails are
+  only written to the app's log.
 #>
 [CmdletBinding()]
 param(
@@ -43,6 +51,9 @@ param(
   [switch]$SslOnly,
   [string]$AdminEmail,
   [string]$DnsZone,
+  [string]$SmtpHost,
+  [string]$SmtpUser = 'mkreativity@okjtech.co.ke',
+  [int]$SmtpPort = 587,
   [string]$MailDomain,
   [string]$MailUser = 'mkreativity',
   [string]$Domain = 'mkreativity.okjtech.co.ke',
@@ -55,13 +66,16 @@ param(
 # Native commands (ssh, gh) are checked by their exit codes; 'Stop' would turn
 # their stderr into errors on Windows PowerShell 5.1.
 $ErrorActionPreference = 'Continue'
+# What is piped to ssh (the mailbox password) goes as UTF-8, not 5.1's ASCII.
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
 function Step([string]$Text) { Write-Host "`n== $Text" -ForegroundColor Cyan }
 function Fail([string]$Text) { Write-Host "!!! $Text" -ForegroundColor Red; exit 1 }
 
 $safe = '^[A-Za-z0-9.@_+-]+$'
 foreach ($pair in @(@('Domain', $Domain), @('App', $App), @('Repo', ($Repo -replace '/', '')), @('SshHost', $SshHost),
-                    @('AdminEmail', $AdminEmail), @('DnsZone', $DnsZone), @('MailDomain', $MailDomain), @('MailUser', $MailUser))) {
+                    @('AdminEmail', $AdminEmail), @('DnsZone', $DnsZone), @('MailDomain', $MailDomain), @('MailUser', $MailUser),
+                    @('SmtpHost', $SmtpHost), @('SmtpUser', $SmtpUser))) {
   if ($pair[1] -and ($pair[1] -notmatch $safe)) { Fail "-$($pair[0]) '$($pair[1])' has characters this script doesn't accept." }
 }
 
@@ -98,6 +112,21 @@ if (-not $SslOnly -and -not $SkipVpsSecrets) {
   Write-Host "OKJT's set-vps-secrets.ps1: $setVps"
 }
 
+if ($SmtpHost -and $MailDomain) { Fail 'Use -SmtpHost (a mailbox kept elsewhere) or -MailDomain (a Hestia mailbox), not both.' }
+
+$smtpPassword = $null
+if ($SmtpHost) {
+  if ([Console]::IsInputRedirected) {
+    $smtpPassword = [Console]::In.ReadLine()
+  } else {
+    $secure = Read-Host "Password of $SmtpUser (the one you set in cPanel; Enter alone keeps the saved one)" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try { $smtpPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+  }
+  if ($smtpPassword -and $smtpPassword.Contains("'")) { Fail "The password contains a ' (single quote), which the .env can't hold. Choose another one in cPanel." }
+}
+
 if (-not $SslOnly -and -not $AdminEmail) {
   $AdminEmail = (Read-Host 'Email for the first admin account').Trim()
   if ($AdminEmail -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$' -or $AdminEmail -notmatch $safe) { Fail 'That does not look like an email address.' }
@@ -116,8 +145,12 @@ $remote = @('bash', '/root/mkreativity-bootstrap.sh', '--domain', $Domain, '--ap
 if ($AdminEmail) { $remote += @('--admin-email', $AdminEmail) }
 if ($DnsZone)    { $remote += @('--dns-zone', $DnsZone) }
 if ($MailDomain) { $remote += @('--mail-domain', $MailDomain, '--mail-user', $MailUser) }
+if ($SmtpHost)   { $remote += @('--smtp-host', $SmtpHost, '--smtp-user', $SmtpUser, '--smtp-port', $SmtpPort) }
 # The server's messages show here as they happen; only the .env is captured.
-$lines = @(& ssh $SshHost ($remote -join ' '))
+# The mailbox password goes on ssh's input, so it is in no command line.
+if ($SmtpHost) { $lines = @("$smtpPassword" | & ssh $SshHost ($remote -join ' ')) }
+else           { $lines = @(& ssh $SshHost ($remote -join ' ')) }
+$smtpPassword = $null
 $code = $LASTEXITCODE
 & ssh $SshHost 'rm -f /root/mkreativity-bootstrap.sh' | Out-Null
 if ($code -ne 0) { Fail 'The server setup stopped (its message is above). Nothing was stored on GitHub.' }
@@ -147,6 +180,8 @@ $url = EnvValue 'APP_URL'
 Write-Host "Site:        $url (HTTPS $ssl)"
 Write-Host "First admin: $(EnvValue 'OKJT_ADMIN_EMAIL')  password $(EnvValue 'OKJT_ADMIN_PASSWORD')"
 Write-Host '             (created by the first deploy; change the password after you sign in)'
+if ((EnvValue 'MAIL_MAILER') -eq 'smtp') { Write-Host "Emails:      sent from $(EnvValue 'MAIL_FROM_ADDRESS') through $(EnvValue 'MAIL_HOST')" }
+else { Write-Host 'Emails:      only written to the app log (add -SmtpHost to send them)' }
 if ($ssl -eq 'off') {
   Write-Host ''
   Write-Host "HTTPS is off: $Domain doesn't point at the server yet." -ForegroundColor Yellow

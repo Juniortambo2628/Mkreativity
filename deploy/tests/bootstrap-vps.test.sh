@@ -85,6 +85,36 @@ expect "sends by SMTP from it" "[[ \$(val MAIL_MAILER $ENV) == smtp && \$(val MA
 expect "re-run adds no second A record" "! grep -q v-add-dns-record $ST/calls"
 expect "re-run keeps the mailbox" "! grep -q v-add-mail-account $ST/calls"
 
+echo "A mailbox kept elsewhere (cPanel):"
+setup
+printf 'pa$$ #word\r\n' | bash "$SCRIPT" --smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke > "$T/out" 2> "$T/err"; code=$?
+expect "exits 0" "[[ $code == 0 ]]"
+expect "creates no Hestia mailbox" "! grep -q v-add-mail-account $ST/calls"
+expect "sends through that server" "[[ \$(val MAIL_MAILER $ENV) == smtp && \$(val MAIL_HOST $ENV) == mail.okjtech.co.ke && \$(val MAIL_PORT $ENV) == 587 ]]"
+expect "from that mailbox" "[[ \$(val MAIL_USERNAME $ENV) == mkreativity@okjtech.co.ke && \$(val MAIL_FROM_ADDRESS $ENV) == mkreativity@okjtech.co.ke ]]"
+expect "the password from stdin, in single quotes, without the Windows line end" "grep -qx \"MAIL_PASSWORD='pa\\\$\\\$ #word'\" $ENV"
+expect "never shows the password in its messages" "! grep -q 'pa\\\$\\\$' $T/err"
+DOTENV="$HERE/../../backend/vendor/autoload.php"
+if [[ -f "$DOTENV" ]]; then
+  READ="$(php -r 'require $argv[1]; echo Dotenv\Dotenv::parse(file_get_contents($argv[2]))["MAIL_PASSWORD"];' "$DOTENV" "$ENV")"
+  if [[ "$READ" == 'pa$$ #word' ]]; then pass "Laravel's .env reader gets the password back exactly"; else fail "Laravel's .env reader gets the password back exactly (got: $READ)"; fi
+else
+  fail "Laravel's .env reader gets the password back exactly (run composer install in backend/ first)"
+fi
+: > "$ST/calls"; run
+expect "a later run without mail options keeps it" "[[ \$(val MAIL_HOST $ENV) == mail.okjtech.co.ke ]] && grep -qx \"MAIL_PASSWORD='pa\\\$\\\$ #word'\" $ENV"
+printf '' | bash "$SCRIPT" --smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke > "$T/out" 2> "$T/err"; code=$?
+expect "the same mailbox with no password keeps the one it has" "[[ $code == 0 ]] && grep -qx \"MAIL_PASSWORD='pa\\\$\\\$ #word'\" $ENV"
+setup
+printf '' | bash "$SCRIPT" --smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke > "$T/out" 2> "$T/err"; code=$?
+expect "a new mailbox with no password stops the run" "[[ $code != 0 ]]"
+setup
+printf "it's\n" | bash "$SCRIPT" --smtp-host mail.okjtech.co.ke --smtp-user mkreativity@okjtech.co.ke > "$T/out" 2> "$T/err"; code=$?
+expect "a password with a single quote stops the run" "[[ $code != 0 ]] && grep -q 'single quote' $T/err"
+setup; touch "$ST/maildomain"
+run --mail-domain okjtech.co.ke --mail-user x --smtp-host mail.okjtech.co.ke --smtp-user x@okjtech.co.ke; code=$?
+expect "--mail-domain and --smtp-host together stop the run" "[[ $code != 0 ]]"
+
 echo "Refuses what it mustn't do:"
 setup; touch "$ST/maildomain" "$ST/mailbox"
 run --mail-domain okjtech.co.ke --mail-user kevin; code=$?
