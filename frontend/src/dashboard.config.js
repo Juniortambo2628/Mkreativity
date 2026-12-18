@@ -1,5 +1,5 @@
 import { useActivityPanel, useCollaboration, NotificationsBell } from '@okjt/dashboard';
-import { LayoutDashboard, NotebookPen } from 'lucide-react';
+import { CalendarClock, FileText, LayoutDashboard, NotebookPen, Users } from 'lucide-react';
 import api from './services/api';
 import AccountMenu from './pages/dashboard/AccountMenu';
 
@@ -10,6 +10,9 @@ import AccountMenu from './pages/dashboard/AccountMenu';
  */
 export const MODULES = [
   { key: 'overview', path: '/dashboard', label: 'Overview' },
+  { key: 'brief', path: '/dashboard/brief', label: 'Brief and usage' },
+  { key: 'people', path: '/dashboard/people', label: 'People and fees' },
+  { key: 'call-sheet', path: '/dashboard/call-sheet', label: 'Call sheet' },
   { key: 'notes', path: '/dashboard/notes', label: 'Notes' },
 ];
 
@@ -36,8 +39,10 @@ export const roleLabel = (role) => ROLES.find((r) => r.value === role)?.label ||
 /** The guided tour on a first visit (`target` is an element's id). Edit or extend it. */
 export const TUTORIAL_STEPS = [
   { title: 'Welcome', content: 'A quick look around: it takes a minute.', target: 'header', position: 'bottom' },
-  { title: 'Overview', content: 'Where you start: the numbers that matter, at a glance.', target: 'sidebar-overview', position: 'right' },
-  { title: 'Notes', content: 'Write things down together. Every change is kept, and any version can be restored.', target: 'sidebar-notes', position: 'right' },
+  { title: 'Overview', content: 'Where you start: the numbers that matter, and the job’s one link to share.', target: 'sidebar-overview', position: 'right' },
+  { title: 'Brief and usage', content: 'What the job is, and where and for how long the work may run.', target: 'sidebar-brief', position: 'right' },
+  { title: 'People and fees', content: 'Everyone on the job, their part, and their day rate and usage fee, always apart.', target: 'sidebar-people', position: 'right' },
+  { title: 'Call sheet', content: 'What happens when, and where. Every change is kept, and any version can be restored.', target: 'sidebar-call-sheet', position: 'right' },
   { title: 'You', content: 'Your role, your other jobs, and signing out.', target: 'header-account', position: 'bottom' },
 ];
 
@@ -51,10 +56,16 @@ export const dashboard = {
   roles: ROLES,
   roleLabel,
   shell: {
-    logo: { src: '/brand/logo-light.svg', alt: "Mkreativity", to: '/jobs' },
+    // The sidebar is cream, so the dark logo (black letters).
+    logo: { src: '/brand/logo-dark.svg', alt: "Mkreativity", to: '/jobs' },
     nav: [
       { items: [{ path: '/dashboard', icon: LayoutDashboard, label: 'Overview', id: 'sidebar-overview' }] },
-      { title: 'Work', items: [{ path: '/dashboard/notes', icon: NotebookPen, label: 'Notes', id: 'sidebar-notes' }] },
+      { title: 'The job', items: [
+        { path: '/dashboard/brief', icon: FileText, label: 'Brief and usage', id: 'sidebar-brief' },
+        { path: '/dashboard/people', icon: Users, label: 'People and fees', id: 'sidebar-people' },
+        { path: '/dashboard/call-sheet', icon: CalendarClock, label: 'Call sheet', id: 'sidebar-call-sheet' },
+        { path: '/dashboard/notes', icon: NotebookPen, label: 'Notes', id: 'sidebar-notes' },
+      ] },
     ],
     quickLinks: [],
     Notifications: NotificationsBell,

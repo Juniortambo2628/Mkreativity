@@ -1,0 +1,65 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Brief;
+use App\Models\CallSheetItem;
+use App\Models\Job;
+use App\Models\JobPerson;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Okjt\Kit\Workspace\CurrentWorkspace;
+
+/**
+ * An invented job to try things with: the prototype's Coastal Linen lookbook.
+ * Every name, number and address here is made up. Not run on deploy:
+ *   php artisan db:seed --class=DemoJobSeeder
+ * It belongs to the admin (OKJT_ADMIN_EMAIL), after DatabaseSeeder has run.
+ */
+class DemoJobSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $owner = User::where('email', config('admin.email'))->first();
+        $account = $owner?->ownedAccount();
+        if (! $account) {
+            $this->command?->warn('Run the DatabaseSeeder first: the demo job belongs to the admin.');
+
+            return;
+        }
+
+        $job = Job::firstOrCreate(['slug' => 'coastal-linen-demo'], ['name' => 'Coastal Linen (example)', 'status' => 'active', 'account_id' => $account->id]);
+        $owner->setRoleIn($job, config('okjt.roles.owner'));
+
+        CurrentWorkspace::run($job, function () {
+            Brief::updateOrCreate([], [
+                'kind' => 'Photo shoot', 'shoot_on' => '2027-01-03', 'location' => 'Diani',
+                'brief' => 'The summer lookbook: linen shirts and evening wear by the sea. Natural light, relaxed and warm.',
+                'platforms' => ['Instagram', 'TikTok', 'Website'], 'countries' => ['Kenya'],
+                'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'paid_promotion' => true, 'exclusive' => false,
+            ]);
+
+            if (JobPerson::count() === 0) {
+                foreach ([
+                    ['name' => 'Coastal Linen', 'part' => 'brand', 'day_rate' => 0, 'usage_fee' => 0],
+                    ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000],
+                    ['name' => 'Brian K.', 'part' => 'model', 'email' => 'brian@example.com', 'day_rate' => 15000, 'usage_fee' => 10000],
+                    ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 10000],
+                ] as $person) {
+                    JobPerson::create($person);
+                }
+            }
+
+            if (CallSheetItem::count() === 0) {
+                foreach ([
+                    ['starts_at' => '2027-01-03 07:30', 'ends_at' => '2027-01-03 08:30', 'title' => 'Hair and make-up', 'location' => 'Villa 2'],
+                    ['starts_at' => '2027-01-03 09:00', 'ends_at' => '2027-01-03 10:30', 'title' => 'Look 1: linen shirts', 'location' => 'Beach terrace', 'notes' => 'Light is best before 11:30.'],
+                    ['starts_at' => '2027-01-03 13:00', 'ends_at' => '2027-01-03 14:00', 'title' => 'Lunch', 'location' => 'By the pool'],
+                    ['starts_at' => '2027-01-03 16:30', 'ends_at' => '2027-01-03 18:00', 'title' => 'Look 2: evening wear', 'location' => 'Pool deck'],
+                ] as $item) {
+                    CallSheetItem::create($item);
+                }
+            }
+        });
+    }
+}

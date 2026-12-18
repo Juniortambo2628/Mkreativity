@@ -31,8 +31,10 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * The deep brown and gold theme (`frontend/okjt.config.js`) is Mkreativity's
   own palette, approved with the prototype. Keep it.
 * The shared pieces (status tags, glass panels, rows, page tops, phone
-  pages) are in `frontend/src/components/Parts.jsx`. Use them; don't redraw
-  them on a page.
+  pages) are in `frontend/src/components/Parts.jsx`; the dashboard's
+  (save, outline and quiet buttons, checkboxes) in `AdminParts.jsx`. Use
+  them; don't redraw them on a page. Money and dates go through
+  `frontend/src/format.js` ("KES 15,000", "3 January 2027").
 * Logos: `brand/` holds the sources. On the site's dark pages the light logo
   (white letters) is used everywhere; the dark one is for light backgrounds.
 
@@ -40,6 +42,11 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 
 * Signers sign from their link with a one-time code, and that quietly
   creates their account (Kevin, 18 December 2026).
+* A job's one link (`/j/{token}`) shows the plan: brief, usage, call sheet
+  and how many people. Names, contacts and fees stay inside the job. Owners
+  can make a new link, which retires the old one.
+* Fees are whole Kenyan shillings, the day rate and the usage fee always
+  apart. Tax and payment dates come with payments (PR 5).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

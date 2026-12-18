@@ -22,7 +22,7 @@ $config = array_replace_recursive($kit, [
     'collaboration' => [
         'token_name' => 'mkreativity',
         'default_role' => 'editor',
-        'badge_modules' => ['notes'],
+        'badge_modules' => ['brief', 'call-sheet', 'people', 'notes'],
     ],
     'accounts' => [
         'model' => App\Models\Account::class,
@@ -43,6 +43,7 @@ $config['workspace']['open_routes'] = [
     'api/team',
     'api/team/*',
     'api/console/*',
+    'api/link/*',
 ];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];

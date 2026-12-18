@@ -6,6 +6,7 @@ import {
   DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
 } from '@okjt/dashboard';
 import api from '../../services/api';
+import { SaveButton } from '../../components/AdminParts';
 
 /**
  * The starter module: a list with search, add and edit in a dialog, delete
@@ -57,7 +58,7 @@ export default function Notes() {
             <AdminInput id="note-title" label="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} required />
             <AdminTextarea id="note-body" label="Note" rows={6} value={editing.body || ''} onChange={(e) => setEditing({ ...editing, body: e.target.value })} />
             <div className="flex justify-end">
-              <button type="submit" disabled={save.pending} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-[color:var(--color-on-accent,#ffffff)] hover:bg-accent-strong disabled:opacity-60">Save</button>
+              <SaveButton pending={save.pending} />
             </div>
           </form>
         )}

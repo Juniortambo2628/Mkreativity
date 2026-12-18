@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Okjt\Kit\Revisions\RecordsRevisions;
+use Okjt\Kit\Workspace\BelongsToWorkspace;
+
+/** A job's brief and usage: what the job is, and where and for how long the work may run. One per job. */
+class Brief extends Model
+{
+    use BelongsToWorkspace, RecordsRevisions;
+
+    protected $table = 'job_briefs';
+
+    protected string $revisionModule = 'brief';
+
+    protected $fillable = [
+        'kind', 'shoot_on', 'location', 'brief',
+        'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'shoot_on' => 'date:Y-m-d',
+            'usage_starts_on' => 'date:Y-m-d',
+            'usage_ends_on' => 'date:Y-m-d',
+            'platforms' => 'array',
+            'countries' => 'array',
+            'paid_promotion' => 'boolean',
+            'exclusive' => 'boolean',
+        ];
+    }
+
+    public function revisionLabel(): string
+    {
+        return 'The brief';
+    }
+}
