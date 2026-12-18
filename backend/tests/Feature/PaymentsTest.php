@@ -123,7 +123,8 @@ class PaymentsTest extends TestCase
         }
         $this->assertStringNotContainsString('tax_amount', $this->getJson('/api/people', $this->h)->getContent());
         $this->assertStringNotContainsString('38000', $this->getJson('/api/revisions', $this->h)->getContent());
-        $history = $this->getJson('/api/revisions', $this->h)->getContent();
+        // Each revision's batch is a random UUID, which can contain "1234" by chance: leave it out.
+        $history = preg_replace('/"batch":"[^"]*"/', '', $this->getJson('/api/revisions', $this->h)->getContent());
         foreach (['QJK2X7PL1M', 'MISTAKE99', '1234'] as $private) {
             $this->assertStringNotContainsString($private, $history);
         }
