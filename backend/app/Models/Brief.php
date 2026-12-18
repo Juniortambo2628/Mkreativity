@@ -8,7 +8,7 @@ use Okjt\Kit\Workspace\BelongsToWorkspace;
 
 /**
  * A job's brief and usage: what the job is, where and for how long the work
- * may run, and the renewal fee (a percentage of each person's usage fee,
+ * may run, and the renewal fee (a percentage of each person's whole fee,
  * paid again if the brand renews). One per job.
  */
 class Brief extends Model

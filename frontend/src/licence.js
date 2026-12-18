@@ -1,7 +1,8 @@
 import { day, list } from './format';
 
 /** What renewing pays someone again: their usage fee times the agreed percentage (as the server works it out). */
-export const renewalFee = (usageFee, percent) => (percent == null ? null : Math.round(((Number(usageFee) || 0) * percent) / 100));
+// Paid again on renewal: the whole fee (day rate and usage fee, before tax) times the agreed percentage.
+export const renewalFee = (fee, percent) => (percent == null ? null : Math.round(((Number(fee) || 0) * percent) / 100));
 
 /**
  * What a licence version says about the work, in plain sentences: where it
@@ -16,7 +17,7 @@ export function usageLines(work = {}) {
   lines.push(work.exclusive ? 'While it runs, you don’t work for similar brands.' : 'You may work for other brands.');
   if (work.usage_ends_on) {
     lines.push(work.renewal_percent != null
-      ? `A month before it ends, everyone on the job is reminded. Renewing pays each person ${work.renewal_percent}% of their usage fee again.`
+      ? `A month before it ends, everyone on the job is reminded. Renewing pays each person ${work.renewal_percent}% of their whole fee again.`
       : 'A month before it ends, everyone on the job is reminded. A renewal is agreed afresh.');
   }
   return lines;

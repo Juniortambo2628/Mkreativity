@@ -48,9 +48,9 @@ export default function Brief() {
               </div>
               <AdminInput id="usage_starts_on" type="date" label="From" value={form.usage_starts_on} onChange={set('usage_starts_on')} error={err('usage_starts_on')} />
               <AdminInput id="usage_ends_on" type="date" label="Until" value={form.usage_ends_on} onChange={set('usage_ends_on')} error={err('usage_ends_on')} />
-              <AdminInput id="renewal_percent" type="number" min="0" max="500" step="1" label="Renewal fee (% of each usage fee)" placeholder="110"
+              <AdminInput id="renewal_percent" type="number" min="0" max="500" step="1" label="Renewal fee (% of each person’s fee)" placeholder="110"
                 value={form.renewal_percent} onChange={set('renewal_percent')} error={err('renewal_percent')} />
-              <p className="self-end pb-2 text-sm text-soft">A month before the usage ends, everyone on the job is reminded. Renewing pays each person this share of their usage fee again.</p>
+              <p className="self-end pb-2 text-sm text-soft">A month before the usage ends, everyone on the job is reminded. Renewing pays each person this share of their whole fee again: day rate and usage fee together.</p>
               <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
                 <Checkbox label="Paid promotion allowed" checked={form.paid_promotion} onChange={set('paid_promotion')} />
                 <Checkbox label="Exclusive: the people on the job may not work for similar brands" checked={form.exclusive} onChange={set('exclusive')} />

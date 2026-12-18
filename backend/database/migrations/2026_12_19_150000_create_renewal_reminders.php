@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Renewals: the fee agreed for renewing the work (a percentage of each
- * person's usage fee), and a note of each reminder sent, so everyone is
+ * person's whole fee), and a note of each reminder sent, so everyone is
  * reminded once for each end date.
  */
 return new class extends Migration

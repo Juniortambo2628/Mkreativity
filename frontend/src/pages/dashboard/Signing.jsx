@@ -88,7 +88,7 @@ export default function Signing() {
                 : `Everyone on the job is reminded on ${day(data.renewal.remind_on)}, 30 days before.`}
               {' '}
               {data.renewal.percent != null
-                ? `Renewing pays each person ${data.renewal.percent}% of their usage fee again, as agreed.`
+                ? `Renewing pays each person ${data.renewal.percent}% of their whole fee again, as agreed.`
                 : 'No renewal fee was agreed: set one on the brief, then make a new version.'}
             </p>
           </AdminSectionCard>

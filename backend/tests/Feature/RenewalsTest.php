@@ -52,7 +52,7 @@ class RenewalsTest extends TestCase
         return Job::where('slug', $this->h['X-Workspace'])->first();
     }
 
-    /** A signed-off plan ending 30 June 2027, renewals at 110% of the usage fee. */
+    /** A signed-off plan ending 30 June 2027, renewals at 110% of each whole fee. */
     private function licence(?int $percent = 110): void
     {
         $this->actingAs($this->owner, 'sanctum');
@@ -105,14 +105,14 @@ class RenewalsTest extends TestCase
 
         $model = $this->lines($this->sentTo('achieng@example.com'));
         $this->assertStringContainsString('The Coastal Linen licence ends on 30 June 2027', $model);
-        $this->assertStringContainsString('If they renew, you’re paid again: KES 11,000, 110% of your usage fee, as agreed.', $model);
+        $this->assertStringContainsString('If they renew, you’re paid again: KES 27,500, 110% of your whole fee, as agreed.', $model);
 
         $brand = $this->lines($this->sentTo('brand@example.com'));
         $this->assertStringContainsString('renew it and pay everyone again, or take the work down', $brand);
         $this->assertStringNotContainsString('KES', $brand, 'The brand on the job sees no one’s fees.');
 
         Notification::assertSentTo([$this->owner, $editor], RenewalReminderNotification::class, function ($n) {
-            return str_contains($this->lines($n), 'KES 22,000 in all.');
+            return str_contains($this->lines($n), 'KES 71,500 in all.');
         });
         Notification::assertNotSentTo($viewer, RenewalReminderNotification::class);
         $this->assertDatabaseHas('notifications', ['type' => 'RenewalReminded']);
@@ -161,7 +161,7 @@ class RenewalsTest extends TestCase
     public function test_the_renewal_fee_is_a_whole_percent_and_the_reminder_is_scheduled(): void
     {
         $this->putJson('/api/brief', ['renewal_percent' => 'lots'], $this->h)->assertUnprocessable()
-            ->assertJsonPath('errors.renewal_percent.0', 'Write the renewal fee as a whole percent of the usage fee, like 110.');
+            ->assertJsonPath('errors.renewal_percent.0', 'Write the renewal fee as a whole percent of each person’s fee, like 110.');
 
         Artisan::call('schedule:list');
         $this->assertStringContainsString('licences:remind-renewals', Artisan::output());

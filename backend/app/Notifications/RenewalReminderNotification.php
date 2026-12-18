@@ -45,7 +45,7 @@ class RenewalReminderNotification extends Notification implements ShouldQueue
         if ($this->side === 'person') {
             $mail->line("Your licence for {$this->jobName} ends on {$ends}. After that, the work comes down unless the brand renews it.");
             $mail->line($this->fee !== null
-                ? "If they renew, you’re paid again: {$kes($this->fee)}, {$this->percent}% of your usage fee, as agreed."
+                ? "If they renew, you’re paid again: {$kes($this->fee)}, {$this->percent}% of your whole fee, as agreed."
                 : 'No renewal fee was agreed in the licence, so a renewal is agreed afresh.');
 
             return $mail->line('You don’t need to do anything now. You’ll be asked to sign if it’s renewed.');
@@ -53,7 +53,7 @@ class RenewalReminderNotification extends Notification implements ShouldQueue
 
         $mail->line("The licence for {$this->jobName} ends on {$ends}. Before then, renew it and pay everyone again, or take the work down.");
         if ($this->percent !== null) {
-            $mail->line("The renewal fee agreed is {$this->percent}% of each person’s usage fee".($this->fee !== null ? ", {$kes($this->fee)} in all." : '.'));
+            $mail->line("The renewal fee agreed is {$this->percent}% of each person’s whole fee (day rate and usage fee)".($this->fee !== null ? ", {$kes($this->fee)} in all." : '.'));
         }
         if ($this->link) {
             $mail->action('Open the job', $this->link);

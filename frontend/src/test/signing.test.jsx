@@ -49,10 +49,10 @@ describe('what the licence says about the work', () => {
       'In Kenya.',
       'From 1 January 2027 until 30 June 2027. After that it comes down unless it’s renewed.',
       'You may work for other brands.',
-      'A month before it ends, everyone on the job is reminded. Renewing pays each person 110% of their usage fee again.',
+      'A month before it ends, everyone on the job is reminded. Renewing pays each person 110% of their whole fee again.',
     ]);
     expect(usageLines({ ...work, renewal_percent: null }).at(-1)).toBe('A month before it ends, everyone on the job is reminded. A renewal is agreed afresh.');
-    expect(renewalFee(10000, 110)).toBe(11000);
+    expect(renewalFee(25000, 110)).toBe(27500);
     expect(renewalFee(10000, null)).toBeNull();
     expect(dayTime('2026-12-18T14:05:00')).toBe('18 December 2026, 14:05');
   });
@@ -69,7 +69,7 @@ describe('signing from the job link', () => {
     expect(screen.getByText('Tax deducted (5%)')).toBeInTheDocument();
     expect(screen.getByText('KES 1,250')).toBeInTheDocument();
     expect(screen.getByText('KES 23,750 by 10 January 2027')).toBeInTheDocument();
-    expect(screen.getByText('If the brand renews, you’re paid KES 11,000 again (110% of your usage fee).')).toBeInTheDocument();
+    expect(screen.getByText('If the brand renews, you’re paid KES 27,500 again (110% of your whole fee).')).toBeInTheDocument();
     expect(screen.getByText('The licence is with Coastal Linen.')).toBeInTheDocument();
     expect(screen.getByText('Draft')).toBeInTheDocument();
     expect(screen.getByText(SHA)).toBeInTheDocument();
