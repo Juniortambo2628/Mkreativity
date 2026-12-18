@@ -88,10 +88,14 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * The release fields (data protection): the brief says what the work is
   for (its purpose), and the places and period are its usage (platforms,
   countries, dates). Each person says what is recorded of them (photos,
-  video, voice, their name) and whether AI copies may be made: off unless
-  the owner records their yes. A version can't be made without the purpose,
+  video, voice, their name). A version can't be made without the purpose,
   or while a model or creator has nothing recorded. The version freezes
-  each release; each signer reads their own, never anyone else's (PR 9).
+  each release; each signer reads their own, never anyone else's.
+  AI copies are off: the brief asks for them only if the owner switches it
+  on, and then each signer with something recorded ticks yes or leaves it
+  at no when they sign (Kevin, 18 December 2026). Their answer is kept
+  with their signature, in their email, and shown to owners and editors
+  on the Signing page (PR 9).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

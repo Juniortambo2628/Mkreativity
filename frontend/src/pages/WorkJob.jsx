@@ -92,7 +92,7 @@ export default function WorkJob() {
           <Frost>
             <PanelTitle className="mb-3">What the licence allows</PanelTitle>
             {w.platforms?.length ? (
-              <ul className="space-y-2 text-sm leading-relaxed text-body">{[...releaseLines(w, job.you || {}), ...usageLines(w)].map((t) => <li key={t}>{t}</li>)}</ul>
+              <ul className="space-y-2 text-sm leading-relaxed text-body">{[...releaseLines(w, job.you || {}, job.you?.ai_copies), ...usageLines(w)].map((t) => <li key={t}>{t}</li>)}</ul>
             ) : <p className="text-sm text-soft">Not agreed yet. It goes into the licence before anyone signs.</p>}
             {job.extras.length > 0 && (
               <div className="mt-4">

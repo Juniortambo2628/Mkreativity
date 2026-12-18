@@ -5,17 +5,20 @@ namespace Tests\Feature;
 use App\Models\Account;
 use App\Models\JobPerson;
 use App\Models\LicenceVersion;
+use App\Models\Signature;
 use App\Models\User;
 use App\Notifications\SigningCodeNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
  * The release fields: the purpose (in the brief), what is recorded of each
- * person, and AI copies, off unless the owner records a yes. A version
- * freezes them, and each signer reads their own.
+ * person, and AI copies: asked for only when the brief says so, and then
+ * each signer's own answer, no unless they tick yes. A version freezes the
+ * release, and each signer reads their own.
  */
 class ReleaseTest extends TestCase
 {
@@ -61,7 +64,7 @@ class ReleaseTest extends TestCase
     {
         $this->postJson('/api/licence', [], $this->h)->assertUnprocessable()
             ->assertJsonPath('message', 'Say what the work is for first, in the brief. Each release names its purpose.');
-        $this->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 'platforms' => ['Instagram'], 'countries' => ['Kenya'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30'], $this->h)->assertOk();
+        $this->brief();
 
         // The model and the creator appear in the work; the brand and the crew don't have to.
         $this->postJson('/api/licence', [], $this->h)->assertUnprocessable()
@@ -71,50 +74,86 @@ class ReleaseTest extends TestCase
             ->assertJsonPath('message', 'Say what is recorded of Juma M. first: photos, video, voice or their name. Each release names it.');
 
         // Only the four kinds, each once.
-        $this->update('Juma M.', []);
         $this->putJson("/api/people/{$this->ids['Juma M.']}", ['name' => 'Juma M.', 'part' => 'creator', 'day_rate' => 1, 'usage_fee' => 1, 'media' => ['fingerprints']], $this->h)->assertUnprocessable()->assertJsonValidationErrors('media.0');
         $this->putJson("/api/people/{$this->ids['Juma M.']}", ['name' => 'Juma M.', 'part' => 'creator', 'day_rate' => 1, 'usage_fee' => 1, 'media' => ['voice', 'voice']], $this->h)->assertUnprocessable();
-        $this->update('Juma M.', ['media' => ['voice', 'video'], 'ai_copies' => true]);
+        $this->update('Juma M.', ['media' => ['voice', 'video']]);
 
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
         $terms = LicenceVersion::withoutGlobalScopes()->first()->terms;
         $this->assertSame('Example: adverts for the summer collection', $terms['work']['purpose']);
+        // AI copies aren't asked for unless the brief says so.
+        $this->assertFalse($terms['work']['ai_copies_asked']);
         $people = collect($terms['people'])->keyBy('name');
-        // In the same order whatever order they were chosen in, and AI copies off unless said.
+        // In the same order whatever order they were chosen in.
         $this->assertSame(['photo', 'name'], $people['Achieng O.']['media']);
-        $this->assertFalse($people['Achieng O.']['ai_copies']);
         $this->assertSame(['video', 'voice'], $people['Juma M.']['media']);
-        $this->assertTrue($people['Juma M.']['ai_copies']);
         $this->assertSame([], $people['Nia W.']['media']);
-        $this->assertFalse($people['Nia W.']['ai_copies']);
+        $this->assertArrayNotHasKey('ai_copies', $people['Achieng O.']);
 
         // A changed release is a changed plan: a new version.
-        $this->update('Achieng O.', ['media' => ['photo', 'name'], 'ai_copies' => true]);
+        $this->brief(['ai_copies_asked' => true]);
         $this->getJson('/api/licence', $this->h)->assertJsonPath('data.current.out_of_date', true);
     }
 
-    public function test_each_signer_reads_their_own_release_and_the_link_shows_the_purpose_only(): void
+    public function test_each_signer_answers_on_ai_copies_and_no_unless_they_tick_yes(): void
     {
-        $this->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 'platforms' => ['Instagram'], 'countries' => ['Kenya'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30'], $this->h)->assertOk();
+        $this->brief(['ai_copies_asked' => true]);
         $this->update('Achieng O.', ['media' => ['photo', 'name']]);
-        $this->update('Juma M.', ['media' => ['video', 'voice'], 'ai_copies' => true]);
+        $this->update('Juma M.', ['media' => ['video', 'voice']]);
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
         $this->app['auth']->forgetGuards();
 
         $link = $this->getJson("/api/link/{$this->token}")->assertOk()
             ->assertJsonPath('data.brief.purpose', 'Example: adverts for the summer collection');
         $this->assertStringNotContainsString('media', $link->getContent());
-        $this->assertStringNotContainsString('ai_copies', $link->getContent());
 
-        $doc = $this->open('achieng@example.com');
+        // Achieng signs without ticking: no.
+        $open = $this->open('achieng@example.com');
+        $doc = $open['document'];
         $this->assertSame('Example: adverts for the summer collection', $doc['work']['purpose']);
+        $this->assertTrue($doc['work']['ai_copies_asked']);
         $this->assertSame(['photo', 'name'], $doc['you']['media']);
-        $this->assertFalse($doc['you']['ai_copies']);
-        // Juma's yes to AI copies is his own: nobody else is shown it.
         $this->assertStringNotContainsString('voice', json_encode($doc));
-        $this->assertStringNotContainsString('true', json_encode($doc['you']));
+        $this->sign($open)->assertJsonPath('data.ai_copies', false);
 
-        $this->assertTrue($this->open('juma@example.com')['you']['ai_copies']);
+        // Juma ticks yes.
+        $this->sign($this->open('juma@example.com'), ['ai_copies' => true])->assertJsonPath('data.ai_copies', true);
+
+        // Nia has nothing recorded, so she isn't asked: her answer stays empty even if one is sent.
+        $this->sign($this->open('nia@example.com'), ['ai_copies' => true])->assertJsonPath('data.ai_copies', null);
+
+        $this->assertSame(
+            ['Achieng O.' => false, 'Juma M.' => true, 'Nia W.' => null],
+            Signature::withoutGlobalScopes()->orderBy('id')->pluck('ai_copies', 'name')->all(),
+        );
+        // Opening again (a new code, a few minutes on) shows their own answer; the owners see each answer by the signature.
+        $this->travel(2)->minutes();
+        $this->assertTrue($this->open('juma@example.com')['ai_copies']);
+        $people = collect($this->actingAs($this->owner, 'sanctum')->getJson('/api/licence', $this->h)->json('data.people'))->keyBy('name');
+        $this->assertTrue($people['Juma M.']['signature']['ai_copies']);
+        $this->assertFalse($people['Achieng O.']['signature']['ai_copies']);
+    }
+
+    public function test_when_ai_copies_are_not_asked_nobody_can_say_yes(): void
+    {
+        $this->brief();
+        $this->update('Achieng O.', ['media' => ['photo']]);
+        $this->update('Juma M.', ['media' => ['video']]);
+        $this->postJson('/api/licence', [], $this->h)->assertCreated();
+        $this->app['auth']->forgetGuards();
+
+        $this->sign($this->open('achieng@example.com'), ['ai_copies' => true])->assertJsonPath('data.ai_copies', null);
+        $this->assertNull(Signature::withoutGlobalScopes()->first()->ai_copies);
+    }
+
+    private function brief(array $more = []): void
+    {
+        $this->actingAs($this->owner, 'sanctum')->putJson('/api/brief', array_merge(['purpose' => 'Example: adverts for the summer collection', 'platforms' => ['Instagram'], 'countries' => ['Kenya'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30'], $more), $this->h)->assertOk();
+    }
+
+    private function sign(array $open, array $more = []): TestResponse
+    {
+        return $this->postJson("/api/link/{$this->token}/sign", array_merge(['ticket' => $open['ticket'], 'document_sha256' => $open['document_sha256'], 'agree' => true], $more))->assertCreated();
     }
 
     /** Open the signing page as $email, with the code the email would carry. */
@@ -124,12 +163,13 @@ class ReleaseTest extends TestCase
         $code = null;
         Notification::assertSentOnDemand(SigningCodeNotification::class, function ($n, $channels, AnonymousNotifiable $to) use ($email, &$code) {
             if ($to->routes['mail'] === $email) {
+                // The latest code for this address.
                 $code = $n->code;
             }
 
             return true;
         });
 
-        return $this->postJson("/api/link/{$this->token}/sign/open", ['email' => $email, 'code' => $code])->assertOk()->json('data.document');
+        return $this->postJson("/api/link/{$this->token}/sign/open", ['email' => $email, 'code' => $code])->assertOk()->json('data');
     }
 }

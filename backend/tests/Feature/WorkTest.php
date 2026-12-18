@@ -124,7 +124,7 @@ class WorkTest extends TestCase
         $job = $this->getJson('/api/work/'.$this->job()->slug)->assertOk()
             ->assertJsonPath('data.you.net_fee', 23750)->assertJsonPath('data.you.paid', 10000)
             ->assertJsonPath('data.you.payment', 'part-paid')->assertJsonPath('data.you.renewal_fee', 27500)
-            ->assertJsonPath('data.you.media', ['photo', 'name'])->assertJsonPath('data.you.ai_copies', false)->assertJsonPath('data.work.purpose', 'Example: adverts for the summer collection')
+            ->assertJsonPath('data.you.media', ['photo', 'name'])->assertJsonPath('data.you.ai_copies', null)->assertJsonPath('data.work.purpose', 'Example: adverts for the summer collection')
             ->assertJsonPath('data.link', $this->token)->assertJsonMissingPath('data.team');
         foreach (['Nia W.', '30000', '38000', 'nia@example.com', 'Wanjiru'] as $private) {
             $this->assertStringNotContainsString($private, $job->getContent().$list->getContent());

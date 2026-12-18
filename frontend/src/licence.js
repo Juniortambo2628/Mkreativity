@@ -55,27 +55,32 @@ export const MEDIA = [
 ];
 const mediaOf = (values) => MEDIA.filter((m) => (values || []).includes(m.value));
 
-/** A person's release in a few words, for lists: "Photos and name · No AI copies". */
+/** What's recorded of someone, in a few words, for lists: "Photos and their name". */
 export function releaseSummary(p = {}) {
-  const media = mediaOf(p.media);
-  if (!media.length) return p.ai_copies ? 'AI copies: yes' : '';
-  return `${list(media.map((m, i) => (i ? m.label.toLowerCase() : m.label)))} · ${p.ai_copies ? 'AI copies: yes' : 'No AI copies'}`;
+  return list(mediaOf(p.media).map((m, i) => (i ? m.label.toLowerCase() : m.label)));
 }
+
+/** Whether a signer is asked about AI copies: when the brand asks, of someone with something recorded. */
+export const asksAiCopies = (doc) => !!doc?.work?.ai_copies_asked && mediaOf(doc?.you?.media).length > 0;
 
 /**
  * Someone's release, in plain sentences: what the work is for, what is
- * recorded of them, and AI copies (none unless they said yes). Where and
- * for how long are the usage lines. Not the release wording, which waits
- * on the legal review.
+ * recorded of them, and AI copies: none unless the brand asks and they
+ * tick yes (`answer`: their answer once signed). Where and for how long
+ * are the usage lines. Not the release wording, which waits on the legal
+ * review.
  */
-export function releaseLines(work = {}, you = {}) {
+export function releaseLines(work = {}, you = {}, answer = null) {
   const lines = [];
   if (work.purpose) lines.push(`What it’s for: ${work.purpose.replace(/\.$/, '')}.`);
   const media = mediaOf(you.media);
   if (media.length) {
     const said = list(media.map((m) => m.phrase));
     lines.push(`What’s recorded: ${said}.`);
-    lines.push(you.ai_copies ? 'You’ve said yes to AI copies of your face or voice.' : 'No AI copies of your face or voice.');
+    if (!work.ai_copies_asked) lines.push('No AI copies of your face or voice.');
+    else if (answer === true) lines.push('You said yes to AI copies of your face or voice.');
+    else if (answer === false) lines.push('You said no to AI copies of your face or voice.');
+    else lines.push('The brand asks to make AI copies of your face or voice. You choose when you sign; it’s no unless you tick yes.');
   }
   return lines;
 }

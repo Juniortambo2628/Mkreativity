@@ -87,6 +87,7 @@ class SigningController extends Controller
             'document' => $document,
             'document_sha256' => Canonical::sha256($document),
             'signed_at' => $signed?->signed_at,
+            'ai_copies' => $signed?->ai_copies,
             'ticket' => $signed ? null : Crypt::encryptString(json_encode([
                 'p' => $person->id, 'v' => $version->id, 'at' => now()->getTimestamp(),
                 'x' => now()->addMinutes(self::TICKET_MINUTES)->getTimestamp(),
@@ -101,6 +102,7 @@ class SigningController extends Controller
             'ticket' => 'required|string',
             'document_sha256' => 'required|string|size:64',
             'agree' => 'accepted',
+            'ai_copies' => 'boolean',
         ], ['agree.accepted' => 'Tick the box to say you agree.']);
         [$job, $version] = $this->open($token);
 
@@ -121,8 +123,11 @@ class SigningController extends Controller
             return $this->errorResponse('What you read isn’t the version on the job any more. Open your link again to read it.', 409);
         }
 
+        // Their answer on AI copies, when they were asked: no unless they ticked yes.
+        $aiCopies = Terms::asksAiCopies($document) ? (bool) ($data['ai_copies'] ?? false) : null;
+
         try {
-            $signature = DB::transaction(function () use ($job, $version, $person, $document, $json, $ticket, $request) {
+            $signature = DB::transaction(function () use ($job, $version, $person, $document, $json, $ticket, $request, $aiCopies) {
                 $user = $this->account($person);
 
                 return Signature::withoutGlobalScopes()->create([
@@ -142,6 +147,7 @@ class SigningController extends Controller
                     'ip' => $request->ip(),
                     'user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
                     'device' => Device::describe($request->userAgent()),
+                    'ai_copies' => $aiCopies,
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
@@ -157,6 +163,7 @@ class SigningController extends Controller
             'signed_at' => $signature->signed_at,
             'document_sha256' => $signature->document_sha256,
             'version' => $version->number,
+            'ai_copies' => $signature->ai_copies,
         ], 'Signed. We’ve emailed you a note of it.');
     }
 

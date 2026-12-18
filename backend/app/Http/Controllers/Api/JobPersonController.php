@@ -59,7 +59,6 @@ class JobPersonController extends Controller
             'pay_by' => 'nullable|date',
             'media' => 'array|max:4',
             'media.*' => ['distinct', Rule::in(JobPerson::MEDIA)],
-            'ai_copies' => 'boolean',
         ], [
             'phone.regex' => 'Write the phone number with digits, like 0712 345 678.',
             'tax_percent.*' => 'Write the tax as a whole percent from 0 to 50, like 5.',
@@ -67,8 +66,6 @@ class JobPersonController extends Controller
         $data['tax_percent'] = (int) ($data['tax_percent'] ?? 0);
         // In the order MEDIA lists them, so the same release always reads the same.
         $data['media'] = array_values(array_intersect(JobPerson::MEDIA, $data['media'] ?? []));
-        // AI copies are off unless the owner records a yes.
-        $data['ai_copies'] = (bool) ($data['ai_copies'] ?? false);
 
         return $data;
     }

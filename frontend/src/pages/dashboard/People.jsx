@@ -7,19 +7,18 @@ import {
   DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
 } from '@okjt/dashboard';
 import api from '../../services/api';
-import { Checkbox, CheckboxGroup, OutlineButton, QuietButton, SaveButton } from '../../components/AdminParts';
+import { CheckboxGroup, OutlineButton, QuietButton, SaveButton } from '../../components/AdminParts';
 import { MEDIA, releaseSummary } from '../../licence';
 import { useFeeAccess } from '../../feeAccess';
 import { PARTS, day, kes, partLabel, taxOn } from '../../format';
 
 // New people start at 5% tax, the rate the prototype shows (Kevin, 18 December 2026); the owner can change it.
-const NEW = { name: '', part: 'model', role: '', email: '', phone: '', day_rate: 0, usage_fee: 0, tax_percent: 5, pay_by: '', media: [], ai_copies: false };
+const NEW = { name: '', part: 'model', role: '', email: '', phone: '', day_rate: 0, usage_fee: 0, tax_percent: 5, pay_by: '', media: [] };
 
 /**
  * The people on the job: their part (brand, agency, model, creator, crew) and
  * their fee, with the day rate and the usage fee always shown apart, and
- * their release: what is recorded of them, and AI copies (off unless they
- * said yes).
+ * what is recorded of them for their release.
  */
 export default function People() {
   const { data: people = [], isLoading } = useQuery({ queryKey: ['people'], queryFn: () => api.get('/people').then((res) => res.data) });
@@ -138,8 +137,7 @@ export default function People() {
             </div>
             <div className="space-y-3 rounded-2xl border border-line p-4">
               <CheckboxGroup legend="What’s recorded of them" options={MEDIA} value={editing.media || []} onChange={(media) => setEditing({ ...editing, media })} />
-              <Checkbox label="AI copies of their face or voice: they’ve said yes" checked={editing.ai_copies} onChange={(ai_copies) => setEditing({ ...editing, ai_copies })} />
-              <p className="text-sm text-soft">Their release names what it’s for, what’s recorded of them, where it runs and for how long. AI copies stay off unless they’ve told you yes.</p>
+              <p className="text-sm text-soft">Their release names what it’s for, what’s recorded of them, where it runs and for how long. Models and creators need at least one before anyone signs.</p>
             </div>
             {seesFees && (() => {
               const total = (Number(editing.day_rate) || 0) + (Number(editing.usage_fee) || 0);

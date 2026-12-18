@@ -26,6 +26,9 @@ class SignedNotification extends Notification
         return (new MailMessage)
             ->subject("You signed for {$this->jobName}")
             ->line("You signed version {$this->version} of the {$this->jobName} licence on {$when}.")
+            ->when($this->signature->ai_copies !== null, fn (MailMessage $m) => $m->line($this->signature->ai_copies
+                ? 'You said yes to AI copies of your face or voice.'
+                : 'You said no to AI copies of your face or voice.'))
             ->line('Its fingerprint (SHA-256) is:')
             ->line($this->signature->document_sha256)
             ->line('Keep this email: the fingerprint shows exactly what you agreed to.');

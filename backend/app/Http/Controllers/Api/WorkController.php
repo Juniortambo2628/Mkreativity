@@ -175,7 +175,8 @@ class WorkController extends Controller
             'paid' => $paid, 'payment' => $person->total_fee > 0 ? $person->paymentStatus($paid, $today) : null,
             'renewal_fee' => $inTerms ? Terms::renewalFee($inTerms, $version->terms['work']['renewal_percent'] ?? null) : null,
             'media' => $inTerms['media'] ?? $person->media ?? [],
-            'ai_copies' => $inTerms['ai_copies'] ?? (bool) $person->ai_copies,
+            // Their own answer, when they signed a version that asked.
+            'ai_copies' => $version ? Signature::withoutGlobalScopes()->where('licence_version_id', $version->id)->where('job_person_id', $person->id)->value('ai_copies') : null,
         ];
     }
 

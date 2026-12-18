@@ -26,6 +26,7 @@ class BriefController extends Controller
             'location' => 'nullable|string|max:160',
             'brief' => 'nullable|string|max:10000',
             'purpose' => 'nullable|string|max:500',
+            'ai_copies_asked' => 'boolean',
             'platforms' => 'array|max:20',
             'platforms.*' => 'string|max:60',
             'countries' => 'array|max:60',

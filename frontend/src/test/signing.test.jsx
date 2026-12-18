@@ -20,7 +20,7 @@ const wording = { status: 'placeholder', reference: 'draft-0', text: 'The final 
 const model = {
   licence: { job: 'Coastal Linen', version: 2, version_sha256: 'b'.repeat(64) }, wording, work: { ...work, purpose: 'Example: adverts for the summer collection' },
   parties: [{ name: 'Coastal Linen', part: 'brand', role: null }],
-  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000, tax_percent: 5, pay_by: '2027-01-10', media: ['photo', 'name'], ai_copies: false },
+  you: { name: 'Achieng O.', part: 'model', role: null, day_rate: 15000, usage_fee: 10000, tax_percent: 5, pay_by: '2027-01-10', media: ['photo', 'name'] },
   extras: [
     { kind: 'music', name: 'Pwani Breeze', detail: null, status: 'clear', chosen_by: { name: null, part: 'crew' }, cleared_at: '2027-01-02T09:00:00+03:00', proof_sha256: 'c'.repeat(64) },
     { kind: 'place', name: 'A private beach house', detail: 'Diani', status: 'clear', chosen_by: { name: 'Coastal Linen', part: 'brand' }, cleared_at: '2027-01-02T09:00:00+03:00', proof_sha256: 'd'.repeat(64) },
@@ -94,6 +94,20 @@ describe('signing from the job link', () => {
     expect(await screen.findByText('Signed.')).toBeInTheDocument();
     expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign', { ticket: 'sealed', document_sha256: SHA, agree: true });
     expect(screen.getByText(/You signed version 2 on 18 December 2026, 14:05/)).toBeInTheDocument();
+  });
+
+  it('asks about AI copies only when the brand does, unticked, and sends your answer', async () => {
+    await reachDocument({ ...model, work: { ...model.work, ai_copies_asked: true } });
+    expect(screen.getByText('The brand asks to make AI copies of your face or voice. You choose when you sign; it’s no unless you tick yes.')).toBeInTheDocument();
+    const box = screen.getByLabelText('Yes, AI copies of my face or voice may be made for this work.');
+    expect(box).not.toBeChecked();
+
+    api.post.mockImplementationOnce(() => Promise.resolve({ data: { version: 2, signed_at: '2026-12-18T14:05:00', document_sha256: SHA, ai_copies: true } }));
+    await user.click(box);
+    await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));
+    await user.click(screen.getByRole('button', { name: 'Sign my release' }));
+    expect(await screen.findByText('You said yes to AI copies of your face or voice.')).toBeInTheDocument();
+    expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign', { ticket: 'sealed', document_sha256: SHA, agree: true, ai_copies: true });
   });
 
   it('tells the brand each person signs their own fee, and asks to start again when the licence changed', async () => {

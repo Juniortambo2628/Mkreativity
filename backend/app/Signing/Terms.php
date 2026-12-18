@@ -11,8 +11,8 @@ use App\Models\LicenceVersion;
  * What a licence version freezes, and what each signer is shown from it.
  *
  * A version holds the whole plan: the work, its purpose and usage, everyone
- * on the job with their part, fee and release (what is recorded of them, and
- * whether AI copies may be made), the extras (each track, place or artwork,
+ * on the job with their part, fee and release (what is recorded of them;
+ * whether AI copies are asked for is in the work, and each signer answers), the extras (each track, place or artwork,
  * cleared with proof, who chose it and who cleared it), and the wording. A signer is shown their own
  * part: the brand and any agency (who the licence is with), themselves and
  * their own fee. Nobody is shown anyone else's fee, the brand and the
@@ -20,7 +20,7 @@ use App\Models\LicenceVersion;
  */
 class Terms
 {
-    public const WORK = ['kind', 'shoot_on', 'location', 'brief', 'purpose', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive', 'renewal_percent'];
+    public const WORK = ['kind', 'shoot_on', 'location', 'brief', 'purpose', 'ai_copies_asked', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive', 'renewal_percent'];
 
     /** What someone is paid again if the brand renews: their whole fee (day rate and usage fee, before tax) times the agreed percentage. */
     public static function renewalFee(array $person, ?int $percent): ?int
@@ -71,7 +71,7 @@ class Terms
                 'ref' => $p->id, 'name' => $p->name, 'part' => $p->part, 'role' => $p->role,
                 'day_rate' => $p->day_rate, 'usage_fee' => $p->usage_fee,
                 'tax_percent' => $p->tax_percent, 'pay_by' => $p->pay_by?->format('Y-m-d'),
-                'media' => $p->media ?? [], 'ai_copies' => (bool) $p->ai_copies,
+                'media' => $p->media ?? [],
             ])->all(),
             'wording' => LicenceWording::current(),
         ] + ($extras->isEmpty() ? [] : ['extras' => $extras->map(fn (Extra $e) => self::extra($e))->all()]), null];
@@ -90,6 +90,12 @@ class Terms
             'cleared_at' => $e->cleared_at?->toIso8601String(),
             'proof' => ['file' => $e->proof_name, 'sha256' => $e->proof_sha256, 'link' => $e->proof_link, 'note' => $e->proof_note],
         ];
+    }
+
+    /** Whether $document asks its signer about AI copies: when the brand asks, of someone with something recorded. */
+    public static function asksAiCopies(array $document): bool
+    {
+        return ($document['work']['ai_copies_asked'] ?? false) && ! empty($document['you']['media'] ?? []);
     }
 
     /** The version as one document: what its fingerprint (sha256) covers. */

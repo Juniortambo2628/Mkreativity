@@ -141,7 +141,7 @@ class SigningTest extends TestCase
 
         $open = $this->postJson("/api/link/{$this->token}/sign/open", ['email' => 'achieng@example.com', 'code' => $code])->assertOk();
         $doc = $open->json('data.document');
-        $this->assertSame(['name' => 'Achieng O.', 'part' => 'model', 'role' => null, 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10', 'media' => ['photo', 'name'], 'ai_copies' => false], $doc['you']);
+        $this->assertSame(['name' => 'Achieng O.', 'part' => 'model', 'role' => null, 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10', 'media' => ['photo', 'name']], $doc['you']);
         $this->assertSame([['name' => 'Coastal Linen', 'part' => 'brand', 'role' => null]], $doc['parties']);
         $this->assertArrayNotHasKey('everyone', $doc);
         $this->assertStringNotContainsString('Nia W.', $open->getContent());
