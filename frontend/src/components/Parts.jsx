@@ -4,7 +4,9 @@
  */
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Container, Eyebrow } from '@okjt/site';
+import { Container, Eyebrow, SiteLayout, SiteProvider } from '@okjt/site';
+import { useAuth } from '@okjt/dashboard';
+import { site } from '../site.config';
 import { BlurWords, CountUp, HugeCard, Reveal, useStill } from '../motion.jsx';
 import { TITLE_XL, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL } from '../ui.js';
 
@@ -103,6 +105,25 @@ export function Section({ eyebrow, children, className = '' }) {
       {eyebrow && <div className="mb-6 px-3 sm:px-6"><Eyebrow>{eyebrow}</Eyebrow></div>}
       {children}
     </section>
+  );
+}
+
+/* The signed-in pages (your work, one job): the site's layout, with your own links and your name. */
+export function AppPage({ image, children }) {
+  const { user } = useAuth();
+  const app = {
+    ...site,
+    nav: [{ to: '/jobs', label: 'Your work' }, { to: '/check', label: 'Check a contract' }],
+    useAccount: () => ({ signedIn: true }),
+    accountLinks: { ...site.accountLinks, home: { to: '/jobs', label: user?.name || 'Your work' } },
+  };
+  return (
+    <SiteProvider site={app}>
+      <SiteLayout overlay cta={false}>
+        <div className="buni-bg" style={{ backgroundImage: `url(${image})` }} />
+        <div className="relative">{children}</div>
+      </SiteLayout>
+    </SiteProvider>
   );
 }
 

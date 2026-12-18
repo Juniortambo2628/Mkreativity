@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PillLink } from '@okjt/site';
+import { useAuth } from '@okjt/dashboard';
+import api from '../services/api';
+import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, Pill, Section } from '../components/Parts.jsx';
+import { HugeCard, Stagger, StaggerItem } from '../motion.jsx';
+import { P } from '../photos.js';
+import { kes } from '../format';
+import { openWorkspace } from '../workspace';
+import { workLead, workLine, workTag } from '../work';
+
+const PHOTOS = ['beach', 'creator', 'billboard', 'rooftop', 'music', 'hero'];
+
+/** Your work: every job you're on, the ones you run and the ones you signed from a link. */
+export default function Work() {
+  const { data, isLoading, isError } = useQuery({ queryKey: ['work'], queryFn: () => api.get('/work').then((res) => res.data) });
+  const { logout } = useAuth();
+  const [starting, setStarting] = useState(false);
+  const jobs = data?.jobs || [];
+  const s = data?.stats;
+
+  return (
+    <AppPage image={P('hero')}>
+      <PageTop
+        eyebrow="Your work"
+        title={data ? `Karibu, ${data.first_name}.` : 'Your work.'}
+        lead={isError ? 'Your jobs didn’t load. Try again in a moment.' : data ? workLead(s, jobs) : null}
+        actions={data && <>
+          {data.can_start && <Btn onClick={() => setStarting((v) => !v)} aria-expanded={starting}>Start a job</Btn>}
+          <PillLink to="/check" variant="glass" size="lg">Check a contract</PillLink>
+          <Btn variant="glass" onClick={logout}>Sign out</Btn>
+        </>}
+        stats={s && [
+          ...(s.earned_this_year != null ? [[kes(s.earned_this_year), '', 'paid to you this year']] : []),
+          [s.active, '', s.active === 1 ? 'licence active' : 'licences active'],
+          [s.renewals_due, '', s.renewals_due === 1 ? 'renewal due' : 'renewals due'],
+          [s.to_sign, '', 'to sign'],
+        ]}
+      />
+      {starting && <StartJob />}
+      <Section eyebrow="On the go">
+        {!isLoading && jobs.length === 0 ? (
+          <Frost className="mx-3 max-w-2xl sm:mx-6">
+            <PanelTitle className="mb-2">Nothing here yet.</PanelTitle>
+            <p className="text-sm leading-relaxed text-body">When someone sends you a job’s link and you sign it, the job shows up here.{data?.can_start ? ' Or start one of your own.' : ''}</p>
+          </Frost>
+        ) : (
+          <Stagger className="grid gap-4 lg:grid-cols-2">
+            {jobs.map((j, i) => {
+              const [tone, label] = workTag(j);
+              return (
+                <StaggerItem key={j.slug}>
+                  <Link to={`/jobs/${j.slug}`} className="block focus-visible:outline-none">
+                    <HugeCard image={P(PHOTOS[i % PHOTOS.length])} n={i + 1} meta={[j.kind || 'Job']} title={j.name} text={workLine(j)} top={<Pill tone={tone}>{label}</Pill>} />
+                  </Link>
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
+        )}
+      </Section>
+    </AppPage>
+  );
+}
+
+/** Starting a job: its name, then its dashboard. */
+function StartJob() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState('');
+  const create = useMutation({
+    mutationFn: () => api.post('/jobs', { name }).then((res) => res.data),
+    onSuccess: (job) => {
+      queryClient.setQueryData(['workspaces'], (list = []) => [...list, job]);
+      openWorkspace(job.slug);
+      navigate('/dashboard');
+    },
+  });
+  return (
+    <Section>
+      <Frost className="mx-3 max-w-xl sm:mx-6">
+        <PanelTitle className="mb-4">Start a job</PanelTitle>
+        <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-4">
+          <Field id="job-name" label="What’s it called?" placeholder="Coastal Linen lookbook" value={name} onChange={(e) => setName(e.target.value)} required
+            error={create.error?.response?.data?.errors?.name?.[0] || create.error?.response?.data?.message} />
+          <Btn type="submit" disabled={create.isPending}>Start it</Btn>
+        </form>
+      </Frost>
+    </Section>
+  );
+}

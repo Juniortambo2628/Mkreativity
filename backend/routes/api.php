@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\RevisionController;
 use App\Http\Controllers\Api\SigningController;
+use App\Http\Controllers\Api\WorkController;
 use Illuminate\Support\Facades\Route;
 use Okjt\Kit\Http\Controllers\CollaborationController;
 use Okjt\Kit\Http\Controllers\ConsoleController;
@@ -55,6 +56,9 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm']);
     Route::post('/2fa/disable', [TwoFactorController::class, 'disable']);
 
+    // Your work: every job you're on, as the team or as someone in it, and one job in full.
+    Route::get('/work', [WorkController::class, 'index']);
+    Route::get('/work/{slug}', [WorkController::class, 'show']);
     Route::get('/jobs', [JobController::class, 'index']);
     Route::post('/jobs', [JobController::class, 'store'])->middleware('throttle:10,1,new-workspace');
 
