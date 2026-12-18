@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AdminInput, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminTextarea, EditableFieldset, useAdminAction } from '@okjt/dashboard';
+import api from '../../services/api';
+import { Checkbox, CheckboxGroup, SaveButton } from '../../components/AdminParts';
+
+export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X', 'Website', 'Billboards', 'Print', 'TV', 'Radio'];
+const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false };
+
+/** The job's brief, and where and for how long the work may run. Every change is kept in the version history. */
+export default function Brief() {
+  const { data } = useQuery({ queryKey: ['brief'], queryFn: () => api.get('/brief').then((res) => res.data) });
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  useEffect(() => { if (data) setForm({ ...EMPTY, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? EMPTY[k]])) }); }, [data]);
+  const set = (k) => (e) => setForm({ ...form, [k]: e?.target ? e.target.value : e });
+
+  const save = useAdminAction((f) => api.put('/brief', f), {
+    success: 'Brief saved', invalidate: [['brief']],
+    onSuccess: () => setErrors({}),
+    onError: (err) => setErrors(err.response?.data?.errors || {}),
+  });
+  const err = (k) => errors[k]?.[0];
+
+  return (
+    <AdminPageLayout hero={<AdminPageHero title="Brief and usage" breadcrumb="Brief and usage" description="What the job is, and where and for how long the work may run. Everyone on the job sees this." />}>
+      <form onSubmit={(e) => { e.preventDefault(); save.run({ ...form, countries: form.countries.filter(Boolean) }); }} className="space-y-4">
+        <EditableFieldset className="space-y-4">
+          <AdminSectionCard title="The job">
+            <div className="grid gap-4 p-5 sm:grid-cols-3">
+              <AdminInput id="kind" label="Kind of job" placeholder="Photo shoot" value={form.kind} onChange={set('kind')} error={err('kind')} />
+              <AdminInput id="shoot_on" type="date" label="Shoot day" value={form.shoot_on} onChange={set('shoot_on')} error={err('shoot_on')} />
+              <AdminInput id="location" label="Where" placeholder="Diani" value={form.location} onChange={set('location')} error={err('location')} />
+              <div className="sm:col-span-3">
+                <AdminTextarea id="brief" label="The brief" rows={5} placeholder="What you're making, the look and feel, anything people should know." value={form.brief} onChange={set('brief')} error={err('brief')} />
+              </div>
+            </div>
+          </AdminSectionCard>
+
+          <AdminSectionCard title="Usage" description="Where the work may run and for how long. This goes into the licence everyone signs.">
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <CheckboxGroup legend="Where it may run" options={PLATFORMS} value={form.platforms} onChange={set('platforms')} />
+              </div>
+              <div className="sm:col-span-2">
+                <AdminInput id="countries" label="Countries" placeholder="Kenya, Uganda" value={form.countries.join(', ')}
+                  onChange={(e) => setForm({ ...form, countries: e.target.value.split(',').map((c) => c.trimStart()) })} error={err('countries')} />
+              </div>
+              <AdminInput id="usage_starts_on" type="date" label="From" value={form.usage_starts_on} onChange={set('usage_starts_on')} error={err('usage_starts_on')} />
+              <AdminInput id="usage_ends_on" type="date" label="Until" value={form.usage_ends_on} onChange={set('usage_ends_on')} error={err('usage_ends_on')} />
+              <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
+                <Checkbox label="Paid promotion allowed" checked={form.paid_promotion} onChange={set('paid_promotion')} />
+                <Checkbox label="Exclusive: the people on the job may not work for similar brands" checked={form.exclusive} onChange={set('exclusive')} />
+              </div>
+            </div>
+          </AdminSectionCard>
+
+          <div className="flex justify-end"><SaveButton pending={save.pending} /></div>
+        </EditableFieldset>
+      </form>
+    </AdminPageLayout>
+  );
+}

@@ -1,14 +1,19 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BriefController;
+use App\Http\Controllers\Api\CallSheetController;
+use App\Http\Controllers\Api\FeeAccessController;
+use App\Http\Controllers\Api\JobLinkController;
+use App\Http\Controllers\Api\JobPersonController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\NoteController;
+use App\Http\Controllers\Api\RevisionController;
 use Illuminate\Support\Facades\Route;
 use Okjt\Kit\Http\Controllers\CollaborationController;
 use Okjt\Kit\Http\Controllers\ConsoleController;
 use Okjt\Kit\Http\Controllers\EmailVerificationController;
 use Okjt\Kit\Http\Controllers\NotificationController;
-use Okjt\Kit\Http\Controllers\RevisionController;
 use Okjt\Kit\Http\Controllers\TeamController;
 use Okjt\Kit\Http\Controllers\TwoFactorController;
 use Okjt\Kit\Http\Middleware\EnforceRole;
@@ -27,6 +32,9 @@ Route::middleware('throttle:15,1')->group(function () {
     Route::post('/email/resend', [EmailVerificationController::class, 'resend']);
     Route::post('/collaborators/accept', [CollaborationController::class, 'accept']);
 });
+
+// A job's shareable link: anyone with it sees the plan (no names, contacts or fees).
+Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
 
 Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -55,6 +63,25 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/revisions/{revision}/restore', [RevisionController::class, 'restore']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/mark-read', [NotificationController::class, 'markAllRead']);
+
+    // The job's plan: brief and usage, call sheet, people and fees, and its link.
+    Route::get('/brief', [BriefController::class, 'show']);
+    Route::put('/brief', [BriefController::class, 'update']);
+    Route::get('/call-sheet', [CallSheetController::class, 'index']);
+    Route::post('/call-sheet', [CallSheetController::class, 'store']);
+    Route::put('/call-sheet/{item}', [CallSheetController::class, 'update']);
+    Route::delete('/call-sheet/{item}', [CallSheetController::class, 'destroy']);
+    Route::get('/people', [JobPersonController::class, 'index']);
+    Route::post('/people', [JobPersonController::class, 'store']);
+    Route::put('/people/{person}', [JobPersonController::class, 'update']);
+    Route::delete('/people/{person}', [JobPersonController::class, 'destroy']);
+    Route::get('/fee-access', [FeeAccessController::class, 'show']);
+    Route::post('/fee-access', [FeeAccessController::class, 'store'])->middleware('throttle:6,1,fee-access');
+    Route::middleware(EnforceRole::class.':owner')->group(function () {
+        Route::patch('/fee-access/{feeRequest}', [FeeAccessController::class, 'update']);
+        Route::get('/job-link', [JobLinkController::class, 'show']);
+        Route::post('/job-link/reset', [JobLinkController::class, 'reset']);
+    });
 
     Route::get('/notes', [NoteController::class, 'index']);
     Route::post('/notes', [NoteController::class, 'store']);

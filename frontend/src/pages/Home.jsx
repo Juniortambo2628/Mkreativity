@@ -50,16 +50,18 @@ export default function Home() {
         <h2 className={`mt-4 ${TITLE_XL} text-ink`}>Made from<br />this side of<br />the camera.</h2>
       </FlyThrough>
 
+      {/* What the research found (Buni Research Tracker, December 2026: B2, B3, B4, B12, B13, B18).
+          TODO(legal review): the 2025 case is read from summaries (concept doc, question 4). */}
       <TallPairs
         intro={<>
-          <Eyebrow>Where it started</Eyebrow>
-          <p className={`mt-4 ${LEAD} text-ink`}>Kevin has modelled and run a YouTube channel. Mkreativity grew out of the questions that came up on every job.</p>
+          <Eyebrow>What the research found</Eyebrow>
+          <p className={`mt-4 ${LEAD} text-ink`}>Most shoots and brand deals in Kenya are agreed in chats and calls. We looked at the law, the platforms and the pay, and they go wrong in the same few ways.</p>
         </>}
         cards={[
-          { a: 'Where will these run?', b: 'Agreed before the shoot.', tag: 'Usage', image: P('billboard'), fix: 'Platforms, countries and dates go into the licence, so nobody has to guess later.' },
-          { a: 'Who pays, and when?', b: 'It’s on the job.', tag: 'Payment', image: P('creator'), fix: 'The fee, the date and the 5% tax are written down, and the brand can confirm them.' },
-          { a: 'Can we use this song?', b: 'Checked first.', tag: 'Music', image: P('music'), fix: 'Each track, location and artwork is marked clear, ask or replace before anything goes live.' },
-          { a: 'Day rate or usage?', b: 'Both, shown apart.', tag: 'Fees', image: P('beach'), fix: 'Time on set and use of the work are separate fees, so each one is easy to see.' },
+          { a: 'Where will these run?', b: 'Agreed before the shoot.', tag: 'Usage', image: P('billboard'), fix: 'In 2025 three models lost a KES 1.5 million award on appeal: nobody could produce a signed release. Here, where and how long are signed first.' },
+          { a: 'Who pays, and when?', b: 'It’s on the job.', tag: 'Payment', image: P('creator'), fix: 'On one 2024 campaign, creators waited over five months after the brand had paid the agency. Here the fee and the date are written down, and the brand can confirm them.' },
+          { a: 'Can we use this song?', b: 'Checked first.', tag: 'Music', image: P('music'), fix: 'One song in a brand video ended in a KES 4 million award. Here each track, location and artwork is marked clear, ask or replace before anything goes live.' },
+          { a: 'Day rate or usage?', b: 'Both, shown apart.', tag: 'Fees', image: P('beach'), fix: 'The last model rate guide, with renewals at 110%, expired in 2017. Here time on set and use of the work are separate fees, so each one is easy to see.' },
         ]} />
 
       <CardDeck eyebrow="Where the answers live · one licence" line="Your face · your work · your music · your pay ·" cards={[

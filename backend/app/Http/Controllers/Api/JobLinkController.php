@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Models\Job;
+use App\Models\JobPerson;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Okjt\Kit\Support\ApiResponse;
+use Okjt\Kit\Workspace\CurrentWorkspace;
+
+/**
+ * The job's one shareable link (/j/{token}). Anyone with it sees the plan:
+ * the brief, the usage, the call sheet and how many people are on the job.
+ * Names, contacts and fees stay inside the job.
+ * TODO(PR 4): someone on the job opens their own part (and signs) from this
+ * link with a one-time code, which quietly creates their account.
+ */
+class JobLinkController extends Controller
+{
+    use ApiResponse;
+
+    /** The current job's link (owners only). */
+    public function show(): JsonResponse
+    {
+        return $this->successResponse(['token' => $this->job()->linkToken()]);
+    }
+
+    /** A new link: the old one stops working (owners only). */
+    public function reset(): JsonResponse
+    {
+        return $this->successResponse(['token' => $this->job()->resetLinkToken()], 'New link made. The old one no longer works.');
+    }
+
+    /** The public view of the job behind a link. */
+    public function open(string $token): JsonResponse
+    {
+        $job = Job::findByLinkToken($token);
+        if (! $job || ! $job->isActive()) {
+            return $this->notFoundResponse('This link doesn’t open a job. Ask whoever sent it for a new one.');
+        }
+
+        $brief = $job->brief;
+        $parts = $job->people()->get(['part', 'role'])->groupBy('part')->map->count();
+
+        return $this->successResponse([
+            'name' => $job->name,
+            'brief' => $brief?->only(['kind', 'shoot_on', 'location', 'brief', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive']),
+            'call_sheet' => $job->callSheet()->get(['starts_at', 'ends_at', 'title', 'location', 'notes']),
+            'people' => collect(JobPerson::PARTS)->mapWithKeys(fn ($p) => [$p => $parts[$p] ?? 0]),
+        ]);
+    }
+
+    private function job(): Job
+    {
+        return CurrentWorkspace::get();
+    }
+}

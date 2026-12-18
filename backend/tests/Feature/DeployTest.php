@@ -42,7 +42,7 @@ class DeployTest extends TestCase
 
     public function test_the_app_answers_its_own_pages(): void
     {
-        foreach (['/', '/verify', '/demo/sign', '/advocates', '/check', '/app/jobs/coastal-linen', '/sign'] as $page) {
+        foreach (['/', '/verify', '/demo/sign', '/advocates', '/check', '/j/a-job-link', '/dashboard/people', '/app/jobs/coastal-linen', '/sign'] as $page) {
             $response = $this->get($page)->assertOk();
             $this->assertStringContainsString('Mkreativity app', $response->streamedContent() ?: file_get_contents($response->baseResponse->getFile()->getPathname()), $page);
         }

@@ -1,0 +1,70 @@
+import { useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Frost, PanelTitle, Phone, Row } from '../components/Parts.jsx';
+import { P } from '../photos.js';
+import api from '../services/api';
+import { PARTS, day, list, time } from '../format';
+
+/**
+ * A job's one shareable link (/j/:token): the brief, where the work may run,
+ * the call sheet and who's on the job. Names, contacts and fees aren't shown.
+ * TODO(PR 4): your own part and fee, and signing, after a one-time code.
+ */
+export default function JobLink() {
+  const { token } = useParams();
+  const { data: job, isLoading, isError } = useQuery({
+    queryKey: ['link', token], retry: false,
+    queryFn: () => api.get(`/link/${token}`).then((res) => res.data),
+  });
+
+  if (isLoading) return <Phone image={P('beach')} eyebrow="Mkreativity" title="Opening the job…" step="Job link" />;
+  if (isError || !job) {
+    return (
+      <Phone image={P('beach')} eyebrow="Mkreativity" title="This link doesn’t open a job." step="Job link">
+        <Frost><p className="text-sm leading-relaxed text-body">It may have been replaced by a new one. Ask whoever sent it to send the link again.</p></Frost>
+      </Phone>
+    );
+  }
+
+  const b = job.brief || {};
+  const who = PARTS.filter((p) => job.people[p.value] > 0).map((p) => `${job.people[p.value]} ${job.people[p.value] === 1 ? p.one : p.plural}`);
+  const days = [...new Set(job.call_sheet.map((c) => day(c.starts_at)))];
+
+  return (
+    <Phone image={P('beach')} eyebrow={[b.kind, b.shoot_on && day(b.shoot_on), b.location].filter(Boolean).join(' · ') || 'Your job'} title={`${job.name}.`} step="Job link">
+      {b.brief && (
+        <Frost>
+          <PanelTitle className="mb-3">The brief</PanelTitle>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-body">{b.brief}</p>
+        </Frost>
+      )}
+      <Frost>
+        <PanelTitle className="mb-3">Where the work may run</PanelTitle>
+        {b.platforms?.length ? (
+          <>
+            <Row k="Where" v={`${list(b.platforms)}${b.paid_promotion ? '. Paid promotion allowed.' : '. No paid promotion.'}`} />
+            {b.countries?.length > 0 && <Row k="Countries" v={list(b.countries)} />}
+            {(b.usage_starts_on || b.usage_ends_on) && <Row k="How long" v={[b.usage_starts_on && `From ${day(b.usage_starts_on)}`, b.usage_ends_on && `until ${day(b.usage_ends_on)}`].filter(Boolean).join(' ')} />}
+            <Row k="Exclusivity" v={b.exclusive ? 'Exclusive: no work for similar brands while it runs.' : 'None. You may work for other brands.'} />
+          </>
+        ) : <p className="text-sm text-soft">Not agreed yet. It goes into the licence before anyone signs.</p>}
+      </Frost>
+      {job.call_sheet.length > 0 && (
+        <Frost>
+          <PanelTitle className="mb-3">Call sheet{days.length === 1 ? ` · ${days[0]}` : ''}</PanelTitle>
+          {job.call_sheet.map((c) => (
+            <Row key={`${c.starts_at}${c.title}`}
+              k={`${days.length > 1 ? `${day(c.starts_at)}, ` : ''}${time(c.starts_at)}${c.ends_at ? `–${time(c.ends_at)}` : ''}`}
+              v={<>{c.title}{c.location && <span className="text-muted"> · {c.location}</span>}{c.notes && <span className="mt-1 block text-muted">{c.notes}</span>}</>} />
+          ))}
+        </Frost>
+      )}
+      {who.length > 0 && (
+        <Frost>
+          <PanelTitle className="mb-2">Who’s on the job</PanelTitle>
+          <p className="text-sm leading-relaxed text-body">{list(who)}. Each person sees their own fee when they open their part.</p>
+        </Frost>
+      )}
+    </Phone>
+  );
+}

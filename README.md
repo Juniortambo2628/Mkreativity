@@ -22,6 +22,9 @@ cd backend && cp .env.example .env && composer install && php artisan key:genera
 php artisan migrate --seed     # the first user: OKJT_ADMIN_EMAIL / OKJT_ADMIN_PASSWORD in .env
 ```
 ```bash
+php artisan db:seed --class=DemoJobSeeder    # optional: an invented job to try things with
+```
+```bash
 php artisan serve              # the API on http://127.0.0.1:8000
 ```
 ```bash
@@ -55,6 +58,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | Logo and favicon sources | `brand/` (served copies in `frontend/public/`) |
 | Dashboard: sidebar, roles, modules | `frontend/src/dashboard.config.js` |
 | Roles, messages, features on the server | `backend/config/okjt.php` (over the kit's `vendor/okjt/laravel-kit/config/okjt.php`) |
+| A job's plan: brief, people and fees, call sheet, link | `backend/app/Models/{Brief,JobPerson,CallSheetItem}.php`, `frontend/src/pages/dashboard/`, `frontend/src/pages/JobLink.jsx` |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
 | Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |
 

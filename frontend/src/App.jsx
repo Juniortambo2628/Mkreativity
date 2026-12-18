@@ -12,6 +12,7 @@ import Home from './pages/Home';
 const Verify = lazy(() => import('./pages/Verify'));
 const DemoSign = lazy(() => import('./pages/DemoSign'));
 const NotReady = lazy(() => import('./pages/NotReady'));
+const JobLink = lazy(() => import('./pages/JobLink'));
 
 const SignIn = lazy(() => import('./pages/SignIn'));
 const SignUp = lazy(() => import('./pages/SignUp'));
@@ -20,6 +21,9 @@ const Workspaces = lazy(() => import('./pages/Workspaces'));
 const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
 const Overview = lazy(() => import('./pages/dashboard/Overview'));
 const Notes = lazy(() => import('./pages/dashboard/Notes'));
+const Brief = lazy(() => import('./pages/dashboard/Brief'));
+const People = lazy(() => import('./pages/dashboard/People'));
+const CallSheet = lazy(() => import('./pages/dashboard/CallSheet'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -40,6 +44,7 @@ export default function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/verify" element={<Verify />} />
                 <Route path="/demo/sign" element={<DemoSign />} />
+                <Route path="/j/:token" element={<JobLink />} />
                 <Route path="/advocates" element={<NotReady eyebrow="For advocates" />} />
                 <Route path="/check" element={<NotReady eyebrow="Check a brand contract" image="creator" />} />
                 <Route path="/sign-in" element={<SignIn />} />
@@ -49,6 +54,9 @@ export default function App() {
                 <Route path="/jobs" element={<RequireAuth><Workspaces /></RequireAuth>} />
                 <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>}>
                   <Route index element={<Overview />} />
+                  <Route path="brief" element={<Brief />} />
+                  <Route path="people" element={<People />} />
+                  <Route path="call-sheet" element={<CallSheet />} />
                   <Route path="notes" element={<Notes />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />
