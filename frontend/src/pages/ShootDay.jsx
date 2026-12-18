@@ -52,10 +52,10 @@ export function shootTasks(job, { dashboard } = {}) {
   return tasks;
 }
 
-/** Who to call on set: everyone on the job sees it, never the public link. */
+/** Who to ask for on set: everyone on the job sees it, never the public link. The number comes masked ("07** *** 902"). */
 function Contact({ c }) {
   const who = c.role ? `${c.name}, ${c.role.toLowerCase()}` : `${c.name} (${partLabel(c.part).toLowerCase()})`;
-  return <>Contact on set: {who}. <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="font-semibold underline underline-offset-4">{c.phone}</a></>;
+  return <>Contact on set: {who}, <span className="font-semibold">{c.phone}</span></>;
 }
 
 /**

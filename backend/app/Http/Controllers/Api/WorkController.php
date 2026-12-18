@@ -145,12 +145,12 @@ class WorkController extends Controller
         return $this->successResponse(['mpesa' => KenyanPhone::display($number)], 'Saved. The brand pays you on this number, directly.');
     }
 
-    /** The job's contact on set, when there is one: name, part and phone. */
+    /** The job's contact on set, when there is one: name, part and their phone, masked ("07** *** 902"; Kevin, 18 December 2026). */
     private function contact(?Brief $brief): ?array
     {
         $p = $brief?->on_set_contact_id ? JobPerson::find($brief->on_set_contact_id) : null;
 
-        return $p && $p->phone ? ['name' => $p->name, 'part' => $p->part, 'role' => $p->role, 'phone' => $p->phone] : null;
+        return $p && $p->phone ? ['name' => $p->name, 'part' => $p->part, 'role' => $p->role, 'phone' => KenyanPhone::masked($p->phone)] : null;
     }
 
     /** The active jobs $user is on: [job, role in the team or null, their person on the job or null]. */

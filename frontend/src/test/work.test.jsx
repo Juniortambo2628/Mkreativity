@@ -17,7 +17,7 @@ const JOB = {
   renewal: { ends_on: '2027-06-30', remind_on: '2027-05-31', reminded_at: null, percent: 110 },
   call_sheet: [{ starts_at: '2027-01-03T07:30', ends_at: '2027-01-03T08:30', title: 'Hair and make-up', location: 'Villa 2', notes: 'Come with clean hair.' }],
   link: 'tok',
-  contact: { name: 'Nia W.', part: 'crew', role: 'Photographer', phone: '0712 345 902' },
+  contact: { name: 'Nia W.', part: 'crew', role: 'Photographer', phone: '07** *** 902' },
   you: { ...CARD.you, day_rate: 15000, usage_fee: 10000, tax_percent: 5, tax_amount: 1250, net_fee: 23750, pay_by: '2027-01-10', paid: 10000, payment: 'part-paid', renewal_fee: 27500, mpesa: null },
 };
 const LIST = { first_name: 'Achieng', can_start: false, stats: { earned_this_year: 10000, active: 1, renewals_due: 0, to_sign: 1 }, jobs: [{ ...CARD, you: { ...CARD.you, signed_at: null, to_sign: true } }] };
@@ -89,8 +89,9 @@ describe('the signed-in pages', () => {
     expect(screen.getByText('Come with clean hair.')).toBeInTheDocument();
     expect(screen.getByText('Get paid')).toBeInTheDocument();
     expect(screen.getByText('Confirm your M-Pesa number')).toBeInTheDocument();
-    expect(screen.getByText(/Contact on set: Nia W\., photographer\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '0712 345 902' })).toHaveAttribute('href', 'tel:0712345902');
+    expect(screen.getByText(/Contact on set: Nia W\., photographer,/)).toBeInTheDocument();
+    expect(screen.getByText('07** *** 902')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /902/ })).not.toBeInTheDocument();
 
     const team = { ...JOB, you: null, role: 'owner', signed: { count: 1, of: 3 }, extras: [{ kind: 'music', name: 'Pwani Breeze', status: 'ask' }], team: { sees_fees: true, people: [] } };
     const toSign = { ...JOB, you: { ...JOB.you, signed_at: null, to_sign: true } };

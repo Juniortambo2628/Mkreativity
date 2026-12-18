@@ -69,6 +69,10 @@ class ShootDayContactsTest extends TestCase
             $this->assertNull(KenyanPhone::normalise($wrong), $wrong);
         }
         $this->assertSame('0712 345 678', KenyanPhone::display('254712345678'));
+        $this->assertSame('07** *** 902', KenyanPhone::masked('+254 712 345 902'));
+        $this->assertSame('01** *** 678', KenyanPhone::masked('0110345678'));
+        $this->assertSame('+** **** ***123', KenyanPhone::masked('+44 7700 900123'));
+        $this->assertNull(KenyanPhone::masked(null));
         $this->assertNull(KenyanPhone::display(null));
     }
 
@@ -117,11 +121,13 @@ class ShootDayContactsTest extends TestCase
             ->assertJsonPath('message', 'Nia W. is the contact on set.');
         $this->getJson('/api/call-sheet/contact', $this->h)->assertJsonPath('data.person_id', $this->ids['Nia W.']);
 
-        $this->actingAs($this->achieng, 'sanctum')->getJson("/api/work/{$this->slug}")->assertOk()
-            ->assertJsonPath('data.contact', ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'phone' => '0712 345 902']);
+        // Masked, as the prototype shows it: the full number stays inside the job's dashboard.
+        $work = $this->actingAs($this->achieng, 'sanctum')->getJson("/api/work/{$this->slug}")->assertOk()
+            ->assertJsonPath('data.contact', ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'phone' => '07** *** 902']);
+        $this->assertStringNotContainsString('345', $work->getContent());
         $token = $this->actingAs($this->owner, 'sanctum')->getJson('/api/job-link', $this->h)->json('data.token');
         $this->app['auth']->forgetGuards();
-        $this->assertStringNotContainsString('345 902', $this->getJson("/api/link/{$token}")->assertOk()->getContent());
+        $this->assertStringNotContainsString('902', $this->getJson("/api/link/{$token}")->assertOk()->getContent());
 
         // Viewers can't change it; taking the contact off the job clears it.
         $viewer = $this->user('viewer@example.com', 'Viewer');

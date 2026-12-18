@@ -23,6 +23,28 @@ class KenyanPhone
         return $local && preg_match('/^[17]\d{8}$/', $local) ? '254'.$local : null;
     }
 
+    /**
+     * A phone number with all but its last three digits hidden, as the
+     * prototype shows the contact on set: "0712 345 902" as "07** *** 902".
+     * The first two stay for a Kenyan mobile (07 or 01), none otherwise.
+     */
+    public static function masked(?string $written): ?string
+    {
+        if (! $written) {
+            return null;
+        }
+        $shown = self::display(self::normalise($written)) ?? $written;
+        $kenyan = (bool) self::normalise($written);
+        $digits = preg_match_all('/\d/', $shown);
+        $seen = 0;
+
+        return preg_replace_callback('/\d/', function ($m) use (&$seen, $digits, $kenyan) {
+            $seen++;
+
+            return ($kenyan && $seen <= 2) || $seen > $digits - 3 ? $m[0] : '*';
+        }, $shown);
+    }
+
     /** "254712345678" as "0712 345 678". */
     public static function display(?string $number): ?string
     {
