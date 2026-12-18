@@ -1,0 +1,2 @@
+# Scripts that run on the server keep Unix line endings, even when cloned on Windows.
+*.sh text eol=lf
