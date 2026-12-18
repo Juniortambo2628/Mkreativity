@@ -55,7 +55,7 @@ class LicenceController extends Controller
                 'role' => $p->role,
                 'has_email' => filled($p->email),
                 'in_version' => $inVersion->contains($p->id),
-                'signature' => ($s = $signatures->get($p->id)) ? ['id' => $s->id, 'signed_at' => $s->signed_at] : null,
+                'signature' => ($s = $signatures->get($p->id)) ? ['id' => $s->id, 'signed_at' => $s->signed_at, 'ai_copies' => $s->ai_copies] : null,
             ]),
             'versions' => LicenceVersion::withCount('signatures')->latest('number')->get(['id', 'number', 'sha256', 'created_at'])
                 ->map(fn ($v) => ['number' => $v->number, 'sha256' => $v->sha256, 'made_at' => $v->created_at, 'signatures' => $v->signatures_count]),

@@ -58,13 +58,13 @@ class SigningTest extends TestCase
     private function plan(): void
     {
         $this->actingAs($this->owner, 'sanctum');
-        $this->putJson('/api/brief', [
+        $this->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection',
             'kind' => 'Photo shoot', 'shoot_on' => '2027-01-03', 'location' => 'Diani', 'brief' => 'The summer lookbook.',
             'platforms' => ['Instagram', 'TikTok'], 'countries' => ['Kenya'],
             'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'paid_promotion' => true, 'exclusive' => false,
         ], $this->h)->assertOk();
         $this->postJson('/api/people', ['name' => 'Coastal Linen', 'part' => 'brand', 'email' => 'brand@example.com', 'day_rate' => 0, 'usage_fee' => 0], $this->h)->assertCreated();
-        $this->postJson('/api/people', ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'], $this->h)->assertCreated();
+        $this->postJson('/api/people', ['name' => 'Achieng O.', 'part' => 'model', 'media' => ['photo', 'name'], 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'], $this->h)->assertCreated();
         $this->postJson('/api/people', ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 7000], $this->h)->assertCreated();
     }
 
@@ -113,7 +113,7 @@ class SigningTest extends TestCase
         $this->getJson("/api/link/{$this->token}")->assertOk()->assertJsonPath('data.signing.version', 1);
 
         // A change to the plan: the version is out of date until a new one is made.
-        $this->putJson('/api/people/'.$version->terms['people'][1]['ref'], ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 16000, 'usage_fee' => 10000], $this->h)->assertOk();
+        $this->putJson('/api/people/'.$version->terms['people'][1]['ref'], ['name' => 'Achieng O.', 'part' => 'model', 'media' => ['photo', 'name'], 'email' => 'achieng@example.com', 'day_rate' => 16000, 'usage_fee' => 10000], $this->h)->assertOk();
         $this->getJson('/api/licence', $this->h)->assertJsonPath('data.current.out_of_date', true);
         $this->postJson('/api/licence', [], $this->h)->assertCreated()->assertJsonPath('data.number', 2);
 
@@ -141,7 +141,7 @@ class SigningTest extends TestCase
 
         $open = $this->postJson("/api/link/{$this->token}/sign/open", ['email' => 'achieng@example.com', 'code' => $code])->assertOk();
         $doc = $open->json('data.document');
-        $this->assertSame(['name' => 'Achieng O.', 'part' => 'model', 'role' => null, 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'], $doc['you']);
+        $this->assertSame(['name' => 'Achieng O.', 'part' => 'model', 'role' => null, 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10', 'media' => ['photo', 'name']], $doc['you']);
         $this->assertSame([['name' => 'Coastal Linen', 'part' => 'brand', 'role' => null]], $doc['parties']);
         $this->assertArrayNotHasKey('everyone', $doc);
         $this->assertStringNotContainsString('Nia W.', $open->getContent());
@@ -233,7 +233,7 @@ class SigningTest extends TestCase
         $this->app['auth']->forgetGuards();
         $open = $this->opened('achieng@example.com');
 
-        $this->actingAs($this->owner, 'sanctum')->putJson('/api/brief', ['usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-12-31'], $this->h)->assertOk();
+        $this->actingAs($this->owner, 'sanctum')->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-12-31'], $this->h)->assertOk();
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
         $this->app['auth']->forgetGuards();
 

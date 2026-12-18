@@ -56,9 +56,9 @@ class RenewalsTest extends TestCase
     private function licence(?int $percent = 110): void
     {
         $this->actingAs($this->owner, 'sanctum');
-        $this->putJson('/api/brief', ['platforms' => ['Instagram'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'renewal_percent' => $percent], $this->h)->assertOk();
+        $this->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 'platforms' => ['Instagram'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'renewal_percent' => $percent], $this->h)->assertOk();
         $this->postJson('/api/people', ['name' => 'Coastal Linen', 'part' => 'brand', 'email' => 'brand@example.com', 'day_rate' => 0, 'usage_fee' => 0], $this->h)->assertCreated();
-        $this->postJson('/api/people', ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000], $this->h)->assertCreated();
+        $this->postJson('/api/people', ['name' => 'Achieng O.', 'part' => 'model', 'media' => ['photo', 'name'], 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000], $this->h)->assertCreated();
         $this->postJson('/api/people', ['name' => 'Nia W.', 'part' => 'crew', 'day_rate' => 30000, 'usage_fee' => 10000], $this->h)->assertCreated();
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
     }
@@ -132,7 +132,7 @@ class RenewalsTest extends TestCase
         $this->artisan('licences:remind-renewals')->expectsOutput('Renewal reminders: 3 sent.');
 
         // Renewed to the end of the year: a new version, reminded again in its turn.
-        $this->actingAs($this->owner, 'sanctum')->putJson('/api/brief', ['platforms' => ['Instagram'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-12-31', 'renewal_percent' => 110], $this->h)->assertOk();
+        $this->actingAs($this->owner, 'sanctum')->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 'platforms' => ['Instagram'], 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-12-31', 'renewal_percent' => 110], $this->h)->assertOk();
         $this->postJson('/api/licence', [], $this->h)->assertCreated();
         $this->artisan('licences:remind-renewals')->expectsOutput('Renewal reminders: 0 sent.');
         $this->at('2027-12-01 08:00');
@@ -160,7 +160,7 @@ class RenewalsTest extends TestCase
 
     public function test_the_renewal_fee_is_a_whole_percent_and_the_reminder_is_scheduled(): void
     {
-        $this->putJson('/api/brief', ['renewal_percent' => 'lots'], $this->h)->assertUnprocessable()
+        $this->putJson('/api/brief', ['purpose' => 'Example: adverts for the summer collection', 'renewal_percent' => 'lots'], $this->h)->assertUnprocessable()
             ->assertJsonPath('errors.renewal_percent.0', 'Write the renewal fee as a whole percent of each person’s fee, like 110.');
 
         Artisan::call('schedule:list');

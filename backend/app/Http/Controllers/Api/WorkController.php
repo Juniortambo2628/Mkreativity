@@ -163,7 +163,7 @@ class WorkController extends Controller
         ];
     }
 
-    /** Your own fee: what reaches you, by when, what's been paid, and what a renewal pays you. */
+    /** Your own fee: what reaches you, by when, what's been paid, and what a renewal pays you; and your release, as the version has it. */
     private function yourFee(JobPerson $person, ?LicenceVersion $version, string $today): array
     {
         $paid = (int) $person->payments()->sum('amount');
@@ -174,6 +174,9 @@ class WorkController extends Controller
             'tax_amount' => $person->tax_amount, 'net_fee' => $person->net_fee, 'pay_by' => $person->pay_by?->toDateString(),
             'paid' => $paid, 'payment' => $person->total_fee > 0 ? $person->paymentStatus($paid, $today) : null,
             'renewal_fee' => $inTerms ? Terms::renewalFee($inTerms, $version->terms['work']['renewal_percent'] ?? null) : null,
+            'media' => $inTerms['media'] ?? $person->media ?? [],
+            // Their own answer, when they signed a version that asked.
+            'ai_copies' => $version ? Signature::withoutGlobalScopes()->where('licence_version_id', $version->id)->where('job_person_id', $person->id)->value('ai_copies') : null,
         ];
     }
 

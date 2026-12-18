@@ -75,11 +75,12 @@ export default function Signing() {
                     <span className="font-semibold text-ink">{p.name}</span>
                     <span className="text-soft"> · {partLabel(p.part)}{p.role ? `, ${p.role}` : ''}</span>
                   </span>
-                  {p.signature ? (
-                    data.can_make
+                  {p.signature ? (<span className="flex flex-wrap items-center gap-2">
+                    {p.signature.ai_copies != null && <Pill>{p.signature.ai_copies ? 'AI copies: yes' : 'AI copies: no'}</Pill>}
+                    {data.can_make
                       ? <button type="button" onClick={() => setProofId(p.signature.id)} className="rounded-full focus-visible:outline-2" aria-label={`Proof record for ${p.name}`}><Pill tone="ok">Signed {day(p.signature.signed_at)}</Pill></button>
-                      : <Pill tone="ok">Signed {day(p.signature.signed_at)}</Pill>
-                  ) : !p.in_version ? <Pill>Added after this version</Pill>
+                      : <Pill tone="ok">Signed {day(p.signature.signed_at)}</Pill>}
+                  </span>) : !p.in_version ? <Pill>Added after this version</Pill>
                     : !p.has_email ? <Pill tone="risk">No email to sign with</Pill>
                       : <Pill tone="wait">Waiting</Pill>}
                 </li>

@@ -45,3 +45,42 @@ export function chosenBy(c) {
   if (!c) return '';
   return c.name ? `Chosen by ${c.name}` : `Chosen by the ${partLabel(c.part).toLowerCase()}`;
 }
+
+/** What can be recorded of someone, for their release (the server's JobPerson::MEDIA), and how each reads in a sentence. */
+export const MEDIA = [
+  { value: 'photo', label: 'Photos', phrase: 'photos of you' },
+  { value: 'video', label: 'Video', phrase: 'video of you' },
+  { value: 'voice', label: 'Voice', phrase: 'your voice' },
+  { value: 'name', label: 'Their name', phrase: 'your name' },
+];
+const mediaOf = (values) => MEDIA.filter((m) => (values || []).includes(m.value));
+
+/** What's recorded of someone, in a few words, for lists: "Photos and their name". */
+export function releaseSummary(p = {}) {
+  return list(mediaOf(p.media).map((m, i) => (i ? m.label.toLowerCase() : m.label)));
+}
+
+/** Whether a signer is asked about AI copies: when the brand asks, of someone with something recorded. */
+export const asksAiCopies = (doc) => !!doc?.work?.ai_copies_asked && mediaOf(doc?.you?.media).length > 0;
+
+/**
+ * Someone's release, in plain sentences: what the work is for, what is
+ * recorded of them, and AI copies: none unless the brand asks and they
+ * tick yes (`answer`: their answer once signed). Where and for how long
+ * are the usage lines. Not the release wording, which waits on the legal
+ * review.
+ */
+export function releaseLines(work = {}, you = {}, answer = null) {
+  const lines = [];
+  if (work.purpose) lines.push(`What it’s for: ${work.purpose.replace(/\.$/, '')}.`);
+  const media = mediaOf(you.media);
+  if (media.length) {
+    const said = list(media.map((m) => m.phrase));
+    lines.push(`What’s recorded: ${said}.`);
+    if (!work.ai_copies_asked) lines.push('No AI copies of your face or voice.');
+    else if (answer === true) lines.push('You said yes to AI copies of your face or voice.');
+    else if (answer === false) lines.push('You said no to AI copies of your face or voice.');
+    else lines.push('The brand asks to make AI copies of your face or voice. You choose when you sign; it’s no unless you tick yes.');
+  }
+  return lines;
+}

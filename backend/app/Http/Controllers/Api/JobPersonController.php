@@ -57,11 +57,15 @@ class JobPersonController extends Controller
             'usage_fee' => 'required|integer|min:0|max:100000000',
             'tax_percent' => 'nullable|integer|min:0|max:50',
             'pay_by' => 'nullable|date',
+            'media' => 'array|max:4',
+            'media.*' => ['distinct', Rule::in(JobPerson::MEDIA)],
         ], [
             'phone.regex' => 'Write the phone number with digits, like 0712 345 678.',
             'tax_percent.*' => 'Write the tax as a whole percent from 0 to 50, like 5.',
         ]);
         $data['tax_percent'] = (int) ($data['tax_percent'] ?? 0);
+        // In the order MEDIA lists them, so the same release always reads the same.
+        $data['media'] = array_values(array_intersect(JobPerson::MEDIA, $data['media'] ?? []));
 
         return $data;
     }

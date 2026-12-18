@@ -6,7 +6,7 @@ import { Btn, Field, Frost, PanelTitle, Phone, Pill, Row, Tick } from '../compon
 import { P } from '../photos.js';
 import api from '../services/api';
 import { day, dayTime, kes, list, taxOn } from '../format';
-import { EXTRA_STATUS, PAYERS, chosenBy, extraKind, renewalFee, usageLines } from '../licence';
+import { EXTRA_STATUS, PAYERS, asksAiCopies, chosenBy, extraKind, releaseLines, renewalFee, usageLines } from '../licence';
 
 /**
  * Signing your part of a job's licence from its link (/j/:token/sign):
@@ -23,6 +23,7 @@ export default function JobSign() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [agree, setAgree] = useState(false);
+  const [aiCopies, setAiCopies] = useState(false);
   const [opened, setOpened] = useState(null);
   const [signed, setSigned] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -42,10 +43,10 @@ export default function JobSign() {
     setOpened(data); setStage('read');
   });
   const sign = run(async () => {
-    const { data } = await api.post(`/link/${token}/sign`, { ticket: opened.ticket, document_sha256: opened.document_sha256, agree });
+    const { data } = await api.post(`/link/${token}/sign`, { ticket: opened.ticket, document_sha256: opened.document_sha256, agree, ...(asksAiCopies(opened.document) ? { ai_copies: aiCopies } : {}) });
     setSigned(data); setStage('done');
   });
-  const startAgain = () => { setStage('email'); setCode(''); setAgree(false); setOpened(null); setErr(null); };
+  const startAgain = () => { setStage('email'); setCode(''); setAgree(false); setAiCopies(false); setOpened(null); setErr(null); };
 
   const doc = opened?.document;
   const title = doc ? `${doc.licence.job}.` : 'Sign your part.';
@@ -90,7 +91,7 @@ export default function JobSign() {
         </form>
       )}
 
-      {doc && stage !== 'done' && <Document doc={doc} sha={opened.document_sha256} />}
+      {doc && stage !== 'done' && <Document doc={doc} sha={opened.document_sha256} answer={opened.signed_at ? opened.ai_copies : null} />}
 
       {stage === 'read' && (opened.signed_at ? (
         <Frost>
@@ -101,6 +102,13 @@ export default function JobSign() {
         <form onSubmit={sign} noValidate>
           <Frost>
             <PanelTitle className="mb-4">Sign</PanelTitle>
+            {asksAiCopies(doc) && (
+              <div className="mb-4">
+                <Tick id="sign-ai-copies" checked={aiCopies} onChange={(e) => setAiCopies(e.target.checked)}
+                  label="Yes, AI copies of my face or voice may be made for this work." />
+                <p className="mt-2 text-xs leading-relaxed text-muted">Your choice. Leave it unticked and the answer is no; you can still sign.</p>
+              </div>
+            )}
             <Tick id="sign-agree" checked={agree} onChange={(e) => setAgree(e.target.checked)} error={errorOf(err, 'agree')}
               label="I’ve read this, and I agree to it." />
             <Btn type="submit" className="mt-5 w-full !py-3.5" disabled={busy}>{doc.you.part === 'model' || doc.you.part === 'creator' ? 'Sign my release' : 'Sign'}</Btn>
@@ -116,6 +124,7 @@ export default function JobSign() {
             <div>
               <PanelTitle>Signed.</PanelTitle>
               <p className="mt-2 text-sm leading-relaxed text-body">You signed version {signed.version} on {dayTime(signed.signed_at)}. We’ve emailed you a note of it, with its fingerprint.</p>
+              {signed.ai_copies != null && <p className="mt-2 text-sm leading-relaxed text-body">{signed.ai_copies ? 'You said yes to AI copies of your face or voice.' : 'You said no to AI copies of your face or voice.'}</p>}
               <p className="mt-3 break-all font-mono text-xs text-muted">{signed.document_sha256}</p>
               <p className="mt-3 text-sm leading-relaxed text-body">You now have a Mkreativity account with this address. <Link to="/sign-in" className="text-accent underline underline-offset-4">Sign in</Link> any time with a code sent to it.</p>
             </div>
@@ -126,7 +135,7 @@ export default function JobSign() {
   );
 }
 
-function Document({ doc, sha }) {
+function Document({ doc, sha, answer }) {
   const payer = PAYERS.includes(doc.you.part);
   const total = doc.you.day_rate + doc.you.usage_fee;
   const tax = taxOn(total, doc.you.tax_percent);
@@ -136,7 +145,7 @@ function Document({ doc, sha }) {
       <Frost>
         <PanelTitle className="mb-4">What you’re agreeing to</PanelTitle>
         <ul className="space-y-3 text-sm text-body">
-          {usageLines(doc.work).map((t) => <li key={t} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />{t}</li>)}
+          {[...releaseLines(doc.work, doc.you, answer), ...usageLines(doc.work)].map((t) => <li key={t} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />{t}</li>)}
         </ul>
         {parties.length > 0 && <p className="mt-4 text-sm text-soft">The licence is with {list(parties.map((p) => p.name))}.</p>}
       </Frost>

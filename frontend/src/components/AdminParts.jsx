@@ -17,12 +17,15 @@ export function CheckboxGroup({ legend, options, value = [], onChange }) {
     <fieldset>
       <legend className="mb-1 block text-sm font-medium text-tone-600">{legend}</legend>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
-        {options.map((o) => (
-          <label key={o} className="inline-flex items-center gap-2 text-sm text-body">
-            <input type="checkbox" checked={value.includes(o)} onChange={() => toggle(o)} className="h-4 w-4 accent-[var(--color-accent)]" />
-            {o}
-          </label>
-        ))}
+        {options.map((o) => {
+          const v = typeof o === 'string' ? o : o.value;
+          return (
+            <label key={v} className="inline-flex items-center gap-2 text-sm text-body">
+              <input type="checkbox" checked={value.includes(v)} onChange={() => toggle(v)} className="h-4 w-4 accent-[var(--color-accent)]" />
+              {typeof o === 'string' ? o : o.label}
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );

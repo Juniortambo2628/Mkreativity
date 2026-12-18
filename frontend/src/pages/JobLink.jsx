@@ -43,6 +43,7 @@ export default function JobLink() {
       )}
       <Frost>
         <PanelTitle className="mb-3">Where the work may run</PanelTitle>
+        {b.purpose && <Row k="What it’s for" v={b.purpose} />}
         {b.platforms?.length ? (
           <>
             <Row k="Where" v={`${list(b.platforms)}${b.paid_promotion ? '. Paid promotion allowed.' : '. No paid promotion.'}`} />

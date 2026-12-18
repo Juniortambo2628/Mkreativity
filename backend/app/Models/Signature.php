@@ -9,7 +9,8 @@ use Okjt\Kit\Workspace\BelongsToWorkspace;
 /**
  * Someone's signature on a licence version, and its proof record: who, when,
  * the device and address it came from, how they proved who they are, and
- * the exact document they were shown with its SHA-256. Never changed.
+ * the exact document they were shown with its SHA-256, and their answer on
+ * AI copies when they were asked (null when not). Never changed.
  */
 class Signature extends Model
 {
@@ -17,14 +18,14 @@ class Signature extends Model
 
     protected $fillable = [
         'job_id', 'licence_version_id', 'job_person_id', 'user_id', 'name', 'part', 'email',
-        'document', 'document_sha256', 'method', 'method_detail', 'verified_at', 'signed_at', 'ip', 'user_agent', 'device',
+        'document', 'document_sha256', 'method', 'method_detail', 'verified_at', 'signed_at', 'ip', 'user_agent', 'device', 'ai_copies',
     ];
 
     protected $hidden = ['document', 'user_agent', 'ip', 'email'];
 
     protected function casts(): array
     {
-        return ['verified_at' => 'datetime', 'signed_at' => 'datetime'];
+        return ['verified_at' => 'datetime', 'signed_at' => 'datetime', 'ai_copies' => 'boolean'];
     }
 
     public function version(): BelongsTo
