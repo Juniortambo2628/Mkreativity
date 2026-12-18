@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CompanionPage, Notices, NowNext, TaskList, getLiveStatus, useNow } from '@okjt/companion';
 import api from '../services/api';
 import { Frost, Phone } from '../components/Parts.jsx';
 import { P } from '../photos.js';
-import { day, kes, time } from '../format';
+import { day, kes, partLabel, time } from '../format';
 import { openWorkspace } from '../workspace';
 import { kenyan } from '../work';
 
@@ -25,6 +26,11 @@ export function shootTasks(job, { dashboard } = {}) {
       });
     }
     if (job.you.payment) {
+      tasks.push({
+        id: 'mpesa', label: 'Confirm your M-Pesa number', steps: 1, done: !!job.you.mpesa,
+        description: job.you.mpesa ? `The brand pays you on ${job.you.mpesa}` : 'The brand pays you directly',
+        href: `/jobs/${job.slug}#mpesa`,
+      });
       tasks.push({
         id: 'paid', label: 'Get paid', steps: 1, done: job.you.payment === 'paid',
         description: `${kes(job.you.net_fee - (job.you.paid || 0))} reaches you${job.you.pay_by ? ` by ${day(job.you.pay_by)}` : ''}, from the brand directly`,
@@ -48,10 +54,39 @@ export function shootTasks(job, { dashboard } = {}) {
 }
 
 /**
+ * Who to ask for on set: everyone on the job sees it, never the public link.
+ * The number comes masked ("07** *** 902"); "Show the number" asks for the
+ * full one, to call.
+ */
+function Contact({ slug, c }) {
+  const [phone, setPhone] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const who = c.role ? `${c.name}, ${c.role.toLowerCase()}` : `${c.name} (${partLabel(c.part).toLowerCase()})`;
+  const show = async () => {
+    setBusy(true); setFailed(false);
+    try { setPhone((await api.post(`/work/${slug}/contact`)).data.phone); } catch { setFailed(true); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      Contact on set: {who},{' '}
+      {phone
+        ? <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="font-semibold underline underline-offset-4">{phone}</a>
+        : <span className="font-semibold">{c.phone}</span>}
+      {!phone && (
+        <span className="mt-2 block">
+          <button type="button" onClick={show} disabled={busy} className="font-semibold text-accent underline underline-offset-4 disabled:opacity-60">Show the number</button>
+          {failed && <span className="ml-2 text-xs">That didn’t work. Try again in a moment.</span>}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
  * The shoot day, on a phone: what's on now and next (the call sheet, live),
- * what you still have to do, and the notes on the day's items.
- * TODO(Kevin): the prototype's "confirm your M-Pesa number" and "contact on
- * set" need phone numbers on the page: personal data, so not built yet.
+ * what you still have to do (your M-Pesa number among it), who to call on
+ * set, and the notes on the day's items.
  */
 export default function ShootDay() {
   const { slug } = useParams();
@@ -81,7 +116,7 @@ export default function ShootDay() {
     <Phone image={P('beach')} eyebrow={[shoot, job.location].filter(Boolean).join(' · ') || job.name} title="Shoot day." step={job.name}>
       <div className="buni-companion">
         <CompanionPage
-          nowNext={<NowNext items={items} status={live} emptyText="The call sheet appears here once it’s written." doneText="That’s everything on the call sheet." />}
+          nowNext={<NowNext items={items} status={live} notice={job.contact && <Contact slug={slug} c={job.contact} />} emptyText="The call sheet appears here once it’s written." doneText="That’s everything on the call sheet." />}
           tasks={<TaskList tasks={shootTasks(job, { dashboard })} linkAs={RouterLink} title="Your tasks" emptyText="Nothing to do. Enjoy the shoot." />}
           notices={<Notices notices={notes} title="On the day" emptyText="No notes on the call sheet." storageKey={`mkreativity-day-${slug}`} />}
         />

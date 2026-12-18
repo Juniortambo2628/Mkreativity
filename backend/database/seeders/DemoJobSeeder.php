@@ -52,6 +52,16 @@ class DemoJobSeeder extends Seeder
                     JobPerson::create($person);
                 }
             }
+            // The photographer is the contact on set (an invented number).
+            $nia = JobPerson::where('name', 'Nia W.')->first();
+            if ($nia && ! $nia->phone) {
+                $nia->update(['phone' => '0712 345 902']);
+            }
+            $brief = Brief::first();
+            if ($nia && $brief && ! $brief->on_set_contact_id) {
+                $brief->update(['on_set_contact_id' => $nia->id]);
+            }
+
             // The models' releases: photos and their names, no AI copies.
             foreach (JobPerson::where('part', 'model')->get() as $model) {
                 if (empty($model->media)) {

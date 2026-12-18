@@ -1,13 +1,43 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Plus } from 'lucide-react';
 import {
-  AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminTextarea,
+  AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSelect, AdminTextarea, EditableFieldset,
   DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
 } from '@okjt/dashboard';
 import api from '../../services/api';
 import { SaveButton } from '../../components/AdminParts';
-import { day, time } from '../../format';
+import { day, partLabel, time } from '../../format';
+
+/** Who everyone on the job calls on the day: someone on the job, with their phone. Never on the public link. */
+function ContactOnSet() {
+  const { data: people = [] } = useQuery({ queryKey: ['people'], queryFn: () => api.get('/people').then((res) => res.data) });
+  const { data } = useQuery({ queryKey: ['call-sheet-contact'], queryFn: () => api.get('/call-sheet/contact').then((res) => res.data) });
+  const [chosen, setChosen] = useState('');
+  const [error, setError] = useState(null);
+  useEffect(() => { if (data) setChosen(data.person_id ? String(data.person_id) : ''); }, [data]);
+  const save = useAdminAction((id) => api.put('/call-sheet/contact', { person_id: id ? Number(id) : null }), {
+    success: 'Saved', invalidate: [['call-sheet-contact']],
+    onSuccess: () => setError(null), onError: (err) => setError(err.response?.data?.errors?.person_id?.[0] || null),
+  });
+  return (
+    <AdminSectionCard className="mb-4" title="Contact on set" description="Who everyone on the job calls on the day. Their name and phone show on the shoot day page, for the people on the job only.">
+      <form onSubmit={(e) => { e.preventDefault(); save.run(chosen); }}>
+        <EditableFieldset className="flex flex-wrap items-end gap-3 p-5">
+          <div className="min-w-[16rem] flex-1">
+            <AdminSelect id="contact-on-set" label="Contact on set" value={chosen} onChange={(e) => setChosen(e.target.value)} error={error}>
+              <option value="">Nobody yet</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id} disabled={!p.phone}>{p.name} · {p.role || partLabel(p.part)}{p.phone ? '' : ' (no phone yet)'}</option>
+              ))}
+            </AdminSelect>
+          </div>
+          <SaveButton pending={save.pending} />
+        </EditableFieldset>
+      </form>
+    </AdminSectionCard>
+  );
+}
 
 /** The call sheet: what happens when and where, in time order. Everyone with the job link sees it. */
 export default function CallSheet() {
@@ -35,6 +65,7 @@ export default function CallSheet() {
       search="Search the call sheet"
       actions={[{ id: 'add-call', label: 'Add to the call sheet', icon: Plus, onClick: () => open({ starts_at: '', ends_at: '', title: '', location: '', notes: '' }) }]}
     >
+      <ContactOnSet />
       <AdminListPanel>
         {shown.length === 0 ? (
           <EmptyState icon={CalendarClock} loading={isLoading} searchQuery={searchQuery} message="Nothing on the call sheet yet." />

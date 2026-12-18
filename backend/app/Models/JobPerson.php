@@ -38,9 +38,16 @@ class JobPerson extends Model
 
     protected $appends = ['total_fee', 'tax_amount', 'net_fee'];
 
+    /**
+     * Their M-Pesa number: entered by them (PUT /work/{slug}/mpesa), never
+     * by the owner, and shown only to them and to those who may see the
+     * fees (Payments). Encrypted, and kept out of the version history.
+     */
+    protected $hidden = ['mpesa_number'];
+
     protected function casts(): array
     {
-        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d', 'media' => 'array'];
+        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d', 'media' => 'array', 'mpesa_number' => 'encrypted'];
     }
 
     public function payments(): HasMany
@@ -83,5 +90,11 @@ class JobPerson extends Model
     public function revisionLabel(): string
     {
         return $this->name;
+    }
+
+    /** Their M-Pesa number alone doesn't make a new version in the history. */
+    public function revisionIgnored(): array
+    {
+        return ['mpesa_number'];
     }
 }

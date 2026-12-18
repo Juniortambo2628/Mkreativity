@@ -59,6 +59,8 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     // Your work: every job you're on, as the team or as someone in it, and one job in full.
     Route::get('/work', [WorkController::class, 'index']);
     Route::get('/work/{slug}', [WorkController::class, 'show']);
+    Route::put('/work/{slug}/mpesa', [WorkController::class, 'mpesa'])->middleware('throttle:10,1');
+    Route::post('/work/{slug}/contact', [WorkController::class, 'revealContact'])->middleware('throttle:10,1');
     Route::get('/jobs', [JobController::class, 'index']);
     Route::post('/jobs', [JobController::class, 'store'])->middleware('throttle:10,1,new-workspace');
 
@@ -84,6 +86,8 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::get('/brief', [BriefController::class, 'show']);
     Route::put('/brief', [BriefController::class, 'update']);
     Route::get('/call-sheet', [CallSheetController::class, 'index']);
+    Route::get('/call-sheet/contact', [CallSheetController::class, 'contact']);
+    Route::put('/call-sheet/contact', [CallSheetController::class, 'setContact']);
     Route::post('/call-sheet', [CallSheetController::class, 'store']);
     Route::put('/call-sheet/{item}', [CallSheetController::class, 'update']);
     Route::delete('/call-sheet/{item}', [CallSheetController::class, 'destroy']);
