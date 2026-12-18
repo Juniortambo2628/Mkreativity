@@ -26,6 +26,8 @@ class RevisionController extends KitRevisionController
         if (! $attributes->has('sees_fees')) {
             $attributes->set('sees_fees', FeeAccessRequest::allows(request()->user()));
         }
+        // Someone's M-Pesa number is never shown in the history, to anyone.
+        $row['changes'] = array_values(array_filter($row['changes'], fn ($c) => $c['field'] !== 'mpesa_number'));
         $hidden = self::HIDDEN[$revision->module] ?? [];
         if ($hidden && ! $attributes->get('sees_fees')) {
             $row['changes'] = array_values(array_filter($row['changes'], fn ($c) => ! in_array($c['field'], $hidden, true)));

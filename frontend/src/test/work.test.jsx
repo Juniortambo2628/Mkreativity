@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { tasksOverLimit } from '@okjt/companion';
@@ -17,11 +17,13 @@ const JOB = {
   renewal: { ends_on: '2027-06-30', remind_on: '2027-05-31', reminded_at: null, percent: 110 },
   call_sheet: [{ starts_at: '2027-01-03T07:30', ends_at: '2027-01-03T08:30', title: 'Hair and make-up', location: 'Villa 2', notes: 'Come with clean hair.' }],
   link: 'tok',
-  you: { ...CARD.you, day_rate: 15000, usage_fee: 10000, tax_percent: 5, tax_amount: 1250, net_fee: 23750, pay_by: '2027-01-10', paid: 10000, payment: 'part-paid', renewal_fee: 27500 },
+  contact: { name: 'Nia W.', part: 'crew', role: 'Photographer', phone: '0712 345 902' },
+  you: { ...CARD.you, day_rate: 15000, usage_fee: 10000, tax_percent: 5, tax_amount: 1250, net_fee: 23750, pay_by: '2027-01-10', paid: 10000, payment: 'part-paid', renewal_fee: 27500, mpesa: null },
 };
 const LIST = { first_name: 'Achieng', can_start: false, stats: { earned_this_year: 10000, active: 1, renewals_due: 0, to_sign: 1 }, jobs: [{ ...CARD, you: { ...CARD.you, signed_at: null, to_sign: true } }] };
 
-vi.mock('../services/api', () => ({ default: { get: vi.fn((url) => Promise.resolve({ data: url === '/work' ? LIST : JOB })) } }));
+vi.mock('../services/api', () => ({ default: { get: vi.fn((url) => Promise.resolve({ data: url === '/work' ? LIST : JOB })), put: vi.fn(() => Promise.resolve({ data: { mpesa: '0722 000 111' }, message: 'Saved.' })) } }));
+import api from '../services/api';
 vi.mock('@okjt/dashboard', async (real) => ({ ...(await real()), useAuth: () => ({ user: { name: 'Achieng O.' }, logout: () => {} }) }));
 
 function open(path, route, page) {
@@ -72,6 +74,12 @@ describe('the signed-in pages', () => {
     expect(screen.getByRole('link', { name: 'Open shoot day' })).toHaveAttribute('href', '/jobs/coastal-linen/day');
     expect(screen.queryByRole('button', { name: 'Open the dashboard' })).not.toBeInTheDocument();
     expect(screen.queryByText('Payments')).not.toBeInTheDocument();
+
+    // Your M-Pesa number: yours to give, for the brand to pay you directly.
+    fireEvent.change(screen.getByLabelText('Your M-Pesa number'), { target: { value: '+254 722 000 111' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save it' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/coastal-linen/mpesa', { number: '+254 722 000 111' }));
+    await waitFor(() => expect(screen.getByLabelText('Your M-Pesa number')).toHaveValue('0722 000 111'));
   });
 
   it('runs the shoot day from the call sheet, with tasks a few steps away', async () => {
@@ -80,11 +88,16 @@ describe('the signed-in pages', () => {
     expect(screen.getByText(/^07:30.* · Villa 2$/)).toBeInTheDocument();
     expect(screen.getByText('Come with clean hair.')).toBeInTheDocument();
     expect(screen.getByText('Get paid')).toBeInTheDocument();
+    expect(screen.getByText('Confirm your M-Pesa number')).toBeInTheDocument();
+    expect(screen.getByText(/Contact on set: Nia W\., photographer\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '0712 345 902' })).toHaveAttribute('href', 'tel:0712345902');
 
     const team = { ...JOB, you: null, role: 'owner', signed: { count: 1, of: 3 }, extras: [{ kind: 'music', name: 'Pwani Breeze', status: 'ask' }], team: { sees_fees: true, people: [] } };
     const toSign = { ...JOB, you: { ...JOB.you, signed_at: null, to_sign: true } };
     for (const job of [JOB, team, toSign]) expect(tasksOverLimit(shootTasks(job))).toEqual([]);
     expect(shootTasks(toSign).find((t) => t.id === 'sign')).toMatchObject({ done: false, href: '/j/tok/sign' });
+    expect(shootTasks(JOB).find((t) => t.id === 'mpesa')).toMatchObject({ done: false, steps: 1, href: '/jobs/coastal-linen#mpesa', description: 'The brand pays you directly' });
+    expect(shootTasks({ ...JOB, you: { ...JOB.you, mpesa: '0722 000 111' } }).find((t) => t.id === 'mpesa')).toMatchObject({ done: true, description: 'The brand pays you on 0722 000 111' });
     expect(shootTasks(team).map((t) => [t.label, t.done, t.description])).toEqual([['Everyone signs', false, '1 of 3 have signed version 2'], ['Clear the extras', false, 'Each one needs its proof']]);
   });
 });

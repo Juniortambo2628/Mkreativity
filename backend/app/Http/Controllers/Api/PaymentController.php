@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\FeeAccessRequest;
 use App\Models\JobPerson;
 use App\Models\Payment;
+use App\Support\KenyanPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -21,7 +22,8 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *   POST   /payments            record a payment (owners and editors)
  *   DELETE /payments/{payment}  take back a payment recorded by mistake (kept in the history)
  *
- * Viewers who may not see the fees get the dates and the statuses, no amounts.
+ * Viewers who may not see the fees get the dates and the statuses, no amounts
+ * and no M-Pesa numbers (each person gives theirs on their job page).
  */
 class PaymentController extends Controller
 {
@@ -47,7 +49,7 @@ class PaymentController extends Controller
                 ], fn ($v) => $v !== null))->values(),
             ];
             if ($seesFees) {
-                $row += ['total_fee' => $p->total_fee, 'tax_percent' => $p->tax_percent, 'tax_amount' => $p->tax_amount, 'net_fee' => $p->net_fee, 'paid' => $paid, 'left' => max(0, $p->net_fee - $paid)];
+                $row += ['mpesa' => KenyanPhone::display($p->mpesa_number), 'total_fee' => $p->total_fee, 'tax_percent' => $p->tax_percent, 'tax_amount' => $p->tax_amount, 'net_fee' => $p->net_fee, 'paid' => $paid, 'left' => max(0, $p->net_fee - $paid)];
             }
 
             return $row;

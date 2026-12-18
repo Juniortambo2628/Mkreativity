@@ -96,6 +96,13 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   at no when they sign (Kevin, 18 December 2026). Their answer is kept
   with their signature, in their email, and shown to owners and editors
   on the Signing page (PR 9).
+* The shoot day's phone numbers (personal data): each person enters their
+  own M-Pesa number on their job page, never the owner. It's kept
+  encrypted, left out of the version history, and read only by them and by
+  those who may see the job's fees (Payments), so the brand pays them
+  directly; Mkreativity only passes it on. The contact on set is someone on
+  the job with a phone, chosen on the Call sheet page; everyone on the job
+  sees their name and number on the shoot day, never the public link (PR 10).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

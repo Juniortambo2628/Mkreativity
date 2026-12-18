@@ -88,6 +88,9 @@ export default function Payments() {
                         {p.paid > 0 && p.left > 0 ? `. ${kes(p.left)} still to pay.` : '.'}
                       </p>
                     )}
+                    {data.sees_fees && (
+                      <p className="mt-1 text-sm text-soft">{p.mpesa ? <>M-Pesa <span className="font-semibold text-ink">{p.mpesa}</span></> : 'No M-Pesa number yet: they give it on their job page.'}</p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Status p={p} />

@@ -20,7 +20,7 @@ class Brief extends Model
     protected string $revisionModule = 'brief';
 
     protected $fillable = [
-        'kind', 'shoot_on', 'location', 'brief', 'purpose', 'ai_copies_asked',
+        'kind', 'shoot_on', 'location', 'brief', 'purpose', 'ai_copies_asked', 'on_set_contact_id',
         'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive',
         'renewal_percent',
     ];

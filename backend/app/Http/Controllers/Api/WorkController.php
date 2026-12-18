@@ -15,12 +15,15 @@ use App\Models\RenewalReminder;
 use App\Models\Signature;
 use App\Models\User;
 use App\Signing\Terms;
+use App\Support\KenyanPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Okjt\Kit\Notifications\NotifiesWorkspace;
 use Okjt\Kit\Support\ApiResponse;
 use Okjt\Kit\Workspace\CurrentWorkspace;
 
@@ -31,13 +34,14 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  * else's; the team sees what the dashboard would show them.
  *
  *   GET /work          your jobs, with the numbers that matter
- *   GET /work/{slug}   one job: the licence, the extras, your fee or everyone's payments, the call sheet
+ *   GET /work/{slug}   one job: the licence, the extras, your fee or everyone's payments, the call sheet, the contact on set
+ *   PUT /work/{slug}/mpesa  your M-Pesa number on that job, for the brand to pay you directly
  *
  * Both are open routes (no X-Workspace): each job is read in its own workspace.
  */
 class WorkController extends Controller
 {
-    use ApiResponse;
+    use ApiResponse, NotifiesWorkspace;
 
     public function index(Request $request): JsonResponse
     {
@@ -99,6 +103,8 @@ class WorkController extends Controller
                     'percent' => $work['renewal_percent'] ?? null,
                 ] : null,
                 'call_sheet' => CallSheetItem::orderBy('starts_at')->get(['starts_at', 'ends_at', 'title', 'location', 'notes']),
+                // Who to call on the day: for everyone on the job, never on the public link.
+                'contact' => $this->contact($brief),
                 // The job's link: people on the job sign from it, and owners share it.
                 'link' => $j['person'] || $j['role'] === config('okjt.roles.owner') ? $job->linkToken() : null,
             ];
@@ -112,6 +118,39 @@ class WorkController extends Controller
 
             return $detail;
         }));
+    }
+
+    /** Your M-Pesa number on this job: yours to enter, for the brand to pay you directly. Mkreativity never holds the money. */
+    public function mpesa(Request $request, string $slug): JsonResponse
+    {
+        $j = $this->jobs($request->user())->first(fn ($j) => $j['job']->slug === $slug);
+        if (! $j || ! $j['person']) {
+            return $this->notFoundResponse('Only someone in this job can give their M-Pesa number for it.');
+        }
+        $data = $request->validate(['number' => 'required|string|max:20']);
+        $number = KenyanPhone::normalise($data['number']);
+        if (! $number) {
+            throw ValidationException::withMessages(['number' => ['Write your M-Pesa number as a Kenyan mobile number, like 0712 345 678.']]);
+        }
+
+        $person = $j['person'];
+        CurrentWorkspace::run($j['job'], function () use ($person, $number) {
+            $changed = $person->mpesa_number !== $number;
+            $person->forceFill(['mpesa_number' => $number])->save();
+            if ($changed) {
+                $this->notifyAdmin('MpesaNumberGiven', 'M-Pesa number', "{$person->name} gave the M-Pesa number to pay them on.", 'smartphone', ['link' => '/dashboard/payments']);
+            }
+        });
+
+        return $this->successResponse(['mpesa' => KenyanPhone::display($number)], 'Saved. The brand pays you on this number, directly.');
+    }
+
+    /** The job's contact on set, when there is one: name, part and phone. */
+    private function contact(?Brief $brief): ?array
+    {
+        $p = $brief?->on_set_contact_id ? JobPerson::find($brief->on_set_contact_id) : null;
+
+        return $p && $p->phone ? ['name' => $p->name, 'part' => $p->part, 'role' => $p->role, 'phone' => $p->phone] : null;
     }
 
     /** The active jobs $user is on: [job, role in the team or null, their person on the job or null]. */
@@ -175,6 +214,7 @@ class WorkController extends Controller
             'paid' => $paid, 'payment' => $person->total_fee > 0 ? $person->paymentStatus($paid, $today) : null,
             'renewal_fee' => $inTerms ? Terms::renewalFee($inTerms, $version->terms['work']['renewal_percent'] ?? null) : null,
             'media' => $inTerms['media'] ?? $person->media ?? [],
+            'mpesa' => KenyanPhone::display($person->mpesa_number),
             // Their own answer, when they signed a version that asked.
             'ai_copies' => $version ? Signature::withoutGlobalScopes()->where('licence_version_id', $version->id)->where('job_person_id', $person->id)->value('ai_copies') : null,
         ];

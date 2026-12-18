@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { Scale, Send } from 'lucide-react';
 import { PillLink } from '@okjt/site';
 import api from '../services/api';
-import { AppPage, Btn, Frost, PageTop, PanelTitle, Pill, Row, Section } from '../components/Parts.jsx';
+import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, Pill, Row, Section } from '../components/Parts.jsx';
 import { HugeCard } from '../motion.jsx';
 import { P } from '../photos.js';
 import { day, kes, list, partLabel } from '../format';
@@ -114,6 +115,7 @@ export default function WorkJob() {
               </div>
             </Frost>
             {you && you.payment && <YourFee you={you} />}
+            {you && you.payment && <Mpesa slug={job.slug} you={you} />}
             {team && <TeamPayments team={team} />}
           </div>
         </div>
@@ -133,6 +135,32 @@ function YourFee({ you }) {
       <Row k="You receive" v={`${kes(you.net_fee)}${you.pay_by ? ` by ${day(you.pay_by)}` : ''}`} />
       {you.paid > 0 && you.paid < you.net_fee && <Row k="Paid so far" v={kes(you.paid)} />}
       <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
+    </Frost>
+  );
+}
+
+/** Your M-Pesa number on this job: yours to give, for the brand to pay you directly. */
+function Mpesa({ slug, you }) {
+  const queryClient = useQueryClient();
+  const [number, setNumber] = useState(you.mpesa || '');
+  const save = useMutation({
+    mutationFn: () => api.put(`/work/${slug}/mpesa`, { number }),
+    onSuccess: (res) => {
+      setNumber(res.data?.mpesa || number); // as it's kept: "0722 000 111"
+      toast.success(res.message || 'Saved');
+      queryClient.invalidateQueries({ queryKey: ['work'] });
+    },
+  });
+  const changed = number.trim() !== (you.mpesa || '');
+  return (
+    <Frost>
+      <form id="mpesa" onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="scroll-mt-28 space-y-4">
+        <Field id="mpesa-number" type="tel" inputMode="tel" autoComplete="tel" label="Your M-Pesa number" placeholder="0712 345 678"
+          value={number} onChange={(e) => setNumber(e.target.value)} required
+          error={save.error?.response?.data?.errors?.number?.[0] || save.error?.response?.data?.message}
+          hint="The brand pays you on this number, directly. Only you, the job’s owners and those they let see the fees can read it." />
+        <Btn type="submit" disabled={save.isPending || !changed}>{you.mpesa ? 'Change it' : 'Save it'}</Btn>
+      </form>
     </Frost>
   );
 }

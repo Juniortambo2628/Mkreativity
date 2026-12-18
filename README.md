@@ -64,6 +64,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | The extras check: clear, ask or replace, with proof | `backend/app/Http/Controllers/Api/ExtraController.php` (proof files on the private disk), `frontend/src/pages/dashboard/Extras.jsx` |
 | Your work, one job, shoot day (signed-in pages) | `backend/app/Http/Controllers/Api/WorkController.php`, `frontend/src/pages/{Work,WorkJob,ShootDay}.jsx`, `frontend/src/work.js` |
 | The release fields: purpose, what's recorded, AI copies | `backend/app/Signing/Terms.php` (frozen into each version), `SigningController.php` (each signer's answer on AI copies), `frontend/src/licence.js` (`releaseLines`), `frontend/src/pages/dashboard/{Brief,People}.jsx` |
+| The shoot day's numbers: your M-Pesa number, the contact on set | `backend/app/Support/KenyanPhone.php`, `WorkController.php` (`PUT /work/{slug}/mpesa`), `CallSheetController.php` (`/call-sheet/contact`), `frontend/src/pages/{WorkJob,ShootDay}.jsx` |
 | Signing: licence versions, codes, proof records | `backend/app/Signing/`, `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
 | Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |
