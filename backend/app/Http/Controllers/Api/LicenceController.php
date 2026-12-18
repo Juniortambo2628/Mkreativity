@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Job;
 use App\Models\JobPerson;
+use App\Console\Commands\RemindRenewals;
 use App\Models\LicenceVersion;
+use App\Models\RenewalReminder;
 use App\Models\Signature;
 use App\Signing\Canonical;
 use App\Signing\Terms;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Routing\Controller;
 use Okjt\Kit\Notifications\NotifiesWorkspace;
 use Okjt\Kit\Support\ApiResponse;
@@ -55,6 +58,7 @@ class LicenceController extends Controller
             ]),
             'versions' => LicenceVersion::withCount('signatures')->latest('number')->get(['id', 'number', 'sha256', 'created_at'])
                 ->map(fn ($v) => ['number' => $v->number, 'sha256' => $v->sha256, 'made_at' => $v->created_at, 'signatures' => $v->signatures_count]),
+            'renewal' => $this->renewal($current),
             'can_make' => $this->canWrite(),
         ]);
     }
@@ -110,6 +114,23 @@ class LicenceController extends Controller
             'device' => $signature->device,
             'user_agent' => $signature->user_agent,
         ]);
+    }
+
+    /** When the signed licence ends, the renewal fee agreed, and when everyone is (or was) reminded. */
+    private function renewal(?LicenceVersion $current): ?array
+    {
+        $ends = $current?->terms['work']['usage_ends_on'] ?? null;
+        if (! $ends) {
+            return null;
+        }
+        $sent = RenewalReminder::where('job_id', $current->job_id)->whereDate('ends_on', $ends)->first();
+
+        return [
+            'ends_on' => $ends,
+            'percent' => $current->terms['work']['renewal_percent'] ?? null,
+            'remind_on' => Carbon::parse($ends)->subDays(RemindRenewals::DAYS_BEFORE)->toDateString(),
+            'reminded_at' => $sent?->sent_at,
+        ];
     }
 
     private function canWrite(): bool

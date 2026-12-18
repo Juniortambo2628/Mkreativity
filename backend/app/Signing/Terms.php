@@ -17,7 +17,13 @@ use App\Models\LicenceVersion;
  */
 class Terms
 {
-    public const WORK = ['kind', 'shoot_on', 'location', 'brief', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive'];
+    public const WORK = ['kind', 'shoot_on', 'location', 'brief', 'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive', 'renewal_percent'];
+
+    /** What someone is paid again if the brand renews: their whole fee (day rate and usage fee, before tax) times the agreed percentage. */
+    public static function renewalFee(array $person, ?int $percent): ?int
+    {
+        return $percent === null ? null : (int) round((($person['day_rate'] ?? 0) + ($person['usage_fee'] ?? 0)) * $percent / 100);
+    }
 
     public const PARTIES = ['brand', 'agency'];
 

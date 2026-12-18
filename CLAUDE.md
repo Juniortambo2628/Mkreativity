@@ -63,6 +63,13 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   licence version. Payments are records of what the brand paid directly
   (table `job_payments`; the kit's `payments` is its M-Pesa collection,
   unused). Due dates are Kenyan days (`app.local_timezone`) (PR 5).
+* Renewals: the brief holds the renewal fee as a whole percent of each
+  person's whole fee (day rate and usage fee, before tax; Kevin's
+  choice, 18 December 2026), frozen into the licence version. Each morning (08:00
+  Kenyan time, the server's scheduler) `licences:remind-renewals` reminds
+  both sides once, 30 days before the signed version's end date: each
+  person hears their own renewal fee; the brand and agency get no fees;
+  the job's owners and editors get the total (PR 6).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

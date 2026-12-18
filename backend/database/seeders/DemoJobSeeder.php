@@ -37,6 +37,7 @@ class DemoJobSeeder extends Seeder
                 'brief' => 'The summer lookbook: linen shirts and evening wear by the sea. Natural light, relaxed and warm.',
                 'platforms' => ['Instagram', 'TikTok', 'Website'], 'countries' => ['Kenya'],
                 'usage_starts_on' => '2027-01-01', 'usage_ends_on' => '2027-06-30', 'paid_promotion' => true, 'exclusive' => false,
+                'renewal_percent' => 110,
             ]);
 
             if (JobPerson::count() === 0) {

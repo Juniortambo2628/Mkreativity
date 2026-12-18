@@ -60,6 +60,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | Roles, messages, features on the server | `backend/config/okjt.php` (over the kit's `vendor/okjt/laravel-kit/config/okjt.php`) |
 | A job's plan: brief, people and fees, call sheet, link | `backend/app/Models/{Brief,JobPerson,CallSheetItem}.php`, `frontend/src/pages/dashboard/`, `frontend/src/pages/JobLink.jsx` |
 | Payments: pay-by dates, tax, payment records | `backend/app/Models/Payment.php` (table `job_payments`), `backend/app/Http/Controllers/Api/PaymentController.php`, `frontend/src/pages/dashboard/Payments.jsx` |
+| Renewals: the renewal fee, the daily 30-day reminder | `backend/app/Console/Commands/RemindRenewals.php` (scheduled in `routes/console.php`), `backend/app/Notifications/RenewalReminderNotification.php` |
 | Signing: licence versions, codes, proof records | `backend/app/Signing/`, `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
 | Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |

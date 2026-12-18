@@ -33,7 +33,11 @@ class BriefController extends Controller
             'usage_ends_on' => 'nullable|date|after_or_equal:usage_starts_on',
             'paid_promotion' => 'boolean',
             'exclusive' => 'boolean',
-        ], ['usage_ends_on.after_or_equal' => 'The usage has to end on or after the day it starts.']);
+            'renewal_percent' => 'nullable|integer|min:0|max:500',
+        ], [
+            'usage_ends_on.after_or_equal' => 'The usage has to end on or after the day it starts.',
+            'renewal_percent.*' => 'Write the renewal fee as a whole percent of each person’s fee, like 110.',
+        ]);
 
         $brief = Brief::first() ?? new Brief;
         $brief->fill($data)->save();

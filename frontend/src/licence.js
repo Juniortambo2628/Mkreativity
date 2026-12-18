@@ -1,8 +1,12 @@
 import { day, list } from './format';
 
+/** What renewing pays someone again: their usage fee times the agreed percentage (as the server works it out). */
+// Paid again on renewal: the whole fee (day rate and usage fee, before tax) times the agreed percentage.
+export const renewalFee = (fee, percent) => (percent == null ? null : Math.round(((Number(fee) || 0) * percent) / 100));
+
 /**
  * What a licence version says about the work, in plain sentences: where it
- * may run, for how long, and exclusivity. Used on the job's link and on the
+ * may run, for how long, exclusivity, and renewing. Used on the job's link and on the
  * signing page. Not the licence wording (that waits on the legal review).
  */
 export function usageLines(work = {}) {
@@ -11,6 +15,11 @@ export function usageLines(work = {}) {
   if (work.countries?.length) lines.push(`In ${list(work.countries)}.`);
   if (work.usage_starts_on && work.usage_ends_on) lines.push(`From ${day(work.usage_starts_on)} until ${day(work.usage_ends_on)}. After that it comes down unless it’s renewed.`);
   lines.push(work.exclusive ? 'While it runs, you don’t work for similar brands.' : 'You may work for other brands.');
+  if (work.usage_ends_on) {
+    lines.push(work.renewal_percent != null
+      ? `A month before it ends, everyone on the job is reminded. Renewing pays each person ${work.renewal_percent}% of their whole fee again.`
+      : 'A month before it ends, everyone on the job is reminded. A renewal is agreed afresh.');
+  }
   return lines;
 }
 

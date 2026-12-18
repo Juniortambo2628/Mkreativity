@@ -5,7 +5,7 @@ import api from '../../services/api';
 import { Checkbox, CheckboxGroup, SaveButton } from '../../components/AdminParts';
 
 export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X', 'Website', 'Billboards', 'Print', 'TV', 'Radio'];
-const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false };
+const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false, renewal_percent: '' };
 
 /** The job's brief, and where and for how long the work may run. Every change is kept in the version history. */
 export default function Brief() {
@@ -24,7 +24,7 @@ export default function Brief() {
 
   return (
     <AdminPageLayout hero={<AdminPageHero title="Brief and usage" breadcrumb="Brief and usage" description="What the job is, and where and for how long the work may run. Everyone on the job sees this." />}>
-      <form onSubmit={(e) => { e.preventDefault(); save.run({ ...form, countries: form.countries.filter(Boolean) }); }} className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); save.run({ ...form, countries: form.countries.filter(Boolean), renewal_percent: form.renewal_percent === '' ? null : Number(form.renewal_percent) }); }} className="space-y-4">
         <EditableFieldset className="space-y-4">
           <AdminSectionCard title="The job">
             <div className="grid gap-4 p-5 sm:grid-cols-3">
@@ -48,6 +48,9 @@ export default function Brief() {
               </div>
               <AdminInput id="usage_starts_on" type="date" label="From" value={form.usage_starts_on} onChange={set('usage_starts_on')} error={err('usage_starts_on')} />
               <AdminInput id="usage_ends_on" type="date" label="Until" value={form.usage_ends_on} onChange={set('usage_ends_on')} error={err('usage_ends_on')} />
+              <AdminInput id="renewal_percent" type="number" min="0" max="500" step="1" label="Renewal fee (% of each person’s fee)" placeholder="110"
+                value={form.renewal_percent} onChange={set('renewal_percent')} error={err('renewal_percent')} />
+              <p className="self-end pb-2 text-sm text-soft">A month before the usage ends, everyone on the job is reminded. Renewing pays each person this share of their whole fee again: day rate and usage fee together.</p>
               <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
                 <Checkbox label="Paid promotion allowed" checked={form.paid_promotion} onChange={set('paid_promotion')} />
                 <Checkbox label="Exclusive: the people on the job may not work for similar brands" checked={form.exclusive} onChange={set('exclusive')} />
