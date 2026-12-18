@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\FeeAccessRequest;
+use App\Models\JobPerson;
 use Okjt\Kit\Http\Controllers\RevisionController as KitRevisionController;
 use Okjt\Kit\Revisions\Revision;
 
 /**
- * The kit's version history, with fee changes left out for anyone who may
- * not see the job's fees (viewers who haven't been allowed).
+ * The kit's version history, with fee and payment amounts left out for
+ * anyone who may not see the job's fees (viewers who haven't been allowed).
  */
 class RevisionController extends KitRevisionController
 {
-    private const FEE_FIELDS = ['day_rate', 'usage_fee', 'total_fee'];
+    private const HIDDEN = [
+        'people' => JobPerson::FEE_FIELDS,
+        'payments' => ['amount', 'reference'],
+    ];
 
     protected function present(Revision $revision): array
     {
@@ -22,8 +26,9 @@ class RevisionController extends KitRevisionController
         if (! $attributes->has('sees_fees')) {
             $attributes->set('sees_fees', FeeAccessRequest::allows(request()->user()));
         }
-        if ($revision->module === 'people' && ! $attributes->get('sees_fees')) {
-            $row['changes'] = array_values(array_filter($row['changes'], fn ($c) => ! in_array($c['field'], self::FEE_FIELDS, true)));
+        $hidden = self::HIDDEN[$revision->module] ?? [];
+        if ($hidden && ! $attributes->get('sees_fees')) {
+            $row['changes'] = array_values(array_filter($row['changes'], fn ($c) => ! in_array($c['field'], $hidden, true)));
         }
 
         return $row;

@@ -70,6 +70,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Where Mkreativity's people are: "today" for due dates, and the times
+    // in emails, are Kenyan (timestamps are still stored in UTC).
+    'local_timezone' => env('APP_LOCAL_TIMEZONE', 'Africa/Nairobi'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { day, kes, list, time } from '../format';
+import { day, kes, list, taxOn, time } from '../format';
 import JobLink from '../pages/JobLink';
 
 const JOB = {
@@ -28,6 +28,9 @@ describe('how money and dates read', () => {
   it('writes shillings, days and times the Kenyan way', () => {
     expect(kes(15000)).toBe('KES 15,000');
     expect(kes(null)).toBe('KES 0');
+    expect(taxOn(25000, 5)).toBe(1250);
+    expect(taxOn(15010, 5)).toBe(751); // to the nearest shilling, as the server works it out
+    expect(taxOn(25000, '')).toBe(0);
     expect(day('2027-06-30')).toBe('30 June 2027');
     expect(time('2027-01-03T07:30')).toBe('07:30');
     expect(list(['Instagram', 'TikTok', 'Website'])).toBe('Instagram, TikTok and Website');

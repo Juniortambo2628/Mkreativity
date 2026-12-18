@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Okjt\Kit\Revisions\RecordsRevisions;
 use Okjt\Kit\Workspace\BelongsToWorkspace;
 
 /**
  * Someone on a job, with their part (brand, agency, model, creator, crew) and
- * their fee: a day rate and a usage fee, always apart. Their part is separate
+ * their fee: a day rate and a usage fee, always apart, any withholding tax
+ * the brand deducts, and the day they're paid by. Their part is separate
  * from their role in the dashboard (owner, editor, viewer).
  */
 class JobPerson extends Model
@@ -21,18 +23,38 @@ class JobPerson extends Model
 
     protected string $revisionModule = 'people';
 
-    protected $fillable = ['name', 'part', 'role', 'email', 'phone', 'day_rate', 'usage_fee'];
+    /** What only those allowed to see the job's fees see (FeeAccessRequest). */
+    public const FEE_FIELDS = ['day_rate', 'usage_fee', 'total_fee', 'tax_percent', 'tax_amount', 'net_fee'];
 
-    protected $appends = ['total_fee'];
+    protected $fillable = ['name', 'part', 'role', 'email', 'phone', 'day_rate', 'usage_fee', 'tax_percent', 'pay_by'];
+
+    protected $appends = ['total_fee', 'tax_amount', 'net_fee'];
 
     protected function casts(): array
     {
-        return ['day_rate' => 'integer', 'usage_fee' => 'integer'];
+        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d'];
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function getTotalFeeAttribute(): int
     {
         return $this->day_rate + $this->usage_fee;
+    }
+
+    /** The tax deducted, to the nearest shilling. */
+    public function getTaxAmountAttribute(): int
+    {
+        return (int) round($this->total_fee * ($this->tax_percent ?? 0) / 100);
+    }
+
+    /** What reaches them. */
+    public function getNetFeeAttribute(): int
+    {
+        return $this->total_fee - $this->tax_amount;
     }
 
     public function revisionLabel(): string

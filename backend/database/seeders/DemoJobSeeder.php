@@ -42,9 +42,9 @@ class DemoJobSeeder extends Seeder
             if (JobPerson::count() === 0) {
                 foreach ([
                     ['name' => 'Coastal Linen', 'part' => 'brand', 'day_rate' => 0, 'usage_fee' => 0],
-                    ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000],
-                    ['name' => 'Brian K.', 'part' => 'model', 'email' => 'brian@example.com', 'day_rate' => 15000, 'usage_fee' => 10000],
-                    ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 10000],
+                    ['name' => 'Achieng O.', 'part' => 'model', 'email' => 'achieng@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'],
+                    ['name' => 'Brian K.', 'part' => 'model', 'email' => 'brian@example.com', 'day_rate' => 15000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'],
+                    ['name' => 'Nia W.', 'part' => 'crew', 'role' => 'Photographer', 'email' => 'nia@example.com', 'day_rate' => 30000, 'usage_fee' => 10000, 'tax_percent' => 5, 'pay_by' => '2027-01-10'],
                 ] as $person) {
                     JobPerson::create($person);
                 }

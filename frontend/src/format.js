@@ -8,6 +8,9 @@ const asDate = (v) => (v ? new Date(String(v).length === 10 ? `${v}T00:00` : v) 
 export const day = (v) => (asDate(v) ? dayFmt.format(asDate(v)) : '');
 export const time = (v) => (asDate(v) ? timeFmt.format(asDate(v)) : '');
 
+/** The tax deducted from a fee, to the nearest shilling (as the server works it out). */
+export const taxOn = (total, percent) => Math.round(((Number(total) || 0) * (Number(percent) || 0)) / 100);
+
 /** "Instagram, TikTok and Website" */
 export function list(items = []) {
   const xs = items.filter(Boolean);

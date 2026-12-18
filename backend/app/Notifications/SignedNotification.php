@@ -20,7 +20,7 @@ class SignedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $when = $this->signature->signed_at->timezone(config('app.timezone'))->format('j F Y, H:i');
+        $when = $this->signature->signed_at->timezone(config('app.local_timezone'))->format('j F Y, H:i');
 
         // TODO(legal review): how the signed licence itself is issued (and by whom) waits on the review.
         return (new MailMessage)

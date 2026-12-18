@@ -20,7 +20,7 @@ class JobPersonController extends Controller
     {
         $people = JobPerson::orderByRaw("case part when 'brand' then 1 when 'agency' then 2 when 'model' then 3 when 'creator' then 4 else 5 end")->orderBy('name')->get();
         if (! FeeAccessRequest::allows($request->user())) {
-            $people->each->makeHidden(['day_rate', 'usage_fee', 'total_fee']);
+            $people->each->makeHidden(JobPerson::FEE_FIELDS);
         }
 
         return $this->successResponse($people);
@@ -47,7 +47,7 @@ class JobPersonController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:120',
             'part' => ['required', Rule::in(JobPerson::PARTS)],
             'role' => 'nullable|string|max:80',
@@ -55,6 +55,14 @@ class JobPersonController extends Controller
             'phone' => ['nullable', 'string', 'max:32', 'regex:/^[0-9 +()-]{7,}$/'],
             'day_rate' => 'required|integer|min:0|max:100000000',
             'usage_fee' => 'required|integer|min:0|max:100000000',
-        ], ['phone.regex' => 'Write the phone number with digits, like 0712 345 678.']);
+            'tax_percent' => 'nullable|integer|min:0|max:50',
+            'pay_by' => 'nullable|date',
+        ], [
+            'phone.regex' => 'Write the phone number with digits, like 0712 345 678.',
+            'tax_percent.*' => 'Write the tax as a whole percent from 0 to 50, like 5.',
+        ]);
+        $data['tax_percent'] = (int) ($data['tax_percent'] ?? 0);
+
+        return $data;
     }
 }
