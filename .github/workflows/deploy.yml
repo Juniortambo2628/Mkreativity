@@ -1,0 +1,90 @@
+name: Test and deploy
+
+# Every pull request: the API's tests, the server setup script's tests and the
+# app's build. A push to main (or Run workflow on main) then deploys to
+# https://mkreativity.okjtech.co.ke through OKJT's deploy-kit
+# (deploy-kit/README.md, "A separate SPA on the same domain").
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Never cancel a deploy halfway: a migration could be left half-run.
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    name: API tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip, sqlite3, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+
+  setup-script:
+    name: Server setup script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The tests read the .env back with Laravel's own reader (phpdotenv).
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        working-directory: backend
+      - run: bash -n deploy/bootstrap-vps.sh
+      - run: bash deploy/tests/bootstrap-vps.test.sh
+      - name: PowerShell wrapper tests
+        shell: pwsh
+        run: pwsh -NoProfile -File deploy/tests/setup-staging.tests.ps1
+
+  frontend:
+    name: App build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+
+  deploy:
+    name: Deploy
+    needs: [backend, setup-script, frontend]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    uses: Juniortambo2628/OKJT/.github/workflows/deploy-laravel.yml@main
+    with:
+      domain: mkreativity.okjtech.co.ke
+      app_name: mkreativity
+      app_dir: backend
+      spa_dir: frontend
+      build_assets: false   # the API has no Vite build of its own
+      queue: true           # emails (codes, reminders) go through the queue
+      scheduler: true       # the daily renewal reminders
+      seed: true            # only makes sure the first admin exists (DatabaseSeeder)
+      health_path: /up
+    secrets:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORT: ${{ secrets.VPS_PORT }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      ENV_FILE: ${{ secrets.PROD_ENV }}
+      # No KIT_TOKEN: OKJT is a public repository.

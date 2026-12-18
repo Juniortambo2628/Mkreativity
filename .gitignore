@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+.idea/
+.vscode/
+.env
+frontend/dist/
+# Copied in by the deploy (spa_dir), never committed
+backend/public/index.html
+backend/public/assets/

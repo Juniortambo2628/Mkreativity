@@ -1,0 +1,36 @@
+{
+  "name": "mkreativity-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "theme": "okjt-theme",
+    "check:contrast": "okjt-theme --check-contrast",
+    "predev": "okjt-theme",
+    "dev": "vite",
+    "prebuild": "okjt-theme",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@okjt/dashboard": "^0.25.0",
+    "@okjt/site": "^0.7.0",
+    "@okjt/ui": "^0.11.0",
+    "@tanstack/react-query": "^5.90.12",
+    "axios": "^1.13.2",
+    "date-fns": "^4.1.0",
+    "framer-motion": "^12.23.26",
+    "lucide-react": "^0.559.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-hook-form": "^7.68.0",
+    "react-hot-toast": "^2.6.0",
+    "react-router-dom": "^7.10.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.17",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.1.17",
+    "vite": "^7.2.4"
+  }
+}
