@@ -22,7 +22,7 @@ $config = array_replace_recursive($kit, [
     'collaboration' => [
         'token_name' => 'mkreativity',
         'default_role' => 'editor',
-        'badge_modules' => ['brief', 'call-sheet', 'people', 'extras', 'payments', 'notes'],
+        'badge_modules' => ['brief', 'call-sheet', 'people', 'shortlists', 'mood', 'extras', 'payments', 'notes'],
     ],
     'accounts' => [
         'model' => App\Models\Account::class,
@@ -75,6 +75,7 @@ $config['privacy']['retention'] = [
     App\Privacy\HistoryRetention::class,
     App\Privacy\SignInCodesRetention::class,
     App\Privacy\MisuseReportsRetention::class,
+    App\Privacy\DroppedOptionsRetention::class,
 ];
 // Signing codes by text (EmailCode): off until Kevin sets up the SMS provider
 // (OKJT_SMS_* in the server's .env) and turns this on from the console.

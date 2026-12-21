@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\MoodItem;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\LicenceVersion;
@@ -53,6 +54,8 @@ class JobLinkController extends Controller
             'call_sheet' => $job->callSheet()->get(['starts_at', 'ends_at', 'title', 'location', 'notes']),
             // The extras and how they stand; who chose them and the proof stay inside the job.
             'extras' => $job->extras()->orderBy('id')->get(['kind', 'name', 'status']),
+            // The mood board: its photos come from /link/{token}/mood/{item}.
+            'mood' => MoodItem::withoutGlobalScopes()->where('job_id', $job->id)->orderBy('id')->get()->map(fn (MoodItem $i) => MoodController::present($i)),
             'people' => collect(JobPerson::PARTS)->mapWithKeys(fn ($p) => [$p => $parts[$p] ?? 0]),
             // texts: the code can also be texted (the kit's sms switch is on and its provider set up).
             'signing' => ['version' => LicenceVersion::currentFor($job)?->number, 'texts' => app(EmailCode::class)->textsReady()],

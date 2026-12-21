@@ -30,6 +30,8 @@ const People = lazy(() => import('./pages/dashboard/People'));
 const CallSheet = lazy(() => import('./pages/dashboard/CallSheet'));
 const Signing = lazy(() => import('./pages/dashboard/Signing'));
 const Extras = lazy(() => import('./pages/dashboard/Extras'));
+const Shortlists = lazy(() => import('./pages/dashboard/Shortlists'));
+const MoodBoard = lazy(() => import('./pages/dashboard/MoodBoard'));
 const Payments = lazy(() => import('./pages/dashboard/Payments'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const PrivacyRequests = lazy(() => import('./pages/PrivacyRequests'));
@@ -78,6 +80,8 @@ export default function App() {
                   <Route path="people" element={<People />} />
                   <Route path="call-sheet" element={<CallSheet />} />
                   <Route path="signing" element={<Signing />} />
+                  <Route path="shortlists" element={<Shortlists />} />
+                  <Route path="mood" element={<MoodBoard />} />
                   <Route path="extras" element={<Extras />} />
                   <Route path="payments" element={<Payments />} />
                   <Route path="notes" element={<Notes />} />

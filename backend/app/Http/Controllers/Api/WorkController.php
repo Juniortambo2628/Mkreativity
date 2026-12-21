@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\MoodItem;
 use App\Console\Commands\RemindRenewals;
 use App\Models\Brief;
 use App\Models\CallSheetItem;
@@ -107,6 +108,8 @@ class WorkController extends Controller
                 'brief' => $brief?->brief,
                 'work' => $work,
                 'extras' => Extra::orderBy('id')->get(['kind', 'name', 'status']),
+                // The mood board (photos through the job's link) and whether you've seen it since it last changed.
+                'mood' => $this->mood($job, $j['person']),
                 'renewal' => $version && $ends ? [
                     'ends_on' => $ends,
                     'remind_on' => Carbon::parse($ends)->subDays(RemindRenewals::DAYS_BEFORE)->toDateString(),
@@ -129,6 +132,32 @@ class WorkController extends Controller
 
             return $detail;
         }));
+    }
+
+    /** You've looked at the job's mood board (POST /work/{slug}/mood-seen). */
+    public function moodSeen(Request $request, string $slug): JsonResponse
+    {
+        $j = $this->jobs($request->user())->first(fn ($j) => $j['job']->slug === $slug);
+        if (! $j || ! $j['person']) {
+            return $this->notFoundResponse('Only someone in this job can mark its mood board as seen.');
+        }
+        DB::table('job_mood_seen')->updateOrInsert(['job_person_id' => $j['person']->id], ['job_id' => $j['job']->id, 'seen_at' => now()]);
+
+        return $this->successResponse($this->mood($j['job'], $j['person']), 'Thanks. Whoever runs the job can see you’ve looked.');
+    }
+
+    private function mood(Job $job, ?JobPerson $person): array
+    {
+        $items = MoodItem::withoutGlobalScopes()->where('job_id', $job->id)->orderBy('id')->get();
+        $seen = $person ? DB::table('job_mood_seen')->where('job_person_id', $person->id)->value('seen_at') : null;
+        $changed = MoodController::lastChange($job);
+
+        return [
+            'items' => $items->map(fn (MoodItem $i) => MoodController::present($i)),
+            'asked' => $person && in_array($person->part, MoodController::LOOKERS, true) && $items->isNotEmpty(),
+            'seen_at' => $seen,
+            'up_to_date' => $seen && (! $changed || Carbon::parse($seen)->gte($changed)),
+        ];
     }
 
     /** Your M-Pesa number on this job: yours to enter, for the brand to pay you directly. Mkreativity never holds the money. */
