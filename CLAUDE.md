@@ -69,7 +69,13 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   Kenyan time, the server's scheduler) `licences:remind-renewals` reminds
   both sides once, 30 days before the signed version's end date: each
   person hears their own renewal fee; the brand and agency get no fees;
-  the job's owners and editors get the total (PR 6).
+  the job's owners and editors get the total (PR 6). Owners and editors
+  renew in one step from Signing, once everyone has signed and the plan
+  is unchanged: the usage runs on from the day after the old end, each
+  person is owed their renewal fee again (kept apart as `renewal_fees`,
+  always a percent of the original day rate and usage fee, never
+  compounded), payable from the renewal's first day, and a new version
+  goes out to sign (PR 14).
 * The extras check: each track, place or artwork is marked clear, ask or
   replace. "Clear" needs proof, a file (PDF or photo, up to 10 MB, on the
   private disk, opened by owners and editors only) or an https link. A
@@ -129,6 +135,23 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   licences as above, texts sent after a year, the history of changes
   after 180 days, sign-in and signing codes after a day. Requests to
   delete someone still need a person.
+* People you know: adding someone offers the people on the other jobs you
+  own or edit (name, part, what they do, email, phone), never their fee,
+  release or M-Pesa number; people already on the job and people whose
+  details were deleted are left out (PR 14).
+* Reporting misuse (`/verify`): anyone checking a licence can say where
+  they saw the work. Only the job's owners hear, by email, with the
+  reporter's email if given; the bell says where, never who. Reports go
+  after a year, and a request to delete someone takes their email off
+  (PR 14).
+* Signing codes by text: a signer can have the code texted to the phone
+  the job has for them, through the kit's SMS (Africa's Talking), only
+  once the `sms` switch is on and the provider is set up; until then
+  email only. The proof record says how it went, and the code is blanked
+  in the message log (PR 14, Needs Kevin).
+* At a glance (`/admin`, superadmins): jobs, licences, renewals due,
+  requests to delete and their due dates, reports and texts. Counts, job
+  names and dates only (PR 14).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

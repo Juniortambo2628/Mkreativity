@@ -65,16 +65,18 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | Roles, messages, features on the server | `backend/config/okjt.php` (over the kit's `vendor/okjt/laravel-kit/config/okjt.php`) |
 | A job's plan: brief, people and fees, call sheet, link | `backend/app/Models/{Brief,JobPerson,CallSheetItem}.php`, `frontend/src/pages/dashboard/`, `frontend/src/pages/JobLink.jsx` |
 | Payments: pay-by dates, tax, payment records | `backend/app/Models/Payment.php` (table `job_payments`), `backend/app/Http/Controllers/Api/PaymentController.php`, `frontend/src/pages/dashboard/Payments.jsx` |
-| Renewals: the renewal fee, the daily 30-day reminder | `backend/app/Console/Commands/RemindRenewals.php` (scheduled in `routes/console.php`), `backend/app/Notifications/RenewalReminderNotification.php` |
+| Renewals: the renewal fee, the daily 30-day reminder, renewing in one step | `backend/app/Console/Commands/RemindRenewals.php` (scheduled in `routes/console.php`), `backend/app/Notifications/RenewalReminderNotification.php`, `LicenceController.php` (`POST /licence/renew`), `frontend/src/pages/dashboard/Signing.jsx` |
+| People you know: adding someone from your other jobs | `JobPersonController.php` (`GET /people/known`), `frontend/src/pages/dashboard/People.jsx` |
 | The extras check: clear, ask or replace, with proof | `backend/app/Http/Controllers/Api/ExtraController.php` (proof files on the private disk), `frontend/src/pages/dashboard/Extras.jsx` |
 | Your work, one job, shoot day (signed-in pages) | `backend/app/Http/Controllers/Api/WorkController.php`, `frontend/src/pages/{Work,WorkJob,ShootDay}.jsx`, `frontend/src/work.js` |
 | The release fields: purpose, what's recorded, AI copies | `backend/app/Signing/Terms.php` (frozen into each version), `SigningController.php` (each signer's answer on AI copies), `frontend/src/licence.js` (`releaseLines`), `frontend/src/pages/dashboard/{Brief,People}.jsx` |
 | The shoot day's numbers: your M-Pesa number, the contact on set | `backend/app/Support/KenyanPhone.php`, `WorkController.php` (`PUT /work/{slug}/mpesa`), `CallSheetController.php` (`/call-sheet/contact`), `frontend/src/pages/{WorkJob,ShootDay}.jsx` |
-| The public licence check: a licence's number, what anyone with it sees | `backend/app/Signing/LicenceNumber.php`, `LicenceCheckController.php` (`GET /licences/{number}`), `frontend/src/pages/Verify.jsx` |
+| The public licence check: a licence's number, what anyone with it sees, reporting misuse | `backend/app/Signing/LicenceNumber.php`, `LicenceCheckController.php` (`GET /licences/{number}`, `POST /licences/{number}/reports`), `backend/app/Models/MisuseReport.php`, `frontend/src/pages/Verify.jsx` |
+| At a glance, for the people who run Mkreativity | `AdminOverviewController.php` (`GET /admin/overview`), `frontend/src/pages/AdminOverview.jsx` (`/admin`) |
 | How long things are kept, deleted each night | `backend/app/Privacy/*Retention.php`, `config/okjt.php` (privacy.retention), `routes/console.php` |
 | Deleting someone's details on request | `backend/app/Privacy/PeopleEraser.php` (the kit's privacy module, `config/okjt.php`), `frontend/src/pages/Privacy.jsx`, `PrivacyRequests.jsx` |
 | Phone checks: every page on a phone and a laptop | `frontend/e2e/`, `frontend/playwright.config.js` (`npm run e2e`) |
-| Signing: licence versions, codes, proof records | `backend/app/Signing/`, `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
+| Signing: licence versions, codes (by email, or by text once the `sms` switch is on), proof records | `backend/app/Signing/` (`EmailCode.php`), `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
 | Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |
 

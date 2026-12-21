@@ -14,7 +14,7 @@ const auth = () => JSON.parse(readFileSync(resolve(import.meta.dirname, '.auth.j
 const PUBLIC = ['/', '/verify', '/demo/sign', '/advocates', '/check', '/sign-in', '/sign-up', '/privacy'];
 const LINK = (a) => [`/j/${a.link}`];
 const SIGNER = (a) => ['/jobs', `/jobs/${a.slug}`, `/jobs/${a.slug}/day`];
-const DASHBOARD = ['/dashboard', '/dashboard/brief', '/dashboard/people', '/dashboard/call-sheet', '/dashboard/extras', '/dashboard/signing', '/dashboard/payments', '/dashboard/notes', '/privacy/requests'];
+const DASHBOARD = ['/dashboard', '/dashboard/brief', '/dashboard/people', '/dashboard/call-sheet', '/dashboard/extras', '/dashboard/signing', '/dashboard/payments', '/dashboard/notes', '/privacy/requests', '/admin'];
 
 async function signIn(page, token) {
   await page.addInitScript((t) => {

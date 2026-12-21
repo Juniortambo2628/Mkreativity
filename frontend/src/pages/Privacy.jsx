@@ -14,6 +14,7 @@ const GOES = [
   'Your name, email and phone on every job you’re on',
   'The M-Pesa number you gave for your pay',
   'Your account, and the codes and messages we sent you',
+  'Your email on any report of misuse you sent from the licence check',
 ];
 const STAYS = [
   'Licences you’ve already signed stay as you signed them, with the record of signing, so everyone on the job can show what was agreed. Seven years after a licence ends, the names come off it.',
