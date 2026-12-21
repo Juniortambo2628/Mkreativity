@@ -15,6 +15,7 @@ use App\Models\RenewalReminder;
 use App\Models\Signature;
 use App\Models\User;
 use App\Signing\Terms;
+use App\Signing\LicenceNumber;
 use App\Support\KenyanPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -213,6 +214,7 @@ class WorkController extends Controller
             'ends_on' => $ends,
             'days_left' => $version ? $days($ends) : null,
             'version' => $version?->number,
+            'licence_number' => $version ? LicenceNumber::for($version) : null,
             'role' => $role,
             'you' => $you,
             'signed' => $role && $version ? [

@@ -49,6 +49,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/verify" element={<Verify />} />
+                <Route path="/verify/:number" element={<Verify />} />
                 <Route path="/demo/sign" element={<DemoSign />} />
                 <Route path="/j/:token" element={<JobLink />} />
                 <Route path="/j/:token/sign" element={<JobSign />} />

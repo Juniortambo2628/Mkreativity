@@ -105,6 +105,14 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   sees their name and their number masked ("07** *** 902", Kevin, 18
   December 2026) on the shoot day, never the public link; "Show the
   number" gives people on the job the full one to call (PR 10).
+* The licence check (`/verify`): a version's public number is "MKR-" and
+  the first ten characters of its SHA-256 ("MKR-53BF5-1B347"), read from the
+  fingerprint, so nothing is added to a version. Anyone with it sees whether
+  the work may run (in force only once everyone on the version has signed and
+  within its dates, Kenyan days; or not yet, ended, or replaced by a newer
+  version), the usage, the parties' names and how many people and signatures,
+  never anyone else's name, contact or fee. Who issues the document waits on
+  the legal review (PR 11).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

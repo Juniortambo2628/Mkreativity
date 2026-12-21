@@ -79,6 +79,23 @@ test.describe('someone on the job', () => {
   }
 });
 
+test.describe('a licence check', () => {
+  test('a real number', async ({ page, request }) => {
+    const a = auth();
+    const headers = { Authorization: `Bearer ${a.owner}`, 'X-Workspace': a.slug, Accept: 'application/json' };
+    await request.post('http://localhost:8000/api/licence', { headers }); // a version, unless there is one for this plan already
+    const number = (await (await request.get('http://localhost:8000/api/licence', { headers })).json()).data.current.licence_number;
+    expect(number).toMatch(/^MKR-[0-9A-F]{5}-[0-9A-F]{5}$/);
+    await check(page, `/verify/${number}`);
+    await expect(page.getByRole('heading', { level: 1 })).not.toContainText('No licence');
+  });
+
+  test('a number that isn’t one', async ({ page }) => {
+    await check(page, '/verify/MKR-00000-00000');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('No licence');
+  });
+});
+
 test.describe('the job’s dashboard', () => {
   for (const path of DASHBOARD) test(path, async ({ page }) => { await signIn(page, auth().owner); await check(page, path); });
 });

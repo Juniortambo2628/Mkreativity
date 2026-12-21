@@ -5,7 +5,7 @@ import { EXTRA_STATUS, extraKind } from '../licence';
 import { BTN } from '../ui.js';
 import { P } from '../photos.js';
 import api from '../services/api';
-import { PARTS, day, list, time } from '../format';
+import { day, headCount, list, time } from '../format';
 
 /**
  * A job's one shareable link (/j/:token): the brief, where the work may run,
@@ -30,7 +30,7 @@ export default function JobLink() {
   }
 
   const b = job.brief || {};
-  const who = PARTS.filter((p) => job.people[p.value] > 0).map((p) => `${job.people[p.value]} ${job.people[p.value] === 1 ? p.one : p.plural}`);
+  const who = headCount(job.people);
   const days = [...new Set(job.call_sheet.map((c) => day(c.starts_at)))];
 
   return (
@@ -74,10 +74,10 @@ export default function JobLink() {
           ))}
         </Frost>
       )}
-      {who.length > 0 && (
+      {who && (
         <Frost>
           <PanelTitle className="mb-2">Who’s on the job</PanelTitle>
-          <p className="text-sm leading-relaxed text-body">{list(who)}. Each person sees their own fee when they open their part.</p>
+          <p className="text-sm leading-relaxed text-body">{who}. Each person sees their own fee when they open their part.</p>
         </Frost>
       )}
       <Frost>

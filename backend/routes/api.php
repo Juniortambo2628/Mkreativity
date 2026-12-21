@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CallSheetController;
 use App\Http\Controllers\Api\ExtraController;
 use App\Http\Controllers\Api\FeeAccessController;
 use App\Http\Controllers\Api\JobLinkController;
+use App\Http\Controllers\Api\LicenceCheckController;
 use App\Http\Controllers\Api\LicenceController;
 use App\Http\Controllers\Api\JobPersonController;
 use App\Http\Controllers\Api\JobController;
@@ -44,6 +45,8 @@ Route::middleware('throttle:15,1')->group(function () {
 
 // A job's shareable link: anyone with it sees the plan (no names, contacts or fees).
 Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
+// The public licence check (/verify): anyone with a licence's number.
+Route::get('/licences/{number}', [LicenceCheckController::class, 'show'])->middleware('throttle:30,1,licence-check');
 // Signing from it: a code by email, their part, then the signature and its proof record.
 Route::post('/link/{token}/sign/code', [SigningController::class, 'code'])->middleware('throttle:6,1,signing-code');
 Route::post('/link/{token}/sign/open', [SigningController::class, 'show'])->middleware('throttle:20,1,signing-open');
