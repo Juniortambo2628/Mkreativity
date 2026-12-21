@@ -1,8 +1,9 @@
 import { Container, Eyebrow, PillLink, RollingWord, SiteLayout, useRolling } from '@okjt/site';
 import { LiveHero, BlurWords, Reveal, CardDeck, CardRail, FlyThrough, ExpandCard, StackCards, TallPairs } from '../motion.jsx';
-import { TITLE_XL, LEAD } from '../ui.js';
+import { TITLE_XL, LEAD, HERO_BOX, HERO_LEAD } from '../ui.js';
 import { CursorLight, StatRow } from '../components/Parts.jsx';
 import { P } from '../photos.js';
+import { PARTS, STEPS } from '../story.js';
 
 const rolling = [{ phrase: 'billboard.' }, { phrase: 'timeline.' }, { phrase: 'lookbook.' }, { phrase: 'reel.' }];
 
@@ -14,9 +15,9 @@ export default function Home() {
       <CursorLight />
       <LiveHero image={P('hero')}>
         <Container>
-          <div className="flex min-h-[100svh] flex-col justify-end pb-16 pt-36">
+          <div className={HERO_BOX}>
             <Reveal now y={10}><Eyebrow>For models, creators and the people who book them</Eyebrow></Reveal>
-            <h1 className={`mt-5 max-w-6xl ${TITLE_XL} text-ink`}>
+            <h1 className={`mt-3 max-w-6xl sm:mt-5 ${TITLE_XL} text-ink`}>
               <BlurWords text="From the booking" />
               <span className="flex flex-wrap items-end gap-x-[0.25em] text-ink/60">
                 <span className="block h-[1.15em] leading-[1.15]"><BlurWords text="to the" delay={0.35} /></span>
@@ -24,10 +25,10 @@ export default function Home() {
               </span>
               <span className="sr-only">From the booking to the billboard, the timeline, the lookbook and the reel.</span>
             </h1>
-            <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div className="mt-5 grid gap-5 sm:mt-10 sm:gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <Reveal now delay={0.6}>
-                <p className="max-w-xl text-lg leading-relaxed text-body">Mkreativity crosses your T’s and dots your I’s. Every shoot or brand deal gets one link: everyone on the job sees the same plan and signs the same licence, so the work goes where it was agreed, for as long as it was agreed.</p>
-                <div className="mt-7 flex flex-wrap gap-3">
+                <p className={HERO_LEAD}>Mkreativity crosses your T’s and dots your I’s. Every shoot or brand deal gets one link: everyone on the job sees the same plan and signs the same licence, so the work goes where it was agreed, for as long as it was agreed.</p>
+                <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
                   <PillLink to="/sign-up" variant="light" size="lg" arrow>Start a job</PillLink>
                   <PillLink to="/demo/sign" variant="glass" size="lg">See it on a phone</PillLink>
                 </div>
@@ -64,21 +65,9 @@ export default function Home() {
           { a: 'Day rate or usage?', b: 'Both, shown apart.', tag: 'Fees', image: P('beach'), fix: 'The last model rate guide, with renewals at 110%, expired in 2017. Here time on set and use of the work are separate fees, so each one is easy to see.' },
         ]} />
 
-      <CardDeck eyebrow="Where the answers live · one licence" line="Your face · your work · your music · your pay ·" cards={[
-        { title: 'The people', tag: 'Faces, voices, names', image: P('hero'), text: 'Who appears, where, for how long and for what fee. AI copies only if you say yes.' },
-        { title: 'The work', tag: 'Photos, video, words', image: P('billboard'), text: 'Who made it, who owns it, and where it can run: which platforms, which countries, until when.' },
-        { title: 'The extras', tag: 'Music, places, art', image: P('music'), text: 'The tracks, places and artwork in the frame, each marked clear, ask or replace.' },
-        { title: 'Paid again', tag: 'Renewals', image: P('sign'), text: 'Before it ends, both sides get a reminder. The brand renews at the agreed fee, or the work comes down.' },
-      ]} />
+      <CardDeck eyebrow="Where the answers live · one licence" line="Your face · your work · your music · your pay ·" cards={PARTS} />
 
-      <CardRail title={['From start to finish', 'How a job runs.']} items={[
-        { title: 'The brief', who: 'Brand or organiser', when: 'First message', text: 'One link with the job, the call sheet, the usage and the fee.', image: P('rooftop') },
-        { title: 'Everyone signs', who: 'Models and crew', when: 'Before the shoot', text: 'On their phones, with a one-time code.', image: P('sign') },
-        { title: 'The shoot', who: 'Everyone', when: 'Shoot day', text: 'The schedule, contacts and releases, all in one place.', image: P('beach') },
-        { title: 'Paid', who: 'Brand pays each person', when: 'Date agreed', text: 'The fee, the 5% tax and what reaches you, on record. Mkreativity never holds the money.', image: P('creator') },
-        { title: 'Before it ends', who: 'Both sides', when: '30 days out', text: 'A reminder, with the renewal fee already agreed.', image: P('billboard') },
-        { title: 'Next season', who: 'Brand and team', when: 'Renewal', text: 'The brand renews and pays again, or the work comes down. Either way, it was agreed.', image: P('hero') },
-      ]} />
+      <CardRail title={['From start to finish', 'How a job runs.']} items={STEPS} />
 
       <ExpandCard image={P('rooftop')}>
         <div>

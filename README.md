@@ -59,6 +59,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 |---|---|
 | Colours and fonts | `frontend/okjt.config.js` (`npm run theme` writes `src/okjt-theme.css`) |
 | Public pages: words, links, footer, SEO | `frontend/src/site.config.jsx`, `frontend/src/pages/` |
+| Landing pages (how it works, models, creators, organisers and brands) | `frontend/src/pages/Landing.jsx`, words in `frontend/src/landing.js`, shared story in `frontend/src/story.js` |
 | Shared pieces, styles, motion, photos | `frontend/src/components/Parts.jsx`, `ui.js`, `motion.jsx`, `photos.js` (`P('key')`) |
 | Logo and favicon sources | `brand/` (served copies in `frontend/public/`) |
 | Dashboard: sidebar, roles, modules | `frontend/src/dashboard.config.js` |

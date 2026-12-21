@@ -11,7 +11,7 @@ import AxeBuilder from '@axe-core/playwright';
  */
 const auth = () => JSON.parse(readFileSync(resolve(import.meta.dirname, '.auth.json'), 'utf8'));
 
-const PUBLIC = ['/', '/verify', '/demo/sign', '/advocates', '/check', '/sign-in', '/sign-up', '/privacy'];
+const PUBLIC = ['/', '/how-it-works', '/models', '/creators', '/organisers', '/verify', '/demo/sign', '/advocates', '/check', '/sign-in', '/sign-up', '/privacy'];
 const LINK = (a) => [`/j/${a.link}`];
 const SIGNER = (a) => ['/jobs', `/jobs/${a.slug}`, `/jobs/${a.slug}/day`];
 const DASHBOARD = ['/dashboard', '/dashboard/brief', '/dashboard/people', '/dashboard/call-sheet', '/dashboard/extras', '/dashboard/signing', '/dashboard/payments', '/dashboard/notes', '/privacy/requests', '/admin'];

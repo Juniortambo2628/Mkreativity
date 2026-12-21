@@ -7,8 +7,8 @@ import { Link } from 'react-router-dom';
 import { Container, Eyebrow, SiteLayout, SiteProvider } from '@okjt/site';
 import { useAuth } from '@okjt/dashboard';
 import { site } from '../site.config';
-import { BlurWords, CountUp, HugeCard, Reveal, useStill } from '../motion.jsx';
-import { TITLE_XL, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE } from '../ui.js';
+import { BlurWords, CountUp, HugeCard, LiveHero, Reveal, useStill } from '../motion.jsx';
+import { TITLE_XL, HERO_BOX, HERO_LEAD, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE } from '../ui.js';
 
 const tones = {
   ok: 'bg-[#1f3a2c]/85 text-[#b9e2c6]',
@@ -70,15 +70,42 @@ export function Row({ k, v }) {
 
 /* The row of big numbers under a title: the home page hero uses the same one. */
 export function StatRow({ stats }) {
+  // Up to three numbers share one row on a phone, their words wrapping under them.
+  const row = stats.length <= 3 ? 'grid grid-flow-col auto-cols-fr sm:flex' : 'flex';
   return (
-    <div className="flex flex-wrap divide-x divide-white/15">
+    <div className={`${row} flex-wrap divide-x divide-white/15`}>
       {stats.map(([n, pre, l, suf = '']) => (
-        <div key={l} className="px-5 py-1 first:pl-0 sm:px-7">
+        <div key={l} className="px-4 py-1 first:pl-0 sm:px-7">
           <p className={STAT_NUM}>{typeof n === 'number' ? <CountUp to={n} prefix={pre} suffix={suf} /> : n}</p>
           <p className={STAT_LABEL}>{l}</p>
         </div>
       ))}
     </div>
+  );
+}
+
+/* The photo hero of a landing page (how it works, models, creators,
+   organisers and brands): the home page's hero, with its own title. */
+export function LandingHero({ image, eyebrow, title, accent, lead, actions, stats }) {
+  return (
+    <LiveHero image={image}>
+      <Container>
+        <div className={HERO_BOX}>
+          <Reveal now y={10}><Eyebrow>{eyebrow}</Eyebrow></Reveal>
+          <h1 className={`mt-3 max-w-6xl sm:mt-5 ${TITLE_XL} text-ink`}>
+            <BlurWords text={title} />
+            {accent && <span className="block text-accent"><BlurWords text={accent} delay={0.35} /></span>}
+          </h1>
+          <div className="mt-5 grid gap-5 sm:mt-10 sm:gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+            <Reveal now delay={0.6}>
+              <p className={HERO_LEAD}>{lead}</p>
+              <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">{actions}</div>
+            </Reveal>
+            {stats && <Reveal now delay={0.8}><StatRow stats={stats} /></Reveal>}
+          </div>
+        </div>
+      </Container>
+    </LiveHero>
   );
 }
 

@@ -14,9 +14,11 @@ export const site = {
   brand: { name: 'Mkreativity', logo: { light: '/brand/logo-light.svg', dark: '/brand/logo-light.svg' } },
 
   nav: [
-    { to: '/', label: 'How it works' },
+    { to: '/how-it-works', label: 'How it works' },
+    { to: '/models', label: 'Models' },
+    { to: '/creators', label: 'Creators' },
+    { to: '/organisers', label: 'Organisers and brands' },
     { to: '/verify', label: 'Check a licence' },
-    { to: '/advocates', label: 'For advocates' },
   ],
   linkHover: 'dot',
 
@@ -35,8 +37,8 @@ export const site = {
   footer: {
     about: ABOUT,
     columns: [
-      { title: 'Mkreativity', links: [{ to: '/', label: 'How it works' }, { to: '/verify', label: 'Check a licence' }, { to: '/privacy', label: 'Delete your details' }] },
-      { title: 'For you', links: [{ to: '/demo/sign', label: 'Models' }, { to: '/check', label: 'Creators' }, { to: '/sign-up', label: 'Organisers and brands' }] },
+      { title: 'Mkreativity', links: [{ to: '/how-it-works', label: 'How it works' }, { to: '/verify', label: 'Check a licence' }, { to: '/advocates', label: 'For advocates' }, { to: '/privacy', label: 'Delete your details' }] },
+      { title: 'For you', links: [{ to: '/models', label: 'Models' }, { to: '/creators', label: 'Creators' }, { to: '/organisers', label: 'Organisers and brands' }] },
     ],
     // TODO(legal review): "Wording approved by an advocate" holds once the review is done.
     promises: [{ icon: ShieldCheck, text: 'Mkreativity never holds your money' }, { icon: FileSignature, text: 'Wording approved by an advocate' }],
@@ -60,6 +62,10 @@ export const site = {
     defaultDescription: ABOUT,
     pages: {
       '/': { title: 'Mkreativity', description: ABOUT },
+      '/how-it-works': { title: 'How it works', description: 'One link and one signed licence for every shoot and brand deal: the brief, the people, the call sheet, signatures, payments and renewals.' },
+      '/models': { title: 'For models', description: 'See where your pictures will run, for how long and what each part pays, before you arrive. Sign on your phone; the brand pays you directly.' },
+      '/creators': { title: 'For creators', description: 'Brand deals in plain words: what you make, where it runs, until when, and when you are paid. Your content keeps an end date.' },
+      '/organisers': { title: 'For organisers and brands', description: 'One link for the brief, the people, the call sheet and the licence. Signatures with proof, payment records and renewals in one place.' },
       '/verify': { title: 'Check a licence', description: 'Check a Mkreativity licence before you run the work. No personal details are shown.' },
     },
     resolve: () => undefined,
