@@ -8,7 +8,7 @@ import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, Pill, Section } from '
 import { HugeCard, Stagger, StaggerItem } from '../motion.jsx';
 import { P } from '../photos.js';
 import { kes } from '../format';
-import { openWorkspace } from '../workspace';
+import { openWorkspace, useWorkspaces } from '../workspace';
 import { workLead, workLine, workTag } from '../work';
 
 const PHOTOS = ['beach', 'creator', 'billboard', 'rooftop', 'music', 'hero'];
@@ -66,13 +66,17 @@ export default function Work() {
   );
 }
 
-/** Starting a job: its name, then its dashboard. */
+/** Starting a job: its name, empty or from a past job you run, then its dashboard. */
 function StartJob() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
+  const [from, setFrom] = useState('');
+  const [shootOn, setShootOn] = useState('');
+  const { data: mine = [] } = useWorkspaces();
+  const past = mine.filter((j) => ['owner', 'editor'].includes(j.role));
   const create = useMutation({
-    mutationFn: () => api.post('/jobs', { name }).then((res) => res.data),
+    mutationFn: () => api.post('/jobs', { name, ...(from ? { from, shoot_on: shootOn || null } : {}) }).then((res) => res.data),
     onSuccess: (job) => {
       queryClient.setQueryData(['workspaces'], (list = []) => [...list, job]);
       openWorkspace(job.slug);
@@ -85,7 +89,18 @@ function StartJob() {
         <PanelTitle className="mb-4">Start a job</PanelTitle>
         <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-4">
           <Field id="job-name" label="What’s it called?" placeholder="Coastal Linen lookbook" value={name} onChange={(e) => setName(e.target.value)} required
-            error={create.error?.response?.data?.errors?.name?.[0] || create.error?.response?.data?.message} />
+            error={create.error?.response?.data?.errors?.name?.[0] || (!create.error?.response?.data?.errors && create.error?.response?.data?.message)} />
+          {past.length > 0 && (
+            <Field id="job-from" as="select" label="Start from" value={from} onChange={(e) => setFrom(e.target.value)} error={create.error?.response?.data?.errors?.from?.[0]}
+              hint={from ? 'Its brief, usage and people come across, without dates, fees or signatures. Set the fees again on People and fees.' : undefined}>
+              <option value="">An empty job</option>
+              {past.map((j) => <option key={j.slug} value={j.slug}>{j.name}</option>)}
+            </Field>
+          )}
+          {from && (
+            <Field id="job-shoot-on" type="date" label="The new shoot day (optional)" value={shootOn} onChange={(e) => setShootOn(e.target.value)}
+              error={create.error?.response?.data?.errors?.shoot_on?.[0]} hint="Given a day, the call sheet comes across too, with its times on that day." />
+          )}
           <Btn type="submit" disabled={create.isPending}>Start it</Btn>
         </form>
       </Frost>
