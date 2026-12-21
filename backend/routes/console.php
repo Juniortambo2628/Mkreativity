@@ -8,7 +8,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // The server's scheduler (deploy.yml: scheduler: true) runs these.
-// Used and stale signing codes go after a day.
-Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [App\Models\SigningCode::class]])->daily();
+// What is past its time is deleted each night (config/okjt.php privacy.retention):
+// people's details on licences that ended seven years ago, old messages,
+// history and codes. Requests to delete someone's details still need a person.
+Illuminate\Support\Facades\Schedule::command('okjt:retention')->dailyAt('03:00')->timezone(config('app.local_timezone'))->withoutOverlapping();
 // 30 days before a licence ends, both sides are reminded: each morning, Kenyan time.
 Illuminate\Support\Facades\Schedule::command('licences:remind-renewals')->dailyAt('08:00')->timezone(config('app.local_timezone'))->withoutOverlapping();
