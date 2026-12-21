@@ -26,7 +26,7 @@ class JobPerson extends Model
     protected string $revisionModule = 'people';
 
     /** What only those allowed to see the job's fees see (FeeAccessRequest). */
-    public const FEE_FIELDS = ['day_rate', 'usage_fee', 'total_fee', 'tax_percent', 'tax_amount', 'net_fee'];
+    public const FEE_FIELDS = ['day_rate', 'usage_fee', 'renewal_fees', 'total_fee', 'tax_percent', 'tax_amount', 'net_fee'];
 
     /** What can be recorded of someone, for their release. */
     public const MEDIA = ['photo', 'video', 'voice', 'name'];
@@ -47,7 +47,7 @@ class JobPerson extends Model
 
     protected function casts(): array
     {
-        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d', 'media' => 'array', 'mpesa_number' => 'encrypted'];
+        return ['day_rate' => 'integer', 'usage_fee' => 'integer', 'renewal_fees' => 'integer', 'tax_percent' => 'integer', 'pay_by' => 'date:Y-m-d', 'media' => 'array', 'mpesa_number' => 'encrypted'];
     }
 
     public function payments(): HasMany
@@ -55,9 +55,10 @@ class JobPerson extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** Their whole fee: day rate, usage fee and every renewal since (renewal_fees, set only by renewing). */
     public function getTotalFeeAttribute(): int
     {
-        return $this->day_rate + $this->usage_fee;
+        return $this->day_rate + $this->usage_fee + (int) $this->renewal_fees;
     }
 
     /** The tax deducted, to the nearest shilling. */

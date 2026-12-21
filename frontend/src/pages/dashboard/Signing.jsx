@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FilePen, FileSignature, History, ShieldCheck } from 'lucide-react';
 import {
-  AdminCard, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSummaryCards, EmptyState, useAdminAction,
+  AdminCard, AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSummaryCards, EmptyState, useAdminAction,
 } from '@okjt/dashboard';
 import api from '../../services/api';
 import { Pill } from '../../components/Parts.jsx';
+import { SaveButton } from '../../components/AdminParts';
 import { day, dayTime, partLabel } from '../../format';
 
 const short = (sha) => (sha ? `${sha.slice(0, 12)}…` : '');
@@ -104,6 +105,7 @@ export default function Signing() {
                 ? `Renewing pays each person ${data.renewal.percent}% of their whole fee again, as agreed.`
                 : 'No renewal fee was agreed: set one on the brief, then make a new version.'}
             </p>
+            {data.can_make && data.renewal.percent != null && <Renew renewal={data.renewal} />}
           </AdminSectionCard>
         )}
 
@@ -158,5 +160,36 @@ function Proof({ id }) {
       </p>
       <p className="mt-3 break-all text-xs text-muted">Browser: {p.user_agent || 'Not given'}</p>
     </div>
+  );
+}
+
+/**
+ * Renew the licence in one step: a new end date. The usage runs on from the
+ * day after it ends, each person is owed their renewal fee from that day,
+ * and a new version is made for everyone to sign. Offered once everyone has
+ * signed the current one.
+ */
+function Renew({ renewal }) {
+  const [ends, setEnds] = useState('');
+  const [error, setError] = useState(null);
+  const renew = useAdminAction(() => api.post('/licence/renew', { ends_on: ends }), {
+    confirm: `Renew the licence from ${day(renewal.starts_on)} to ${day(ends)}? Each person is owed ${renewal.percent}% of their fee again, by ${day(renewal.starts_on)}, and everyone signs the new version.`,
+    success: () => `Renewed until ${day(ends)}. Send everyone the job’s link to sign the new version.`,
+    invalidate: [['licence'], ['people'], ['payments'], ['brief']],
+    onSuccess: () => { setEnds(''); setError(null); },
+    onError: (err) => setError(err.response?.data?.errors?.ends_on?.[0] || null),
+  });
+  if (!renewal.all_signed) {
+    return <p className="border-t border-line px-5 py-4 text-sm text-soft">You can renew it here once everyone has signed this version.</p>;
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (ends) renew.run(); }} className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
+      <div className="min-w-[14rem] flex-1">
+        <AdminInput id="renew-ends-on" type="date" label="Renew it until" min={renewal.starts_on} value={ends}
+          onChange={(e) => setEnds(e.target.value)} error={error} />
+      </div>
+      <SaveButton pending={renew.pending}>Renew</SaveButton>
+      <p className="w-full text-xs text-soft">The renewal starts on {day(renewal.starts_on)}, the day after this version ends.</p>
+    </form>
   );
 }

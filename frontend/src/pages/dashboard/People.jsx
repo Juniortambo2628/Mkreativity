@@ -108,7 +108,7 @@ export default function People() {
                   <span className="block font-semibold text-ink">{p.name}</span>
                   <span className="mt-1 block text-sm text-soft">{partLabel(p.part)}{p.role ? ` · ${p.role}` : ''}</span>
                   {releaseSummary(p) && <span className="mt-1 block text-sm text-soft">{releaseSummary(p)}</span>}
-                  <span className="mt-1 block text-sm text-soft">{seesFees ? `Day rate ${kes(p.day_rate)} · Usage fee ${kes(p.usage_fee)}${p.tax_percent ? ` · ${p.tax_percent}% tax` : ''}` : 'Fees hidden'}{p.pay_by ? ` · Paid by ${day(p.pay_by)}` : ''}</span>
+                  <span className="mt-1 block text-sm text-soft">{seesFees ? `Day rate ${kes(p.day_rate)} · Usage fee ${kes(p.usage_fee)}${p.renewal_fees ? ` · Renewals ${kes(p.renewal_fees)}` : ''}${p.tax_percent ? ` · ${p.tax_percent}% tax` : ''}` : 'Fees hidden'}{p.pay_by ? ` · Paid by ${day(p.pay_by)}` : ''}</span>
                 </button>
                 <DeleteButton onClick={() => remove.run(p.id)} />
               </li>

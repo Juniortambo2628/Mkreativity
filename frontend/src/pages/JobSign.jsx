@@ -137,7 +137,9 @@ export default function JobSign() {
 
 function Document({ doc, sha, answer }) {
   const payer = PAYERS.includes(doc.you.part);
-  const total = doc.you.day_rate + doc.you.usage_fee;
+  const base = doc.you.day_rate + doc.you.usage_fee;
+  const renewals = doc.you.renewal_fees || 0;
+  const total = base + renewals;
   const tax = taxOn(total, doc.you.tax_percent);
   const parties = doc.parties.filter((p) => p.name !== doc.you.name || p.part !== doc.you.part);
   return (
@@ -164,7 +166,7 @@ function Document({ doc, sha, answer }) {
           ))}
         </Frost>
       )}
-      {payer && !(doc.you.day_rate + doc.you.usage_fee) ? (
+      {payer && !total ? (
         <Frost>
           <PanelTitle className="mb-2">The fees</PanelTitle>
           <p className="text-sm leading-relaxed text-body">Each person sees and signs their own fee. You pay each of them directly; Mkreativity never holds money.</p>
@@ -173,9 +175,10 @@ function Document({ doc, sha, answer }) {
         <Frost>
           <PanelTitle className="mb-2">Your fee</PanelTitle>
           <Row k="Day rate" v={kes(doc.you.day_rate)} /><Row k="Usage fee" v={kes(doc.you.usage_fee)} />
+          {renewals > 0 && <Row k="Renewals" v={kes(renewals)} />}
           {doc.you.tax_percent > 0 && <Row k={`Tax deducted (${doc.you.tax_percent}%)`} v={kes(tax)} />}
           <div className="grid grid-cols-[8.5rem_1fr] gap-4 pt-3 text-base font-semibold text-ink"><span>You receive</span><span className="text-accent">{kes(total - tax)}{doc.you.pay_by ? ` by ${day(doc.you.pay_by)}` : ''}</span></div>
-          {doc.work.renewal_percent != null && <p className="mt-3 text-sm text-body">If the brand renews, you’re paid {kes(renewalFee(total, doc.work.renewal_percent))} again ({doc.work.renewal_percent}% of your whole fee).</p>}
+          {doc.work.renewal_percent != null && <p className="mt-3 text-sm text-body">If the brand renews, you’re paid {kes(renewalFee(base, doc.work.renewal_percent))} again ({doc.work.renewal_percent}% of your whole fee).</p>}
           <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
         </Frost>
       )}

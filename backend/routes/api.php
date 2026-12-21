@@ -125,6 +125,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     // Its licence: versions to sign, who has signed, and the proof records.
     Route::get('/licence', [LicenceController::class, 'index']);
     Route::post('/licence', [LicenceController::class, 'store'])->middleware('throttle:10,1,licence');
+    Route::post('/licence/renew', [LicenceController::class, 'renew'])->middleware('throttle:10,1,licence');
     Route::get('/licence/signatures/{signature}', [LicenceController::class, 'proof']);
 
     Route::get('/notes', [NoteController::class, 'index']);
