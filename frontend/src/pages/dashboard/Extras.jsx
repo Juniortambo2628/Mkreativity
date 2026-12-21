@@ -7,6 +7,7 @@ import {
   DeleteButton, EmptyState, useAdminAction,
 } from '@okjt/dashboard';
 import api from '../../services/api';
+import { download } from '../../download';
 import { Pill } from '../../components/Parts.jsx';
 import { OutlineButton, SaveButton } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
@@ -26,11 +27,7 @@ function asForm(e, file) {
 /** Opens the proof file: it needs the sign-in, so it's fetched, not linked. */
 async function openProof(e) {
   try {
-    const res = await api.get(`/extras/${e.id}/proof`, { responseType: 'blob' });
-    const url = URL.createObjectURL(res.data);
-    const a = Object.assign(document.createElement('a'), { href: url, download: e.proof.file.name });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await download(`/extras/${e.id}/proof`, e.proof.file.name);
   } catch {
     toast.error('That didn’t open. Try again in a moment.');
   }

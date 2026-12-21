@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CompanionPage, Notices, NowNext, TaskList, getLiveStatus, useNow } from '@okjt/companion';
 import api from '../services/api';
-import { Frost, Phone } from '../components/Parts.jsx';
+import { Btn, Frost, Phone } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import { day, kes, partLabel, time } from '../format';
 import { openWorkspace } from '../workspace';
+import { download } from '../download';
 import { kenyan } from '../work';
 
 // The kit's task list renders links with `href`; the app routes with react-router.
@@ -121,7 +122,24 @@ export default function ShootDay() {
           notices={<Notices notices={notes} title="On the day" emptyText="No notes on the call sheet." storageKey={`mkreativity-day-${slug}`} />}
         />
       </div>
+      {(job.call_sheet.length > 0 || job.shoot_on) && <AddToCalendar slug={slug} />}
       <p className="px-2 pt-2 text-center text-xs text-muted"><Link to={`/jobs/${slug}`} className="hover:text-body">Back to {job.name}</Link></p>
     </Phone>
+  );
+}
+
+/** The call sheet in your own calendar: a file your phone or laptop opens. The contact's number stays masked. */
+function AddToCalendar({ slug }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const save = async () => {
+    setBusy(true); setFailed(false);
+    try { await download(`/work/${slug}/calendar`, `${slug}-shoot-day.ics`); } catch { setFailed(true); } finally { setBusy(false); }
+  };
+  return (
+    <Frost className="mt-3">
+      <Btn variant="glass" className="w-full !py-3.5" onClick={save} disabled={busy}>Add the shoot day to your calendar</Btn>
+      <p className={`mt-2 text-center text-xs ${failed ? 'text-[#f6b8a8]' : 'text-muted'}`}>{failed ? 'That didn’t download. Try again in a moment.' : 'Each call time, at Kenyan time, with who to call on set.'}</p>
+    </Frost>
   );
 }
