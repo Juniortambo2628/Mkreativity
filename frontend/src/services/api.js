@@ -33,6 +33,10 @@ api.interceptors.response.use(
     if (error.response?.status === 403 && error.response.data?.reason === 'role') {
       toast.error(error.response.data.message || 'You don’t have permission to do that.', { id: 'role-denied' });
     }
+    // A plan's limit or a feature its plan doesn't include (once plans are on): say so wherever it happened.
+    if (error.response?.status === 422 && ['plan_limit', 'plan_feature'].includes(error.response.data?.reason)) {
+      toast.error(error.response.data.message, { id: 'plan' });
+    }
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token');
       if (window.location.pathname.startsWith('/dashboard')) window.location.assign('/sign-in');

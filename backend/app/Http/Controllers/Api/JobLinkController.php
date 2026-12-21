@@ -56,6 +56,8 @@ class JobLinkController extends Controller
             'people' => collect(JobPerson::PARTS)->mapWithKeys(fn ($p) => [$p => $parts[$p] ?? 0]),
             // texts: the code can also be texted (the kit's sms switch is on and its provider set up).
             'signing' => ['version' => LicenceVersion::currentFor($job)?->number, 'texts' => app(EmailCode::class)->textsReady()],
+            // The brand running the job (Pro and Studio, once plans are on); "Made with Mkreativity" stays.
+            'brand' => PlanController::brandForJob($job),
         ]);
     }
 

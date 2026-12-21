@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Billing\PlanRules;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\PaymentReminder;
@@ -37,6 +38,10 @@ class RemindPayments extends Command
         $sent = 0;
 
         Job::where('status', 'active')->orderBy('id')->each(function (Job $job) use ($today, $soon, &$sent) {
+            // Pay-by reminders come with Pro and Studio (and pay as you go jobs) once plans are on.
+            if (! PlanRules::jobAllows($job, 'pay_reminders')) {
+                return;
+            }
             $rows = [];
             $people = JobPerson::withoutGlobalScopes()->with('payments')->where('job_id', $job->id)
                 ->whereNotIn('part', Terms::PARTIES)->whereNotNull('pay_by')->orderBy('id')->get();

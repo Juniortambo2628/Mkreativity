@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Billing\PlanRules;
 use App\Models\FeeAccessRequest;
 use App\Models\Job;
 use App\Models\JobPerson;
@@ -41,10 +42,10 @@ class JobPersonController extends Controller
     public function known(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (! in_array($user->role, ['owner', 'editor'], true)) {
+        $job = CurrentWorkspace::get();
+        if (! in_array($user->role, ['owner', 'editor'], true) || ! PlanRules::jobAllows($job, 'people_you_know')) {
             return $this->successResponse([]);
         }
-        $job = CurrentWorkspace::get();
         $jobs = DB::table('job_user')->where('user_id', $user->id)->whereIn('role', ['owner', 'editor'])
             ->where('job_id', '!=', $job->id)->pluck('job_id');
         $names = Job::whereIn('id', $jobs)->pluck('name', 'id');
@@ -72,7 +73,10 @@ class JobPersonController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        return $this->createdResponse(JobPerson::create($this->validated($request)), 'Added to the job');
+        $data = $this->validated($request);
+        PlanRules::ensurePeople(CurrentWorkspace::get());
+
+        return $this->createdResponse(JobPerson::create($data), 'Added to the job');
     }
 
     public function update(Request $request, JobPerson $person): JsonResponse

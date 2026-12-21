@@ -34,6 +34,7 @@ const Payments = lazy(() => import('./pages/dashboard/Payments'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const PrivacyRequests = lazy(() => import('./pages/PrivacyRequests'));
 const AdminOverview = lazy(() => import('./pages/AdminOverview'));
+const AdminPlans = lazy(() => import('./pages/AdminPlans'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -63,6 +64,7 @@ export default function App() {
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/privacy/requests" element={<RequireAuth><PrivacyRequests /></RequireAuth>} />
                 <Route path="/admin" element={<RequireAuth><AdminOverview /></RequireAuth>} />
+                <Route path="/admin/plans" element={<RequireAuth><AdminPlans /></RequireAuth>} />
                 <Route path="/sign-in" element={<SignIn />} />
                 <Route path="/sign-up" element={<SignUp />} />
                 <Route path="/verify-email/:id/:hash" element={<AuthPages page="verify" />} />

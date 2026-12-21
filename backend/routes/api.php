@@ -16,14 +16,16 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\RevisionController;
 use App\Http\Controllers\Api\SigningController;
 use App\Http\Controllers\Api\WorkController;
+use App\Http\Controllers\Api\TeamController;
+use App\Http\Controllers\Api\CollaborationController;
+use App\Http\Controllers\Api\PlanController;
+use App\Http\Controllers\Api\AdminPlanController;
 use Illuminate\Support\Facades\Route;
-use Okjt\Kit\Http\Controllers\CollaborationController;
 use Okjt\Kit\Http\Controllers\ConsoleController;
 use Okjt\Kit\Http\Controllers\EmailVerificationController;
 use Okjt\Kit\Http\Controllers\LoginCodeController;
 use Okjt\Kit\Http\Controllers\NotificationController;
 use Okjt\Kit\Http\Controllers\PrivacyController;
-use Okjt\Kit\Http\Controllers\TeamController;
 use Okjt\Kit\Http\Controllers\TwoFactorController;
 use Okjt\Kit\Http\Middleware\EnforceRole;
 use Okjt\Kit\Http\Middleware\EnsureSuperadmin;
@@ -47,6 +49,8 @@ Route::middleware('throttle:15,1')->group(function () {
 
 // A job's shareable link: anyone with it sees the plan (no names, contacts or fees).
 Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
+// The logo of the brand running a job, on its link (Pro and Studio).
+Route::get('/brand-logo/{account}', [PlanController::class, 'logo'])->middleware('throttle:120,1');
 // The public licence check (/verify): anyone with a licence's number.
 Route::get('/licences/{number}', [LicenceCheckController::class, 'show'])->middleware('throttle:30,1,licence-check');
 Route::post('/licences/{number}/reports', [LicenceCheckController::class, 'report'])->middleware('throttle:3,60,misuse');
@@ -75,6 +79,10 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/work/{slug}/contact', [WorkController::class, 'revealContact'])->middleware('throttle:10,1');
     Route::get('/jobs', [JobController::class, 'index']);
     Route::post('/jobs', [JobController::class, 'store'])->middleware('throttle:10,1,new-workspace');
+
+    // Your plan, and your brand on your jobs' links.
+    Route::get('/plan', [PlanController::class, 'show']);
+    Route::post('/plan/brand', [PlanController::class, 'brand'])->middleware('throttle:10,1');
 
     Route::get('/team', [TeamController::class, 'index']);
     Route::post('/team', [TeamController::class, 'invite'])->middleware('throttle:20,1,team');
@@ -149,6 +157,14 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
 
     // Mkreativity at a glance, for the people who run it.
     Route::get('/admin/overview', AdminOverviewController::class)->middleware(EnsureSuperadmin::class);
+
+    // Plans given by hand, until Kevin decides how they are paid for.
+    Route::prefix('admin/plans')->middleware(EnsureSuperadmin::class)->group(function () {
+        Route::get('/', [AdminPlanController::class, 'index']);
+        Route::get('/account', [AdminPlanController::class, 'find']);
+        Route::put('/jobs/{job}', [AdminPlanController::class, 'job']);
+        Route::put('/{account}', [AdminPlanController::class, 'update']);
+    });
 
     // Requests to delete someone's details, dealt with by the people who run Mkreativity.
     Route::prefix('admin/privacy')->middleware(EnsureSuperadmin::class)->group(function () {

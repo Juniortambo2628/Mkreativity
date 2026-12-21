@@ -34,7 +34,7 @@ export default function JobLink() {
   const days = [...new Set(job.call_sheet.map((c) => day(c.starts_at)))];
 
   return (
-    <Phone image={P('beach')} eyebrow={[b.kind, b.shoot_on && day(b.shoot_on), b.location].filter(Boolean).join(' · ') || 'Your job'} title={`${job.name}.`} step="Job link">
+    <Phone image={P('beach')} eyebrow={[b.kind, b.shoot_on && day(b.shoot_on), b.location].filter(Boolean).join(' · ') || 'Your job'} title={`${job.name}.`} brand={job.brand} step="Job link">
       {b.brief && (
         <Frost>
           <PanelTitle className="mb-3">The brief</PanelTitle>

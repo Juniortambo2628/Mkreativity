@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Billing\PlanRules;
 use App\Models\Extra;
 use App\Models\Job;
 use App\Models\JobPerson;
@@ -112,6 +113,7 @@ class LicenceController extends Controller
             return $this->errorResponse('Only the job’s owners and editors can send reminders.', 403);
         }
         $job = $this->job();
+        PlanRules::ensureFeature($job, 'sign_reminders');
         $current = LicenceVersion::latest('number')->first();
         if (! $current) {
             return $this->errorResponse('There’s nothing to sign yet. Make version 1 first.', 422);
@@ -161,6 +163,7 @@ class LicenceController extends Controller
             return $this->errorResponse('Only the job’s owners and editors can renew the licence.', 403);
         }
         $job = $this->job();
+        PlanRules::ensureFeature($job, 'renew');
         $current = LicenceVersion::latest('number')->first();
         if (! $current) {
             return $this->errorResponse('There’s no licence to renew yet. Make version 1 first.', 422);

@@ -62,7 +62,7 @@ export default function JobSign() {
   const status = err?.response?.status;
 
   return (
-    <Phone image={P('hero')} eyebrow={eyebrow} title={title} step="Signing">
+    <Phone image={P('hero')} eyebrow={eyebrow} title={title} brand={link?.brand} step="Signing">
       <Frost><StepFlow steps={['Read', 'Check your fee', 'Sign']} cursor={cursor} /></Frost>
 
       {general && (
