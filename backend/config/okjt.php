@@ -50,6 +50,7 @@ $config['workspace']['open_routes'] = [
     'api/link/*',
     'api/licences/*',
     'api/erasure-requests',
+    'api/admin/overview',
     'api/admin/privacy',
     'api/admin/privacy/*',
 ];

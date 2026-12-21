@@ -30,7 +30,7 @@ export default function Work() {
         actions={data && <>
           {data.can_start && <Btn onClick={() => setStarting((v) => !v)} aria-expanded={starting}>Start a job</Btn>}
           <PillLink to="/check" variant="glass" size="lg">Check a contract</PillLink>
-          {user?.is_superadmin && <PillLink to="/privacy/requests" variant="glass" size="lg">Requests to delete</PillLink>}
+          {user?.is_superadmin && <PillLink to="/admin" variant="glass" size="lg">At a glance</PillLink>}
           <Btn variant="glass" onClick={logout}>Sign out</Btn>
         </>}
         stats={s && [

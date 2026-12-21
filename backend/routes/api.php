@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminOverviewController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BriefController;
 use App\Http\Controllers\Api\CallSheetController;
@@ -141,6 +142,9 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::delete('/workspaces/{workspace}', [ConsoleController::class, 'destroyWorkspace']);
         Route::get('/audit', [ConsoleController::class, 'audit']);
     });
+
+    // Mkreativity at a glance, for the people who run it.
+    Route::get('/admin/overview', AdminOverviewController::class)->middleware(EnsureSuperadmin::class);
 
     // Requests to delete someone's details, dealt with by the people who run Mkreativity.
     Route::prefix('admin/privacy')->middleware(EnsureSuperadmin::class)->group(function () {
