@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\RevisionController;
 use App\Http\Controllers\Api\SigningController;
 use App\Http\Controllers\Api\WorkController;
+use App\Http\Controllers\Api\ShortlistController;
+use App\Http\Controllers\Api\MoodController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\CollaborationController;
 use App\Http\Controllers\Api\PlanController;
@@ -49,6 +51,7 @@ Route::middleware('throttle:15,1')->group(function () {
 
 // A job's shareable link: anyone with it sees the plan (no names, contacts or fees).
 Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
+Route::get('/link/{token}/mood/{item}', [MoodController::class, 'linkPhoto'])->whereNumber('item')->middleware('throttle:240,1');
 // The logo of the brand running a job, on its link (Pro and Studio).
 Route::get('/brand-logo/{account}', [PlanController::class, 'logo'])->middleware('throttle:120,1');
 // The public licence check (/verify): anyone with a licence's number.
@@ -74,6 +77,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::get('/work/earnings', [WorkController::class, 'earnings'])->middleware('throttle:20,1');
     Route::put('/work/kra-pin', [WorkController::class, 'kraPin'])->middleware('throttle:10,1');
     Route::get('/work/{slug}', [WorkController::class, 'show']);
+    Route::post('/work/{slug}/mood-seen', [WorkController::class, 'moodSeen'])->middleware('throttle:20,1');
     Route::put('/work/{slug}/mpesa', [WorkController::class, 'mpesa'])->middleware('throttle:10,1');
     Route::get('/work/{slug}/calendar', [WorkController::class, 'calendar'])->middleware('throttle:20,1');
     Route::post('/work/{slug}/contact', [WorkController::class, 'revealContact'])->middleware('throttle:10,1');
@@ -142,6 +146,20 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/licence/remind', [LicenceController::class, 'remind'])->middleware('throttle:10,1,licence');
     Route::post('/licence/renew', [LicenceController::class, 'renew'])->middleware('throttle:10,1,licence');
     Route::get('/licence/signatures/{signature}', [LicenceController::class, 'proof']);
+
+    // Before the shoot: shortlists of places and people, and the mood board.
+    Route::get('/shortlists', [ShortlistController::class, 'index']);
+    Route::post('/shortlists', [ShortlistController::class, 'store'])->middleware('throttle:30,1,shortlists');
+    Route::post('/shortlists/{option}', [ShortlistController::class, 'update'])->middleware('throttle:30,1,shortlists');
+    Route::delete('/shortlists/{option}', [ShortlistController::class, 'destroy']);
+    Route::post('/shortlists/{option}/decide', [ShortlistController::class, 'decide']);
+    Route::post('/shortlists/{option}/use', [ShortlistController::class, 'use']);
+    Route::get('/shortlists/{option}/photo', [ShortlistController::class, 'photo']);
+    Route::get('/mood', [MoodController::class, 'index']);
+    Route::post('/mood', [MoodController::class, 'store'])->middleware('throttle:30,1,mood');
+    Route::post('/mood/{item}', [MoodController::class, 'update']);
+    Route::delete('/mood/{item}', [MoodController::class, 'destroy']);
+    Route::get('/mood/{item}/photo', [MoodController::class, 'photo']);
 
     Route::get('/notes', [NoteController::class, 'index']);
     Route::post('/notes', [NoteController::class, 'store']);

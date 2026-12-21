@@ -26,7 +26,10 @@ api.interceptors.request.use(withToken);
 api.interceptors.response.use(
   (response) => {
     const payload = response.data;
-    if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) response.data = payload.data;
+    if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
+      response.data = payload.data;
+      response.message = payload.message; // the server's words for what happened ("Achieng O. is chosen.")
+    }
     return response;
   },
   (error) => {
@@ -53,3 +56,6 @@ export default api;
  */
 export const rawApi = axios.create({ baseURL: api.defaults.baseURL, headers: api.defaults.headers });
 rawApi.interceptors.request.use(withToken);
+
+/** A full address on the API, for an <img> that needs no sign-in (a job link's mood board). */
+export const apiUrl = (path) => `${api.defaults.baseURL}${path}`;

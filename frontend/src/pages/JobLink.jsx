@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Frost, PanelTitle, Phone, Pill, Row } from '../components/Parts.jsx';
+import { Frost, MoodGrid, PanelTitle, Phone, Pill, Row } from '../components/Parts.jsx';
 import { EXTRA_STATUS, extraKind } from '../licence';
 import { BTN } from '../ui.js';
 import { P } from '../photos.js';
-import api from '../services/api';
+import api, { apiUrl } from '../services/api';
 import { day, headCount, list, time } from '../format';
 
 /**
@@ -39,6 +39,12 @@ export default function JobLink() {
         <Frost>
           <PanelTitle className="mb-3">The brief</PanelTitle>
           <p className="whitespace-pre-line text-sm leading-relaxed text-body">{b.brief}</p>
+        </Frost>
+      )}
+      {job.mood?.length > 0 && (
+        <Frost>
+          <PanelTitle className="mb-3">The mood board</PanelTitle>
+          <MoodGrid items={job.mood} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
         </Frost>
       )}
       <Frost>

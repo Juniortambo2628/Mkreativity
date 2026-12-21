@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Brief;
 use App\Models\CallSheetItem;
 use App\Models\Extra;
+use App\Models\MoodItem;
+use App\Models\ShortlistOption;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\User;
@@ -77,6 +79,16 @@ class DemoJobSeeder extends Seeder
                     'proof_link' => 'https://example.com/permission/beach-house', 'proof_note' => 'Example: written permission from the owner.',
                     'cleared_by' => $owner->id, 'cleared_at' => '2026-12-17 10:00',
                 ]);
+            }
+
+            // Before the shoot: the places considered (the beach house chosen and on the brief), and a mood board link.
+            if (ShortlistOption::count() === 0) {
+                ShortlistOption::create(['kind' => 'location', 'name' => 'A private beach house, Diani', 'detail' => 'Example: evening light on the terrace and the pool deck',
+                    'status' => 'chosen', 'decision_note' => 'The brand liked the light', 'added_by' => $owner->id, 'decided_by' => $owner->id, 'decided_at' => '2026-12-12 11:00', 'used_at' => '2026-12-12 11:05']);
+                ShortlistOption::create(['kind' => 'location', 'name' => 'A rooftop in Westlands', 'detail' => 'Example: city views, but no sea', 'added_by' => $owner->id]);
+            }
+            if (MoodItem::count() === 0) {
+                MoodItem::create(['caption' => 'Example: the look, linen by the sea at golden hour', 'link' => 'https://example.com/mood/coastal-linen', 'added_by' => $owner->id]);
             }
 
             if (CallSheetItem::count() === 0) {

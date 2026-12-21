@@ -199,6 +199,18 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   Plans are given by hand by superadmins at `/admin/plans` (until a date,
   extra seats, a job paid as you go); nothing is sold or charged until
   Kevin decides on billing, and prices wait on the legal review (PR 18).
+* Before the shoot (from an agency producer's view, 21 December 2026): what
+  used to go back and forth by email after the pre-production meeting.
+  Shortlists (`/dashboard/shortlists`): places and people being considered,
+  with notes, a link and a photo, each an option until an owner or editor
+  chooses or drops it, kept with who and when. A chosen place goes on the
+  brief, and a chosen person joins the job at no fee yet (tax at the
+  suggested 5%). Dropped options and their photos are deleted 90 days
+  later. The mood board (`/dashboard/mood`): photos and links, shown on the
+  job's link to anyone who has it; models, creators and crew mark it seen
+  from their job page, and anything added asks them to look again. Owners
+  and editors see who has. Photos are on the private disk (JPG, PNG or
+  WebP, up to 5 MB) (PR 19).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

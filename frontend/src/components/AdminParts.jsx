@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import api from '../services/api';
 /**
  * Small pieces the dashboard pages share, written once: the save button of a
  * dialog or form, and a field label row for checkboxes.
@@ -57,4 +59,21 @@ export function QuietButton({ icon: Icon, children, ...rest }) {
       {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}{children}
     </button>
   );
+}
+
+/**
+ * A photo kept on the job (a shortlist option, the mood board): it needs the
+ * sign-in, so it's fetched with your token and shown from memory.
+ */
+export function AuthPhoto({ path, alt, className = '' }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let url = null;
+    let live = true;
+    api.get(path, { responseType: 'blob' })
+      .then((res) => { url = URL.createObjectURL(res.data); if (live) setSrc(url); })
+      .catch(() => {});
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [path]);
+  return src ? <img src={src} alt={alt} className={className} /> : <span className={`block bg-tone-100 ${className}`} aria-hidden="true" />;
 }

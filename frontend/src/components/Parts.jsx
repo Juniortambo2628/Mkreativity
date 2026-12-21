@@ -188,6 +188,38 @@ export function Phone({ image, eyebrow, title, step, brand, children }) {
   );
 }
 
+/*
+ * A job's mood board on the public look (the job's link, your job page):
+ * photos with their captions, and links to boards or references.
+ * `photoUrl(item)` gives each photo's address.
+ */
+export function MoodGrid({ items, photoUrl }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3">
+      {items.map((m) => (
+        <li key={m.id} className={m.has_photo ? '' : 'col-span-2'}>
+          {m.has_photo ? (
+            <figure>
+              <img src={photoUrl(m)} alt={m.caption || 'From the mood board'} loading="lazy" className={`aspect-[4/5] w-full object-cover ${RADIUS}`} />
+              {(m.caption || m.link) && (
+                <figcaption className="mt-2 text-xs leading-relaxed text-soft">
+                  {m.caption}
+                  {m.link && <> {m.caption ? '· ' : ''}<a href={m.link} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-4">Open</a></>}
+                </figcaption>
+              )}
+            </figure>
+          ) : (
+            <a href={m.link} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm">
+              <span className="min-w-0 text-ink">{m.caption || new URL(m.link).hostname}</span>
+              <span className="shrink-0 text-accent underline underline-offset-4">Open</span>
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* A soft light that follows the pointer on the home page. */
 export function CursorLight() {
   const ref = useRef(null);

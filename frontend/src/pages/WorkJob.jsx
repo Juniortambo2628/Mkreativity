@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { Scale, Send } from 'lucide-react';
 import { PillLink } from '@okjt/site';
-import api from '../services/api';
-import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, Pill, Row, Section } from '../components/Parts.jsx';
+import api, { apiUrl } from '../services/api';
+import { AppPage, Btn, Field, Frost, MoodGrid, PageTop, PanelTitle, Pill, Row, Section } from '../components/Parts.jsx';
 import { HugeCard } from '../motion.jsx';
 import { P } from '../photos.js';
 import { day, kes, list, partLabel } from '../format';
@@ -120,6 +120,7 @@ export default function WorkJob() {
                 </div>
               </div>
             </Frost>
+            {job.mood?.items.length > 0 && <Mood job={job} />}
             {you && you.payment && <YourFee you={you} />}
             {you && you.payment && <Mpesa slug={job.slug} you={you} />}
             {team && <TeamPayments team={team} />}
@@ -187,6 +188,35 @@ function TeamPayments({ team }) {
         );
       })}
       {!team.sees_fees && <p className="mt-3 text-xs text-muted">Amounts are shown to the people the job’s owner allows. You can ask on the dashboard’s People and fees page.</p>}
+    </Frost>
+  );
+}
+
+/**
+ * The job's mood board (photos through the job's link), and for a model,
+ * creator or crew member, saying you've seen it, which whoever runs the job
+ * sees. Something new on the board asks you to look again.
+ */
+function Mood({ job }) {
+  const queryClient = useQueryClient();
+  const seen = useMutation({
+    mutationFn: () => api.post(`/work/${job.slug}/mood-seen`),
+    onSuccess: (res) => {
+      toast.success(res.message || 'Thanks');
+      queryClient.invalidateQueries({ queryKey: ['work', job.slug] });
+    },
+  });
+  const m = job.mood;
+  return (
+    <Frost>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <PanelTitle>The mood board</PanelTitle>
+        {m.asked && <Pill tone={m.up_to_date ? 'ok' : 'wait'}>{m.up_to_date ? `Seen, ${day(m.seen_at)}` : m.seen_at ? 'New since you looked' : 'Have a look'}</Pill>}
+      </div>
+      {job.link
+        ? <MoodGrid items={m.items} photoUrl={(i) => apiUrl(`/link/${job.link}/mood/${i.id}?v=${i.photo_version}`)} />
+        : <p className="text-sm text-soft">{m.items.length} on the board. Open it from the job’s dashboard.</p>}
+      {m.asked && !m.up_to_date && <Btn className="mt-4" onClick={() => seen.mutate()} disabled={seen.isPending}>I’ve seen it</Btn>}
     </Frost>
   );
 }
