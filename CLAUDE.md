@@ -169,7 +169,13 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   time in Kenyan time, the place, and the contact on set's name with the
   number masked (PR 15).
 * Your earnings (`/work/earnings?year=`): a CSV of your own pay that year,
-  per job (whole fee, tax, what reaches you) and per payment (PR 15).
+  set out for a tax return: each payment (by the day it reached you), who
+  paid it and their KRA PIN, the tax withheld (worked back from the job's
+  rate) and its certificate number; totals by who paid you, to match the
+  withholding tax credits on iTax; each job's fees. Your KRA PIN is yours to
+  enter, kept encrypted, and on your statement only; the brand's KRA PIN is
+  on the brief and the certificate number on each payment, entered by the
+  owner (PR 15, PR 16).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

@@ -41,7 +41,7 @@ export default function Payments() {
   const people = data?.people || [];
   const [recording, setRecording] = useState(null);
   const [errors, setErrors] = useState({});
-  const open = (p) => { setErrors({}); setRecording({ job_person_id: p.id, name: p.name, amount: p.left ?? '', paid_on: today(), method: 'mpesa', reference: '' }); };
+  const open = (p) => { setErrors({}); setRecording({ job_person_id: p.id, name: p.name, amount: p.left ?? '', paid_on: today(), method: 'mpesa', reference: '', wht_certificate: '' }); };
 
   const save = useAdminAction((r) => api.post('/payments', r), {
     success: 'Payment recorded', invalidate: [['payments']], onSuccess: () => setRecording(null), onError: (err) => setErrors(err.response?.data?.errors || {}),
@@ -103,7 +103,7 @@ export default function Payments() {
                       <li key={pay.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
                         <span className="min-w-0 text-soft">
                           {pay.amount != null && <span className="font-semibold text-ink">{kes(pay.amount)} </span>}
-                          {methodLabel(pay.method)}, {day(pay.paid_on)}{pay.reference ? ` · ${pay.reference}` : ''}
+                          {methodLabel(pay.method)}, {day(pay.paid_on)}{pay.reference ? ` · ${pay.reference}` : ''}{pay.wht_certificate ? ` · certificate ${pay.wht_certificate}` : ''}
                         </span>
                         {data.sees_fees && <DeleteButton onClick={() => remove.run(pay.id)} />}
                       </li>
@@ -118,7 +118,7 @@ export default function Payments() {
 
       <AdminModal isOpen={!!recording} onClose={() => setRecording(null)} title={recording ? `A payment to ${recording.name}` : ''}>
         {recording && (
-          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...recording, amount: Number(recording.amount) || 0, reference: recording.reference || null }); }} className="space-y-4">
+          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...recording, amount: Number(recording.amount) || 0, reference: recording.reference || null, wht_certificate: recording.wht_certificate || null }); }} className="space-y-4">
             <p className="text-sm text-soft">Record a payment the brand made directly. No money moves through Mkreativity.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminInput id="payment-amount" type="number" min="1" step="1" label="Amount paid (KES)" value={recording.amount} onChange={set('amount')} error={err('amount')} required />
@@ -127,6 +127,7 @@ export default function Payments() {
                 {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
               </AdminSelect>
               <AdminInput id="payment-reference" label="Reference (optional)" placeholder="An M-Pesa code" value={recording.reference} onChange={set('reference')} error={err('reference')} />
+              <AdminInput id="payment-wht-certificate" label="Withholding tax certificate (optional)" placeholder="The number on KRA’s certificate" value={recording.wht_certificate} onChange={set('wht_certificate')} error={err('wht_certificate')} />
             </div>
             <div className="flex justify-end"><SaveButton pending={save.pending}>Record payment</SaveButton></div>
           </form>

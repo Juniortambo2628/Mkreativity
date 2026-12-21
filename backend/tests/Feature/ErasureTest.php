@@ -80,6 +80,7 @@ class ErasureTest extends TestCase
         $achieng = $this->person('Achieng O.');
         $user = User::create(['name' => 'Achieng O.', 'email' => 'achieng@example.com', 'password' => 'secret-password']);
         $user->createToken('mkreativity');
+        $user->forceFill(['kra_pin' => 'A123456789B'])->save();
         $achieng->forceFill(['user_id' => $user->id])->save();
         DB::table('okjt_message_log')->insert(['channel' => 'mail', 'recipient' => 'achieng@example.com', 'event' => 'signing.code', 'body' => 'Your code', 'status' => 'sent', 'created_at' => now(), 'updated_at' => now()]);
         $this->assertTrue(DB::table('revisions')->where('subject_id', $achieng->id)->where('after', 'like', '%0712 345 679%')->exists());
@@ -93,6 +94,7 @@ class ErasureTest extends TestCase
         $this->assertNull($row->phone);
         $this->assertNull($row->mpesa_number);
         $this->assertNull($row->user_id);
+        $this->assertNull(DB::table('users')->where('id', $user->id)->value('kra_pin'));
         $this->assertSame(15000, (int) $row->day_rate, 'the fee stays: the brand still owes it');
         $this->assertNull(DB::table('job_briefs')->where('job_id', $achieng->job_id)->value('on_set_contact_id'));
         $this->assertFalse(DB::table('revisions')->where('subject_id', $achieng->id)->where('subject_type', (new JobPerson)->getMorphClass())->exists());

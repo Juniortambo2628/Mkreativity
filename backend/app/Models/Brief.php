@@ -22,7 +22,7 @@ class Brief extends Model
     protected $fillable = [
         'kind', 'shoot_on', 'location', 'brief', 'purpose', 'ai_copies_asked', 'on_set_contact_id',
         'platforms', 'countries', 'usage_starts_on', 'usage_ends_on', 'paid_promotion', 'exclusive',
-        'renewal_percent',
+        'renewal_percent', 'brand_kra_pin',
     ];
 
     protected function casts(): array
