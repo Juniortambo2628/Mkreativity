@@ -9,6 +9,6 @@ backend/public/index.html
 backend/public/assets/
 
 # Phone checks (npm run e2e)
-e2e/.auth.json
-test-results/
-playwright-report/
+frontend/e2e/.auth.json
+frontend/test-results/
+frontend/playwright-report/
