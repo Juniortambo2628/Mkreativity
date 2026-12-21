@@ -71,6 +71,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | The release fields: purpose, what's recorded, AI copies | `backend/app/Signing/Terms.php` (frozen into each version), `SigningController.php` (each signer's answer on AI copies), `frontend/src/licence.js` (`releaseLines`), `frontend/src/pages/dashboard/{Brief,People}.jsx` |
 | The shoot day's numbers: your M-Pesa number, the contact on set | `backend/app/Support/KenyanPhone.php`, `WorkController.php` (`PUT /work/{slug}/mpesa`), `CallSheetController.php` (`/call-sheet/contact`), `frontend/src/pages/{WorkJob,ShootDay}.jsx` |
 | The public licence check: a licence's number, what anyone with it sees | `backend/app/Signing/LicenceNumber.php`, `LicenceCheckController.php` (`GET /licences/{number}`), `frontend/src/pages/Verify.jsx` |
+| How long things are kept, deleted each night | `backend/app/Privacy/*Retention.php`, `config/okjt.php` (privacy.retention), `routes/console.php` |
 | Deleting someone's details on request | `backend/app/Privacy/PeopleEraser.php` (the kit's privacy module, `config/okjt.php`), `frontend/src/pages/Privacy.jsx`, `PrivacyRequests.jsx` |
 | Phone checks: every page on a phone and a laptop | `frontend/e2e/`, `frontend/playwright.config.js` (`npm run e2e`) |
 | Signing: licence versions, codes, proof records | `backend/app/Signing/`, `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |

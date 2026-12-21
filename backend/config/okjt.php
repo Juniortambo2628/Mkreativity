@@ -59,6 +59,16 @@ $config['privacy']['erasers'] = [
     Okjt\Kit\Privacy\ContactMessageEraser::class,
     App\Privacy\PeopleEraser::class,
 ];
+// Who hears of a request to delete someone's details.
+$config['privacy']['notify_email'] = env('OKJT_PRIVACY_EMAIL') ?: 'dev@okjtech.co.ke';
+// How long things are kept: `okjt:retention` deletes what is past its time,
+// each night (routes/console.php), and /privacy/requests lists each rule.
+$config['privacy']['retention'] = [
+    App\Privacy\SignedLicencesRetention::class,
+    Okjt\Kit\Messaging\MessageLogRetention::class,
+    App\Privacy\HistoryRetention::class,
+    App\Privacy\SignInCodesRetention::class,
+];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];
 

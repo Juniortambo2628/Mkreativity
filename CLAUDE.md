@@ -119,8 +119,16 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   `app/Privacy/PeopleEraser.php`). Their name, email, phone and M-Pesa
   number come off every job, with that history; their account is closed.
   Their fee and payments stay. Signatures and licence versions stay as
-  they are (the rule above), and the outcome says so. How long a signed
-  licence is kept waits on the legal review (Needs Kevin).
+  they are (the rule above), and the outcome says so, until seven years
+  after the licence ends (Kevin, 21 December 2026): then, for everyone,
+  the names come off the versions and the proof records lose who signed
+  and from where; the fingerprints, dates, parts and fees stay. Requests
+  are emailed to dev@okjtech.co.ke (`OKJT_PRIVACY_EMAIL` overrides).
+* What is past its time is deleted each night at 03:00 Kenyan time
+  (`okjt:retention`, the rules in `config/okjt.php` privacy.retention):
+  licences as above, texts sent after a year, the history of changes
+  after 180 days, sign-in and signing codes after a day. Requests to
+  delete someone still need a person.
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

@@ -24,8 +24,9 @@ use Okjt\Kit\Privacy\ErasureRequest;
  * are on. A version freezes the plan and a signature keeps its proof record
  * (CLAUDE.md, "Never change either"), so the brand, the agency and the others
  * on the job can still show what was agreed.
- * TODO(legal review): whether a signed licence is kept whole for its term
- * and how long after it, and the words the person is given about it.
+ * They are kept until seven years after the licence ends (Kevin, 21
+ * December 2026); then SignedLicencesRetention clears them, for everyone.
+ * TODO(legal review): the words the person is given about it.
  *
  * Everything is written with DB::table, so the revisions don't keep a copy.
  */
@@ -46,14 +47,7 @@ class PeopleEraser implements Eraser
         $lines = [];
 
         if ($people) {
-            $ids = array_keys($people);
-            DB::table('job_people')->whereIn('id', $ids)->update([
-                'name' => self::REMOVED, 'email' => null, 'phone' => null, 'mpesa_number' => null,
-                'user_id' => null, 'updated_at' => now(),
-            ]);
-            DB::table('job_briefs')->whereIn('on_set_contact_id', $ids)->update(['on_set_contact_id' => null]);
-            DB::table('signing_codes')->whereIn('job_person_id', $ids)->delete();
-            DB::table('revisions')->where('subject_type', (new JobPerson)->getMorphClass())->whereIn('subject_id', $ids)->delete();
+            self::clearPeople(array_keys($people));
 
             $jobs = count(array_unique($people));
             $lines[] = 'their details taken off '.$jobs.' '.($jobs === 1 ? 'job' : 'jobs');
@@ -110,10 +104,29 @@ class PeopleEraser implements Eraser
             }
         })->count();
         if ($signed) {
-            $lines[] = $signed.' '.($signed === 1 ? 'signature' : 'signatures').' kept as signed, with '.($signed === 1 ? 'its' : 'their').' proof record, so the licence can still be shown';
+            $lines[] = $signed.' '.($signed === 1 ? 'signature' : 'signatures').' kept as signed, with '.($signed === 1 ? 'its' : 'their').' proof record, until seven years after the licence ends';
         }
 
         return $lines ? Str::ucfirst(implode('; ', $lines)) : null;
+    }
+
+    /**
+     * Take these people's details off their jobs: name, email, phone and
+     * M-Pesa number, with that history, their signing codes, and the contact
+     * on set if it was them. Their fees and payments stay.
+     */
+    public static function clearPeople(array $ids): void
+    {
+        if (! $ids) {
+            return;
+        }
+        DB::table('job_people')->whereIn('id', $ids)->update([
+            'name' => self::REMOVED, 'email' => null, 'phone' => null, 'mpesa_number' => null,
+            'user_id' => null, 'updated_at' => now(),
+        ]);
+        DB::table('job_briefs')->whereIn('on_set_contact_id', $ids)->update(['on_set_contact_id' => null]);
+        DB::table('signing_codes')->whereIn('job_person_id', $ids)->delete();
+        DB::table('revisions')->where('subject_type', (new JobPerson)->getMorphClass())->whereIn('subject_id', $ids)->delete();
     }
 
     /** The job people this request is about: [id => job id]. */

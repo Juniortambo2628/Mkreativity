@@ -6,6 +6,8 @@ import { P } from '../photos.js';
  * Delete your details (/privacy): anyone asks, with the email or phone they
  * used, and the people who run Mkreativity deal with it within 14 days
  * (the kit's privacy module; what goes is backend/app/Privacy/PeopleEraser.php).
+ * Signed licences are kept until seven years after they end (Kevin, 21
+ * December 2026; app/Privacy/SignedLicencesRetention.php).
  * TODO(legal review): the privacy notice itself, and the words on what is kept.
  */
 const GOES = [
@@ -14,7 +16,7 @@ const GOES = [
   'Your account, and the codes and messages we sent you',
 ];
 const STAYS = [
-  'Licences you’ve already signed stay as you signed them, with the record of signing, so everyone on the job can still show what was agreed.',
+  'Licences you’ve already signed stay as you signed them, with the record of signing, so everyone on the job can show what was agreed. Seven years after a licence ends, the names come off it.',
   'Your fee stays on the job, so the brand still knows what it owes.',
 ];
 
