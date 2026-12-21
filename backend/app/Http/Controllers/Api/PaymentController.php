@@ -46,6 +46,7 @@ class PaymentController extends Controller
                 'payments' => $p->payments->map(fn (Payment $pay) => array_filter([
                     'id' => $pay->id, 'paid_on' => $pay->paid_on->toDateString(), 'method' => $pay->method,
                     'amount' => $seesFees ? $pay->amount : null, 'reference' => $seesFees ? $pay->reference : null,
+                    'wht_certificate' => $seesFees ? $pay->wht_certificate : null,
                 ], fn ($v) => $v !== null))->values(),
             ];
             if ($seesFees) {
@@ -73,6 +74,7 @@ class PaymentController extends Controller
             'paid_on' => ['required', 'date', 'before_or_equal:'.now(config('app.local_timezone'))->toDateString()],
             'method' => ['required', Rule::in(Payment::METHODS)],
             'reference' => 'nullable|string|max:60',
+            'wht_certificate' => 'nullable|string|max:40',
         ], [
             'job_person_id.exists' => 'Choose someone on this job.',
             'amount.min' => 'Write the amount paid, in shillings.',

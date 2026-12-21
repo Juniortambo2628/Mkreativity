@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-hot-toast';
 import { PillLink } from '@okjt/site';
 import { useAuth } from '@okjt/dashboard';
 import api from '../services/api';
@@ -44,7 +45,7 @@ export default function Work() {
         ]}
       />
       {starting && <StartJob />}
-      {earnings && <Earnings />}
+      {earnings && <Earnings kraPin={data?.kra_pin} />}
       <Section eyebrow="On the go">
         {!isLoading && jobs.length === 0 ? (
           <Frost className="mx-3 max-w-2xl sm:mx-6">
@@ -112,12 +113,22 @@ function StartJob() {
   );
 }
 
-/** Your earnings for a year, as a spreadsheet: for your records and your tax return. Only your own pay. */
-function Earnings() {
+/** Your earnings for a year, as a spreadsheet set out for your tax return. Only your own pay. */
+function Earnings({ kraPin }) {
+  const queryClient = useQueryClient();
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(String(thisYear));
+  const [pin, setPin] = useState(kraPin || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const savePin = useMutation({
+    mutationFn: () => api.put('/work/kra-pin', { kra_pin: pin.trim() || null }),
+    onSuccess: (res) => {
+      setPin(res.data?.kra_pin || '');
+      toast.success(res.message || 'Saved');
+      queryClient.invalidateQueries({ queryKey: ['work'] });
+    },
+  });
   const save = async (e) => {
     e.preventDefault();
     setBusy(true); setError(null);
@@ -134,7 +145,13 @@ function Earnings() {
     <Section>
       <Frost className="mx-3 max-w-xl sm:mx-6">
         <PanelTitle className="mb-2">Your earnings</PanelTitle>
-        <p className="mb-4 text-sm leading-relaxed text-body">A spreadsheet of each job you were paid on that year: your whole fee, the tax the brand deducted, what reached you, and every payment recorded. Only your own pay. Keep it for your records and your tax return.</p>
+        <p className="mb-4 text-sm leading-relaxed text-body">A spreadsheet of your pay that year, set out for your tax return: each payment with who paid it, their KRA PIN, the tax they withheld and its certificate number; the totals by who paid you, to check against your withholding tax credits on iTax; and your fees on each job. Only your own pay.</p>
+        <form onSubmit={(e) => { e.preventDefault(); savePin.mutate(); }} className="mb-6 space-y-4">
+          <Field id="kra-pin" label="Your KRA PIN (optional)" placeholder="A123456789B" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)}
+            error={savePin.error?.response?.data?.errors?.kra_pin?.[0] || savePin.error?.response?.data?.message}
+            hint="It goes on your statement only. Nobody on a job sees it." />
+          <Btn type="submit" variant="glass" disabled={savePin.isPending || pin.trim().toUpperCase() === (kraPin || '')}>{kraPin ? 'Change it' : 'Save it'}</Btn>
+        </form>
         <form onSubmit={save} className="space-y-4">
           <Field id="earnings-year" as="select" label="Which year?" value={year} onChange={(e) => setYear(e.target.value)} error={error}>
             {[0, 1, 2, 3].map((n) => <option key={n} value={thisYear - n}>{thisYear - n}</option>)}

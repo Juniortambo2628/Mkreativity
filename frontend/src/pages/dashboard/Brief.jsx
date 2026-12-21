@@ -5,7 +5,7 @@ import api from '../../services/api';
 import { Checkbox, CheckboxGroup, SaveButton } from '../../components/AdminParts';
 
 export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X', 'Website', 'Billboards', 'Print', 'TV', 'Radio'];
-const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', purpose: '', ai_copies_asked: false, platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false, renewal_percent: '' };
+const EMPTY = { kind: '', shoot_on: '', location: '', brief: '', purpose: '', ai_copies_asked: false, platforms: [], countries: [], usage_starts_on: '', usage_ends_on: '', paid_promotion: false, exclusive: false, renewal_percent: '', brand_kra_pin: '' };
 
 /** The job's brief, and where and for how long the work may run. Every change is kept in the version history. */
 export default function Brief() {
@@ -24,7 +24,7 @@ export default function Brief() {
 
   return (
     <AdminPageLayout hero={<AdminPageHero title="Brief and usage" breadcrumb="Brief and usage" description="What the job is, and where and for how long the work may run. Everyone on the job sees this." />}>
-      <form onSubmit={(e) => { e.preventDefault(); save.run({ ...form, countries: form.countries.filter(Boolean), renewal_percent: form.renewal_percent === '' ? null : Number(form.renewal_percent) }); }} className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); save.run({ ...form, countries: form.countries.filter(Boolean), renewal_percent: form.renewal_percent === '' ? null : Number(form.renewal_percent), brand_kra_pin: form.brand_kra_pin.trim() || null }); }} className="space-y-4">
         <EditableFieldset className="space-y-4">
           <AdminSectionCard title="The job">
             <div className="grid gap-4 p-5 sm:grid-cols-3">
@@ -64,6 +64,9 @@ export default function Brief() {
                 <Checkbox label="Paid promotion allowed" checked={form.paid_promotion} onChange={set('paid_promotion')} />
                 <Checkbox label="Exclusive: the people on the job may not work for similar brands" checked={form.exclusive} onChange={set('exclusive')} />
               </div>
+              <AdminInput id="brand_kra_pin" label="The brand’s KRA PIN (optional)" placeholder="P051234567X" autoComplete="off"
+                value={form.brand_kra_pin} onChange={set('brand_kra_pin')} error={err('brand_kra_pin')} />
+              <p className="self-end pb-2 text-sm text-soft">It goes on each person’s earnings statement, with the tax the brand withheld, so they can match it on iTax.</p>
             </div>
           </AdminSectionCard>
 

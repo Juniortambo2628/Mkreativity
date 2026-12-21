@@ -67,6 +67,7 @@ class PeopleEraser implements Eraser
                 'two_factor_secret' => null,
                 'two_factor_recovery_codes' => null,
                 'two_factor_confirmed_at' => null,
+                'kra_pin' => null,
                 'current_module' => null,
                 'current_path' => null,
                 'updated_at' => now(),

@@ -12,6 +12,7 @@ use App\Models\JobPerson;
 use App\Models\LicenceVersion;
 use App\Models\Payment;
 use App\Models\RenewalReminder;
+use App\Support\KraPin;
 use App\Models\Signature;
 use App\Models\User;
 use App\Signing\Terms;
@@ -40,7 +41,8 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *   GET /work/{slug}   one job: the licence, the extras, your fee or everyone's payments, the call sheet, the contact on set
  *   PUT /work/{slug}/mpesa  your M-Pesa number on that job, for the brand to pay you directly
  *   POST /work/{slug}/contact  the contact on set's full number, when someone on the job asks to see it
- *   GET /work/earnings?year=  your earnings statement for a year (CSV): each job's fee, tax and what reached you, and the payments that year
+ *   GET /work/earnings?year=  your earnings statement for a year (CSV), set out for your tax return
+ *   PUT /work/kra-pin         your KRA PIN, for that statement
  *   GET /work/{slug}/calendar  the shoot day as a calendar file: the call sheet, and the contact on set (number masked)
  *
  * Both are open routes (no X-Workspace): each job is read in its own workspace.
@@ -62,6 +64,7 @@ class WorkController extends Controller
         return $this->successResponse([
             'first_name' => strtok(trim($user->name), ' ') ?: $user->name,
             'can_start' => (bool) $user->ownedAccount(),
+            'kra_pin' => $user->kra_pin,
             'stats' => [
                 'earned_this_year' => $persons->isEmpty() ? null : (int) Payment::withoutGlobalScopes()->whereIn('job_person_id', $persons)
                     ->whereBetween('paid_on', ["{$year}-01-01", "{$year}-12-31"])->sum('amount'),
@@ -152,37 +155,100 @@ class WorkController extends Controller
     }
 
     /**
-     * Your earnings for a year, for your own records and your tax return: on
-     * each job you were paid on that year, your whole fee, the tax the brand
-     * deducted, what reaches you, and each payment recorded (date, amount,
-     * how). Only your own, across every job you're on, closed ones too.
+     * Your earnings for a year, for your records and your tax return. Only
+     * your own pay, across every job you're on, closed ones too, counted by
+     * the day each payment reached you (Kenyan days). It sets out what a
+     * return asks for: each payment, who paid it and their KRA PIN, the tax
+     * they withheld and its certificate number; the totals by who paid you
+     * (to match the withholding tax credits on iTax); and the fees on each job.
      */
     public function earnings(Request $request): Response|JsonResponse
     {
         $data = $request->validate(['year' => 'nullable|integer|min:2020|max:2100']);
+        $user = $request->user();
         $year = (int) ($data['year'] ?? now(config('app.local_timezone'))->year);
-        $people = JobPerson::withoutGlobalScopes()->where('user_id', $request->user()->id)
-            ->with(['payments' => fn ($q) => $q->withoutGlobalScopes()->whereBetween('paid_on', ["{$year}-01-01", "{$year}-12-31"])->orderBy('paid_on')])
-            ->orderBy('id')->get()->filter(fn ($p) => $p->payments->isNotEmpty());
+        $people = JobPerson::withoutGlobalScopes()->where('user_id', $user->id)
+            ->with(['payments' => fn ($q) => $q->withoutGlobalScopes()->orderBy('paid_on')->orderBy('id')])
+            ->orderBy('id')->get()->filter(fn ($p) => $p->payments->contains(fn ($pay) => $pay->paid_on->year === $year));
         if ($people->isEmpty()) {
             return $this->errorResponse("No payments to you are recorded for {$year}.", 422);
         }
-        $jobs = Job::whereIn('id', $people->pluck('job_id'))->pluck('name', 'id');
+        $jobs = Job::whereIn('id', $people->pluck('job_id'))->get()->keyBy('id');
         $methods = ['mpesa' => 'M-Pesa', 'bank' => 'Bank', 'cash' => 'Cash', 'cheque' => 'Cheque', 'other' => 'Other'];
+        $missing = 'not given';
 
-        $rows = [["Your earnings on Mkreativity, {$year}"], ['Fees are in Kenyan shillings. Each brand pays you directly; these are the payments the job’s owners recorded.'], [],
-            ['Job', 'Your part', 'Whole fee', 'Tax deducted (%)', 'Tax deducted', 'Reaches you', "Paid in {$year}", 'Paid on', 'Amount', 'How', 'Reference']];
-        $total = 0;
+        $payments = [];
+        $byPayer = [];
+        $fees = [];
         foreach ($people as $p) {
-            $paid = (int) $p->payments->sum('amount');
-            $total += $paid;
-            $rows[] = [$jobs[$p->job_id] ?? '', ucfirst($p->part).($p->role ? ", {$p->role}" : ''), $p->total_fee, (int) $p->tax_percent, $p->tax_amount, $p->net_fee, $paid];
+            $job = $jobs[$p->job_id] ?? null;
+            [$payer, $payerPin] = $job ? CurrentWorkspace::run($job, fn () => [
+                JobPerson::where('part', 'brand')->orderBy('id')->value('name'),
+                Brief::value('brand_kra_pin'),
+            ]) : [null, null];
+            $payer = $payer ?: 'The brand on '.($job?->name ?? 'this job');
+            $rate = min(99, max(0, (int) $p->tax_percent));
+            $before = 0;
+            $paidInYear = 0;
             foreach ($p->payments as $pay) {
-                $rows[] = ['', '', '', '', '', '', '', $pay->paid_on->format('Y-m-d'), $pay->amount, $methods[$pay->method] ?? $pay->method, (string) $pay->reference];
+                if ($pay->paid_on->year < $year) {
+                    $before += $pay->amount;
+                }
+                if ($pay->paid_on->year !== $year) {
+                    continue;
+                }
+                // What you received is after the tax the brand withheld, so the
+                // amount before tax is worked back from the rate on the job.
+                $gross = (int) round($pay->amount * 100 / (100 - $rate));
+                $tax = $gross - $pay->amount;
+                $paidInYear += $pay->amount;
+                $payments[] = [$pay->paid_on->format('Y-m-d'), $job?->name ?? '', $payer, $payerPin ?: $missing, $this->partLabel($p), $gross, $rate, $tax, $pay->amount,
+                    $methods[$pay->method] ?? $pay->method, (string) $pay->reference, $pay->wht_certificate ?: ($rate ? $missing : '')];
+                $key = strtolower($payer).'|'.$payerPin;
+                $byPayer[$key] ??= [$payer, $payerPin ?: $missing, 0, 0, 0, []];
+                $byPayer[$key][2] += $gross;
+                $byPayer[$key][3] += $tax;
+                $byPayer[$key][4] += $pay->amount;
+                if ($pay->wht_certificate) {
+                    $byPayer[$key][5][] = $pay->wht_certificate;
+                }
             }
+            $fees[] = [$job?->name ?? '', $this->partLabel($p), $p->day_rate, $p->usage_fee, (int) $p->renewal_fees, $p->total_fee, $rate, $p->tax_amount, $p->net_fee,
+                $before, $paidInYear, max(0, $p->net_fee - $before - $paidInYear)];
         }
-        $rows[] = [];
-        $rows[] = ["Paid to you in {$year}", '', '', '', '', '', $total];
+        usort($payments, fn ($a, $b) => $a[0] <=> $b[0]);
+        $sum = fn (int $i) => array_sum(array_column($payments, $i));
+
+        $rows = [
+            ["Your earnings on Mkreativity, {$year}"],
+            ['Prepared for', $user->name],
+            ['Your KRA PIN', $user->kra_pin ?: 'not given: add it under Your earnings on Your work'],
+            ['Period', "1 January to 31 December {$year}, by the day each payment reached you"],
+            ['Made on', now(config('app.local_timezone'))->format('j F Y')],
+            ['Amounts are in Kenyan shillings. Each brand pays you directly; these are the payments recorded on each job.'],
+            [],
+            ['Totals for the year'],
+            ['Before tax', $sum(5)],
+            ['Tax withheld by those who paid you', $sum(7)],
+            ['Received', $sum(8)],
+            [],
+            ['By who paid you (to check against the withholding tax credits on iTax)'],
+            ['Paid by', 'Their KRA PIN', 'Before tax', 'Tax withheld', 'Received', 'Withholding certificates'],
+            ...array_map(fn ($r) => [$r[0], $r[1], $r[2], $r[3], $r[4], implode('; ', array_unique($r[5]))], array_values($byPayer)),
+            [],
+            ['Each payment'],
+            ['Paid on', 'Job', 'Paid by', 'Their KRA PIN', 'Your part', 'Before tax', 'Tax withheld (%)', 'Tax withheld', 'Received', 'How', 'Reference', 'Withholding certificate'],
+            ...$payments,
+            [],
+            ['Your fees on these jobs'],
+            ['Job', 'Your part', 'Day rate', 'Usage fee', 'Renewal fees', 'Whole fee', 'Tax withheld (%)', 'Tax withheld', 'Reaches you', 'Received before '.$year, "Received in {$year}", 'Still to come'],
+            ...$fees,
+            [],
+            ['How these are worked out'],
+            ['Each payment records what reached you. The amount before tax is worked back from the withholding tax rate on the job, to the shilling: received × 100 ÷ (100 − rate).'],
+            ['The withholding certificates the brands get from KRA are the record that counts: check these figures against them, and ask the brand for any certificate that’s missing.'],
+        ];
+        // TODO(legal review): any wording that reads as tax advice waits on the review; this states only how the figures are made.
 
         $csv = "\u{FEFF}".implode("\r\n", array_map(fn ($r) => implode(',', array_map([self::class, 'cell'], $r)), $rows))."\r\n";
 
@@ -190,6 +256,21 @@ class WorkController extends Controller
             'Content-Type' => 'text/csv; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="mkreativity-earnings-'.$year.'.csv"',
         ]);
+    }
+
+    /** Your KRA PIN, for your earnings statement: yours to enter, kept encrypted, and never shown to anyone else. */
+    public function kraPin(Request $request): JsonResponse
+    {
+        $data = $request->validate(['kra_pin' => ['nullable', 'string', 'regex:'.KraPin::PATTERN]], ['kra_pin.regex' => KraPin::MESSAGE]);
+        $pin = KraPin::normalise($data['kra_pin'] ?? null);
+        $request->user()->forceFill(['kra_pin' => $pin])->save();
+
+        return $this->successResponse(['kra_pin' => $pin], $pin ? 'Saved. It goes on your earnings statement.' : 'Taken off.');
+    }
+
+    private function partLabel(JobPerson $p): string
+    {
+        return ucfirst($p->part).($p->role ? ", {$p->role}" : '');
     }
 
     /** One CSV cell: quoted when it must be, and never read as a formula by a spreadsheet. */

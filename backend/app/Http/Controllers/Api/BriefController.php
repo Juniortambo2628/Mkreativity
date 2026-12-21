@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Brief;
+use App\Support\KraPin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -36,11 +37,16 @@ class BriefController extends Controller
             'paid_promotion' => 'boolean',
             'exclusive' => 'boolean',
             'renewal_percent' => 'nullable|integer|min:0|max:500',
+            'brand_kra_pin' => ['nullable', 'string', 'regex:'.KraPin::PATTERN],
         ], [
             'usage_ends_on.after_or_equal' => 'The usage has to end on or after the day it starts.',
+            'brand_kra_pin.regex' => KraPin::MESSAGE,
             'renewal_percent.*' => 'Write the renewal fee as a whole percent of each person’s fee, like 110.',
         ]);
 
+        if (isset($data['brand_kra_pin'])) {
+            $data['brand_kra_pin'] = KraPin::normalise($data['brand_kra_pin']);
+        }
         $brief = Brief::first() ?? new Brief;
         $brief->fill($data)->save();
 

@@ -23,7 +23,7 @@ class Payment extends Model
 
     protected string $revisionModule = 'payments';
 
-    protected $fillable = ['job_person_id', 'amount', 'paid_on', 'method', 'reference', 'recorded_by'];
+    protected $fillable = ['job_person_id', 'amount', 'paid_on', 'method', 'reference', 'wht_certificate', 'recorded_by'];
 
     protected function casts(): array
     {
