@@ -53,6 +53,11 @@ $config['workspace']['open_routes'] = [
     'api/admin/overview',
     'api/admin/privacy',
     'api/admin/privacy/*',
+    'api/admin/plans',
+    'api/admin/plans/*',
+    'api/plan',
+    'api/plan/*',
+    'api/brand-logo/*',
 ];
 // Someone's details, deleted at their request: the kit's contact messages,
 // then Mkreativity's own (app/Privacy/PeopleEraser.php).
@@ -77,6 +82,15 @@ $config['switches']['sms'] = [
     'label' => 'Signing codes by text',
     'description' => 'Signers can get their one-time code by text, to the phone the job has for them, as well as by email.',
     'default' => (bool) env('OKJT_SWITCH_SMS', false),
+];
+// Plans (config/plans.php): off until the legal review clears pricing. While
+// off, nothing is limited and no link is branded. Plans are given by hand at
+// /admin/plans; nothing is sold.
+$config['billing']['settings_from'] = 'plans';
+$config['switches']['plans'] = [
+    'label' => 'Plans',
+    'description' => 'Each account works within its plan (jobs a month, people on a job, seats and viewers), and Pro and Studio links carry their own logo.',
+    'default' => (bool) env('OKJT_SWITCH_PLANS', false),
 ];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];

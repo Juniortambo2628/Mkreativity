@@ -64,6 +64,8 @@ class WorkController extends Controller
         return $this->successResponse([
             'first_name' => strtok(trim($user->name), ' ') ?: $user->name,
             'can_start' => (bool) $user->ownedAccount(),
+            // Your plan (Your plan on /jobs), once plans are on.
+            'plans_on' => \App\Billing\PlanRules::on(),
             'kra_pin' => $user->kra_pin,
             'stats' => [
                 'earned_this_year' => $persons->isEmpty() ? null : (int) Payment::withoutGlobalScopes()->whereIn('job_person_id', $persons)

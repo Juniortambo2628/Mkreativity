@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Billing\PlanRules;
 use App\Models\Brief;
 use App\Models\CallSheetItem;
 use App\Models\Job;
@@ -58,6 +59,10 @@ class JobController extends Controller
         $account = $request->user()->ownedAccount();
         if (! $account) {
             return $this->forbiddenResponse('Only an account\'s owners start new jobs.');
+        }
+        PlanRules::ensureNewJob($account);
+        if ($from) {
+            PlanRules::ensureAccountFeature($account, 'past_jobs');
         }
 
         $slug = Str::slug($validated['name']) ?: Str::lower(Str::random(8));

@@ -184,6 +184,21 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   enter, kept encrypted, and on your statement only; the brand's KRA PIN is
   on the brief and the certificate number on each payment, entered by the
   owner (PR 15, PR 16).
+* Plans (`config/plans.php`, `app/Billing/PlanRules.php`): Free, Pay as you
+  go (one job), Pro, Studio and Creator Pro, as in "Mkreativity: how it could
+  earn" (Kevin, 21 December 2026). Off until the `plans` switch is on
+  (`OKJT_SWITCH_PLANS`), and while off nothing is limited and no link is
+  branded. Once on: new jobs a month and people on a job; seats are the
+  people who run an account's jobs (owners and editors), viewers apart, and
+  models, creators and crew never count; renewing in one step, reminders to
+  sign and to pay, starting from a past job and people you know are Pro's;
+  on Pro the account's name and logo are on its jobs' links and signing
+  pages, on Studio its colour too, always with "Made with Mkreativity" at
+  the foot. Every licence keeps its MKR- number and the line to check it,
+  and signing, your own fee and the licence check are free on every plan.
+  Plans are given by hand by superadmins at `/admin/plans` (until a date,
+  extra seats, a job paid as you go); nothing is sold or charged until
+  Kevin decides on billing, and prices wait on the legal review (PR 18).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

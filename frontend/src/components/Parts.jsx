@@ -154,18 +154,35 @@ export function AppPage({ image, children }) {
   );
 }
 
-/* Phone pages (signing, shoot day...): a huge photo card, then glass panels. */
-export function Phone({ image, eyebrow, title, step, children }) {
+/*
+ * Phone pages (signing, shoot day...): a huge photo card, then glass panels.
+ * `brand` (a job's link on Pro and Studio): the brand's logo or name at the
+ * top, its colour as a thin line under it (Studio), and "Made with
+ * Mkreativity" kept at the foot.
+ */
+export function Phone({ image, eyebrow, title, step, brand, children }) {
   return (
     <div className="okjt-site min-h-screen text-body">
       <div className="buni-bg" style={{ backgroundImage: `url(${image})` }} />
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between px-4">
-        <Link to="/"><img src="/brand/logo-light.svg" alt="Mkreativity" className="h-5" /></Link>
-        <span className="frost rounded-full px-4 py-1.5 text-xs text-ink">{step}</span>
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 px-4">
+        {brand ? (
+          <span className="flex min-w-0 flex-col gap-1.5">
+            {brand.logo_url
+              ? <img src={brand.logo_url} alt={brand.name || 'The brand running this job'} className="h-7 max-w-[11rem] object-contain object-left" />
+              : <span className={`${PANEL_TITLE} truncate`}>{brand.name}</span>}
+            {brand.accent && <span aria-hidden="true" className="h-0.5 w-10 rounded-full" style={{ backgroundColor: brand.accent }} />}
+          </span>
+        ) : <Link to="/"><img src="/brand/logo-light.svg" alt="Mkreativity" className="h-5" /></Link>}
+        <span className="frost shrink-0 rounded-full px-4 py-1.5 text-xs text-ink">{step}</span>
       </header>
       <main className="mx-auto max-w-md space-y-3 px-3 pb-10">
         <HugeCard image={image} meta={[eyebrow]} title={title} titleClass={PHONE_TITLE} as="h1" className="!h-[62svh]" />
         {children}
+        {brand && (
+          <Link to="/" className="flex items-center justify-center gap-2 pt-4 text-xs text-muted">
+            Made with <img src="/brand/logo-light.svg" alt="Mkreativity" className="h-3.5" />
+          </Link>
+        )}
       </main>
     </div>
   );

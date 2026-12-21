@@ -5,10 +5,10 @@ import { toast } from 'react-hot-toast';
 import { PillLink } from '@okjt/site';
 import { useAuth } from '@okjt/dashboard';
 import api from '../services/api';
-import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, Pill, Section } from '../components/Parts.jsx';
+import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, Pill, Row, Section } from '../components/Parts.jsx';
 import { HugeCard, Stagger, StaggerItem } from '../motion.jsx';
 import { P } from '../photos.js';
-import { kes } from '../format';
+import { day, kes } from '../format';
 import { openWorkspace, useWorkspaces } from '../workspace';
 import { download } from '../download';
 import { workLead, workLine, workTag } from '../work';
@@ -21,6 +21,7 @@ export default function Work() {
   const { logout, user } = useAuth();
   const [starting, setStarting] = useState(false);
   const [earnings, setEarnings] = useState(false);
+  const [plan, setPlan] = useState(false);
   const jobs = data?.jobs || [];
   const s = data?.stats;
 
@@ -33,6 +34,7 @@ export default function Work() {
         actions={data && <>
           {data.can_start && <Btn onClick={() => setStarting((v) => !v)} aria-expanded={starting}>Start a job</Btn>}
           {s?.earned_this_year != null && <Btn variant="glass" onClick={() => setEarnings((v) => !v)} aria-expanded={earnings}>Your earnings</Btn>}
+          {data.plans_on && data.can_start && <Btn variant="glass" onClick={() => setPlan((v) => !v)} aria-expanded={plan}>Your plan</Btn>}
           <PillLink to="/check" variant="glass" size="lg">Check a contract</PillLink>
           {user?.is_superadmin && <PillLink to="/admin" variant="glass" size="lg">At a glance</PillLink>}
           <Btn variant="glass" onClick={logout}>Sign out</Btn>
@@ -46,6 +48,7 @@ export default function Work() {
       />
       {starting && <StartJob />}
       {earnings && <Earnings kraPin={data?.kra_pin} />}
+      {plan && <YourPlan />}
       <Section eyebrow="On the go">
         {!isLoading && jobs.length === 0 ? (
           <Frost className="mx-3 max-w-2xl sm:mx-6">
@@ -159,6 +162,77 @@ function Earnings({ kraPin }) {
           <Btn type="submit" disabled={busy}>Download</Btn>
         </form>
       </Frost>
+    </Section>
+  );
+}
+
+const of = (used, max) => (max == null ? `${used}, no limit` : `${used} of ${max}`);
+
+/**
+ * Your plan (once plans are on), for the owner of an account: what it
+ * includes and what is used, and on Pro and Studio your brand for your jobs'
+ * links. Plans are given by hand for now; no prices until the legal review.
+ */
+function YourPlan() {
+  const queryClient = useQueryClient();
+  const { data: p } = useQuery({ queryKey: ['plan'], queryFn: () => api.get('/plan').then((res) => res.data) });
+  const [name, setName] = useState(null);
+  const [accent, setAccent] = useState(null);
+  const [logo, setLogo] = useState(null);
+  const save = useMutation({
+    mutationFn: (extra = {}) => {
+      const form = new FormData();
+      form.append('name', name ?? p?.brand?.name ?? '');
+      if (p?.can_colour) form.append('accent', accent ?? p?.brand?.accent ?? '');
+      if (logo) form.append('logo', logo);
+      if (extra.removeLogo) form.append('remove_logo', '1');
+      return api.post('/plan/brand', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
+    onSuccess: (res) => {
+      toast.success(res.message || 'Saved');
+      setLogo(null);
+      queryClient.invalidateQueries({ queryKey: ['plan'] });
+    },
+  });
+  if (!p?.plan) return null;
+  const err = (f) => save.error?.response?.data?.errors?.[f]?.[0];
+
+  return (
+    <Section>
+      <div className="mx-3 grid max-w-4xl gap-5 sm:mx-6 lg:grid-cols-2">
+        <Frost>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <PanelTitle>Your plan</PanelTitle>
+            <Pill tone="info">{p.plan.name}{p.plan.expires_on ? ` until ${day(p.plan.expires_on)}` : ''}</Pill>
+          </div>
+          <Row k="New jobs" v={`${of(p.used.jobs_per_month, p.limits.jobs_per_month)} this month`} />
+          <Row k="People on a job" v={p.limits.people_per_job == null ? 'No limit' : `Up to ${p.limits.people_per_job}`} />
+          <Row k="Running your jobs" v={`${of(p.used.seats, p.limits.seats)} owners and editors${p.plan.extra_seats ? `, with ${p.plan.extra_seats} extra` : ''}`} />
+          <Row k="Viewers" v={of(p.used.viewers, p.limits.viewers)} />
+          <p className="mt-4 text-sm leading-relaxed text-body">Models, creators and crew sign from the link and never count. Signing, each person’s own fee and the licence check are free on every plan. To change your plan, ask the Mkreativity team.</p>
+        </Frost>
+        <Frost>
+          <PanelTitle className="mb-3">What it includes</PanelTitle>
+          {p.features.map((f) => <Row key={f.key} k={f.name} v={f.included ? 'Included' : 'Not on your plan'} />)}
+        </Frost>
+        <Frost className="lg:col-span-2">
+          <PanelTitle className="mb-2">Your brand on your links</PanelTitle>
+          {p.can_brand ? (
+            <form onSubmit={(e) => { e.preventDefault(); save.mutate({}); }} className="space-y-4">
+              <p className="text-sm leading-relaxed text-body">Your name and logo go at the top of each job’s link and signing page, with a small “Made with Mkreativity” at the foot. Every licence keeps its MKR- number and the line to check it.</p>
+              <Field id="brand-name" label="Your name on the link" maxLength={80} value={name ?? p.brand?.name ?? ''} onChange={(e) => setName(e.target.value)} error={err('name')} />
+              {p.can_colour && <Field id="brand-accent" label="Your colour" placeholder="#C8A24A" value={accent ?? p.brand?.accent ?? ''} onChange={(e) => setAccent(e.target.value)} error={err('accent')} hint="A hex code. It shows as a thin line under your logo." />}
+              <Field id="brand-logo" type="file" accept="image/png,image/jpeg,image/webp" label="Your logo" onChange={(e) => setLogo(e.target.files?.[0] || null)} error={err('logo')}
+                hint="A PNG, JPG or WebP of up to 1 MB. Light letters read best on the dark pages." />
+              {p.brand?.logo_url && <img src={p.brand.logo_url} alt="Your logo as it shows now" className="h-8 max-w-[12rem] object-contain object-left" />}
+              <div className="flex flex-wrap gap-3">
+                <Btn type="submit" disabled={save.isPending}>Save your brand</Btn>
+                {p.brand?.logo_url && <Btn type="button" variant="glass" disabled={save.isPending} onClick={() => save.mutate({ removeLogo: true })}>Take the logo off</Btn>}
+              </div>
+            </form>
+          ) : <p className="text-sm leading-relaxed text-body">Your logo and name on your jobs’ links come with Pro and Studio. Until then your links carry Mkreativity’s logo.</p>}
+        </Frost>
+      </div>
     </Section>
   );
 }

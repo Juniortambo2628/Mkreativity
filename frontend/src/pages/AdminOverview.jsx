@@ -29,6 +29,7 @@ export default function AdminOverview() {
         lead={isError ? 'This didn’t load. Try again in a moment.' : 'How Mkreativity stands today: the jobs on it, the licences in force, and what needs you. No one’s personal details are shown here.'}
         actions={<>
           <PillLink to="/privacy/requests" variant="glass" size="lg">Requests to delete</PillLink>
+          <PillLink to="/admin/plans" variant="glass" size="lg">Plans</PillLink>
           <PillLink to="/jobs" variant="glass" size="lg">Your work</PillLink>
         </>}
         stats={o && [
