@@ -99,6 +99,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::put('/call-sheet/{item}', [CallSheetController::class, 'update']);
     Route::delete('/call-sheet/{item}', [CallSheetController::class, 'destroy']);
     Route::get('/people', [JobPersonController::class, 'index']);
+    Route::get('/people/known', [JobPersonController::class, 'known']);
     Route::post('/people', [JobPersonController::class, 'store']);
     Route::put('/people/{person}', [JobPersonController::class, 'update']);
     Route::delete('/people/{person}', [JobPersonController::class, 'destroy']);
