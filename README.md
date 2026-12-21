@@ -42,6 +42,11 @@ cd backend && php artisan test
 cd frontend && npm test && npm run build
 ```
 ```bash
+cd frontend && npm run e2e    # every page on a phone and a laptop: errors, sideways scrolling, broken words, contrast
+```
+
+The phone checks need the demo job (`DemoJobSeeder`) and use the API and app above if they're running, or start them. They run on every pull request too.
+```bash
 bash deploy/tests/bootstrap-vps.test.sh
 ```
 ```bash

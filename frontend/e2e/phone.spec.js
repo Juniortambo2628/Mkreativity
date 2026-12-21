@@ -1,0 +1,115 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Every page on a phone: it loads without errors, nothing scrolls sideways,
+ * no heading breaks inside a word, and words stand out from what's behind
+ * them (axe's colour contrast, WCAG AA). Still mode (?shot=1), so motion
+ * doesn't move things mid-check.
+ */
+const auth = () => JSON.parse(readFileSync(resolve(import.meta.dirname, '.auth.json'), 'utf8'));
+
+const PUBLIC = ['/', '/verify', '/demo/sign', '/advocates', '/check', '/sign-in', '/sign-up'];
+const LINK = (a) => [`/j/${a.link}`];
+const SIGNER = (a) => ['/jobs', `/jobs/${a.slug}`, `/jobs/${a.slug}/day`];
+const DASHBOARD = ['/dashboard', '/dashboard/brief', '/dashboard/people', '/dashboard/call-sheet', '/dashboard/extras', '/dashboard/signing', '/dashboard/payments', '/dashboard/notes'];
+
+async function signIn(page, token) {
+  await page.addInitScript((t) => {
+    localStorage.setItem('auth_token', t);
+    localStorage.setItem('workspace', 'coastal-linen-demo');
+    localStorage.setItem('admin-tutorial-complete', 'true');
+  }, token);
+}
+
+async function open(page, path) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${path}${path.includes('?') ? '&' : '?'}shot=1`);
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  return errors;
+}
+
+/** Words in headings that the browser had to split across two lines. */
+const brokenWords = (page) => page.evaluate(() => {
+  const broken = [];
+  for (const h of document.querySelectorAll('h1, h2, h3')) {
+    const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const m of node.textContent.matchAll(/\S+/g)) {
+        const r = document.createRange();
+        r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+        const tops = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+        if (tops.size > 1) broken.push(m[0]);
+      }
+    }
+  }
+  return broken;
+});
+
+const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+async function contrast(page) {
+  const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+  return violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message ?? v.help}`));
+}
+
+async function check(page, path) {
+  const errors = await open(page, path);
+  expect(errors, 'page errors').toEqual([]);
+  expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
+  expect(await brokenWords(page), 'headings broken inside a word').toEqual([]);
+  expect(await contrast(page), 'words that don’t stand out').toEqual([]);
+}
+
+test.describe('public pages', () => {
+  for (const path of PUBLIC) test(path, async ({ page }) => check(page, path));
+});
+
+test.describe('the job’s link', () => {
+  test('link', async ({ page }) => { for (const path of LINK(auth())) await check(page, path); });
+});
+
+test.describe('someone on the job', () => {
+  for (const [i, name] of ['your work', 'one job', 'shoot day'].entries()) {
+    test(name, async ({ page }) => { const a = auth(); await signIn(page, a.signer); await check(page, SIGNER(a)[i]); });
+  }
+});
+
+test.describe('the job’s dashboard', () => {
+  for (const path of DASHBOARD) test(path, async ({ page }) => { await signIn(page, auth().owner); await check(page, path); });
+});
+
+/**
+ * The menu panel's words against the panel itself. Measured here rather than
+ * by axe: over the see-through, blurred top bar axe can't tell what is behind
+ * the words, and leaves them unchecked.
+ */
+const menuContrast = (page) => page.locator('header nav.bg-surface').evaluate((nav) => {
+  const rgb = (c) => c.match(/[\d.]+/g).map(Number);
+  const lum = ([r, g, b]) => [r, g, b].map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const over = (top, under) => { const [r, g, b, a = 1] = rgb(top); return a >= 1 ? [r, g, b] : [r, g, b].map((v, i) => v * a + under[i] * (1 - a)); };
+  const page = rgb(getComputedStyle(document.body).backgroundColor);
+  const panel = over(getComputedStyle(nav).backgroundColor, page.length >= 3 ? page : [7, 5, 4]);
+  return [...nav.querySelectorAll('a')].map((a) => {
+    const own = getComputedStyle(a).backgroundColor;
+    const behind = rgb(own)[3] === 0 ? panel : over(own, panel);
+    return { link: a.textContent.trim(), ratio: Math.round(ratio(over(getComputedStyle(a).color, behind), behind) * 100) / 100 };
+  });
+});
+
+test.describe('the phone menu', () => {
+  for (const path of ['/', '/verify']) {
+    test(`opens readable on ${path}`, async ({ page }) => {
+      await open(page, path);
+      await page.getByRole('button', { name: 'Open menu' }).click();
+      await expect(page.locator('header nav.bg-surface').getByRole('link', { name: 'Check a licence' })).toBeVisible();
+      const hard = (await menuContrast(page)).filter((l) => l.ratio < 4.5);
+      expect(hard, 'menu words below 4.5 to 1').toEqual([]);
+    });
+  }
+});
