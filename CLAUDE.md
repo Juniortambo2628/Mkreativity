@@ -25,6 +25,14 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   prototype has them. The other pages share its look. One change, Kevin's
   (18 December 2026): the "Where it started" section is now "What the
   research found", from the Buni Research Tracker, not Kevin's own story.
+  Kevin's second (21 December 2026): on a phone the hero's title, words,
+  buttons and numbers fit the first screen (`HERO_BOX`, `HERO_LEAD` in
+  `ui.js`), and the top bar's logo is smaller.
+* The landing pages in the top bar, How it works (`/how-it-works`),
+  Models, Creators and Organisers and brands (`/organisers`), are one page
+  (`pages/Landing.jsx`) built from the home page's pieces, with their words
+  in `src/landing.js`. They say only what the app does today. The licence's
+  parts and how a job runs are shared with the home page (`src/story.js`).
 * One style per shared role, in `frontend/src/ui.js` (titles, huge cards,
   card meta/title/text, panel titles, tags, buttons, stat numbers, radius,
   gutter). No one-off styles.

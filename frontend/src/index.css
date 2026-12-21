@@ -181,11 +181,11 @@ footer a:hover > img { filter: none; }
 [role='tabpanel'] > dl dd { margin: 0 0 0.35rem; font-size: clamp(1.75rem, 3.2vw, 2.75rem); line-height: 1.05; color: #f3d9a0; }
 [role='tabpanel'] > dl dt { font-size: 0.8125rem; line-height: 1.35; color: rgb(255 255 255 / 0.78); }
 
-/* A bigger top bar: larger logo and links. */
-.okjt-site-nav img { height: 3rem; }
+/* The top bar: the logo kept modest (Kevin, 21 December 2026), the links a little larger. */
+.okjt-site-nav img { height: 1.75rem; }
 .okjt-site-nav nav :is(a, button) { font-size: 0.875rem; }
 .okjt-site-nav > div > div :is(a) { font-size: 0.875rem; }
-@media (min-width: 64rem) { .okjt-site-nav img { height: 3.5rem; } }
+@media (min-width: 64rem) { .okjt-site-nav img { height: 2.25rem; } }
 
 /* Filled controls get a gold hairline so they read on the dark page. */
 .bg-fill {

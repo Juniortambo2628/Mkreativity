@@ -12,6 +12,7 @@ import Home from './pages/Home';
 const Verify = lazy(() => import('./pages/Verify'));
 const DemoSign = lazy(() => import('./pages/DemoSign'));
 const NotReady = lazy(() => import('./pages/NotReady'));
+const Landing = lazy(() => import('./pages/Landing'));
 const JobLink = lazy(() => import('./pages/JobLink'));
 const JobSign = lazy(() => import('./pages/JobSign'));
 
@@ -38,7 +39,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 /**
- * Mkreativity: the public pages (/, /verify, the /demo/sign example), signing in and up, your work
+ * Mkreativity: the public pages (/, the landing pages, /verify, the /demo/sign example), signing in and up, your work
  * (/jobs: every job, one job, its shoot day) and the dashboard of the job you open (/dashboard).
  */
 export default function App() {
@@ -51,6 +52,7 @@ export default function App() {
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                {['/how-it-works', '/models', '/creators', '/organisers'].map((p) => <Route key={p} path={p} element={<Landing path={p} />} />)}
                 <Route path="/verify" element={<Verify />} />
                 <Route path="/verify/:number" element={<Verify />} />
                 <Route path="/demo/sign" element={<DemoSign />} />
