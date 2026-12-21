@@ -68,6 +68,7 @@ $config['privacy']['retention'] = [
     Okjt\Kit\Messaging\MessageLogRetention::class,
     App\Privacy\HistoryRetention::class,
     App\Privacy\SignInCodesRetention::class,
+    App\Privacy\MisuseReportsRetention::class,
 ];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];

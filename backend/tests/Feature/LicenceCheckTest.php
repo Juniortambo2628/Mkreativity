@@ -5,11 +5,15 @@ namespace Tests\Feature;
 use App\Models\Account;
 use App\Models\Job;
 use App\Models\LicenceVersion;
+use App\Models\MisuseReport;
+use App\Notifications\MisuseReportNotification;
+use App\Privacy\MisuseReportsRetention;
 use App\Models\Signature;
 use App\Models\User;
 use App\Signing\LicenceNumber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /** The public licence check (/verify): a licence's number, and what anyone with it can see. */
@@ -146,5 +150,53 @@ class LicenceCheckTest extends TestCase
         $version = $this->version();
         Job::where('id', $version->job_id)->update(['status' => 'suspended']);
         $this->check(LicenceNumber::for($version))->assertNotFound();
+    }
+
+    public function test_someone_reports_misuse_and_only_the_jobs_owners_hear(): void
+    {
+        Notification::fake();
+        $version = $this->version();
+        $editor = User::create(['name' => 'Editor', 'email' => 'editor@example.com', 'password' => 'secret-password']);
+        $editor->setRoleIn(Job::find($version->job_id), 'editor');
+        $number = LicenceNumber::for($version);
+
+        $this->postJson("/api/licences/{$number}/reports", ['where' => 'https://example.com/billboard', 'note' => 'Example: a billboard on Mombasa Road.', 'email' => 'reporter@example.com'])
+            ->assertCreated()->assertJsonPath('message', 'Thank you. The job’s owners have it, and they’ll take it from here.');
+
+        $report = MisuseReport::sole();
+        $this->assertSame([$version->job_id, $version->id, 'reporter@example.com'], [$report->job_id, $report->licence_version_id, $report->email]);
+        Notification::assertSentTo($this->owner, MisuseReportNotification::class, function ($n) use ($number) {
+            $mail = implode("\n", $n->toMail($this->owner)->introLines);
+
+            return $n->number === $number && $n->status === 'unsigned' && str_contains($mail, 'https://example.com/billboard')
+                && str_contains($mail, 'reporter@example.com') && str_contains($mail, 'shouldn’t be running');
+        });
+        Notification::assertNotSentTo($editor, MisuseReportNotification::class);
+        // The dashboard's bell says where, never who reported it.
+        $bell = \DB::table('notifications')->where('type', 'MisuseReported')->value('data');
+        $this->assertStringContainsString('billboard', $bell);
+        $this->assertStringNotContainsString('reporter@', $bell);
+    }
+
+    public function test_a_report_needs_where_and_a_real_licence(): void
+    {
+        Notification::fake();
+        $number = LicenceNumber::for($this->version());
+        $this->postJson("/api/licences/{$number}/reports", ['note' => 'Seen it'])->assertStatus(422)
+            ->assertJsonPath('errors.where.0', 'Say where you saw it: a link, or the place and the day.');
+        $this->postJson('/api/licences/MKR-00000-00000/reports', ['where' => 'Somewhere'])->assertNotFound();
+        $this->assertSame(0, MisuseReport::count());
+        Notification::assertNothingSent();
+    }
+
+    public function test_reports_are_deleted_after_a_year(): void
+    {
+        Notification::fake();
+        $number = LicenceNumber::for($this->version());
+        $this->postJson("/api/licences/{$number}/reports", ['where' => 'Example: a poster'])->assertCreated();
+        $this->assertSame(0, (new MisuseReportsRetention)->due());
+        $this->travel(366)->days();
+        $this->assertSame(1, (new MisuseReportsRetention)->purge());
+        $this->assertSame(0, MisuseReport::count());
     }
 }

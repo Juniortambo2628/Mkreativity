@@ -14,7 +14,7 @@ const LICENCE = {
   ai_copies: { asked: true, yes: 1 }, extras: 2, draft_wording: true,
 };
 let answer = { data: LICENCE };
-vi.mock('../services/api', () => ({ default: { get: vi.fn(() => (answer ? Promise.resolve(answer) : Promise.reject(new Error('404')))) } }));
+vi.mock('../services/api', () => ({ default: { get: vi.fn(() => (answer ? Promise.resolve(answer) : Promise.reject(new Error('404')))), post: vi.fn(() => Promise.resolve({ data: null })) } }));
 import api from '../services/api';
 vi.mock('@okjt/dashboard', async (real) => ({ ...(await real()), useAuth: () => ({ isAuthenticated: false }) }));
 
@@ -70,5 +70,18 @@ describe('the licence check', () => {
     show('/verify/MKR-00000-00000');
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('No licencewith that number.'));
     expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
+  });
+
+  it('lets anyone report misuse to the job’s owners', async () => {
+    answer = { data: LICENCE };
+    show('/verify/MKR-53BF5-1B347');
+    fireEvent.click(await screen.findByRole('button', { name: 'Report misuse' }));
+    expect(screen.getByRole('button', { name: 'Send the report' })).toBeDisabled();
+    expect(screen.getByText('Only the job’s owners see it, so they can answer you. Reports are deleted after a year.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Where you saw it'), { target: { value: 'https://example.com/billboard' } });
+    fireEvent.change(screen.getByLabelText('What you noticed (optional)'), { target: { value: 'Example: a billboard' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send the report' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Thank you. The job’s owners have it'));
+    expect(api.post).toHaveBeenCalledWith('/licences/MKR-53BF5-1B347/reports', { where: 'https://example.com/billboard', note: 'Example: a billboard', email: '' });
   });
 });

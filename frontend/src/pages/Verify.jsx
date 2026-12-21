@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ShieldCheck, Upload } from 'lucide-react';
 import { Container, Eyebrow, SiteLayout } from '@okjt/site';
 import { LiveHero, BlurWords, Reveal } from '../motion.jsx';
@@ -16,7 +16,9 @@ import { day, headCount, list } from '../format';
  * may run, where and until when. No personal details: only the parties
  * (brand, agency), how many people and how many have signed.
  * TODO(legal review): who issues the documents, and how that's named here.
- * TODO: "Check a photo or video" and "Report misuse" (shown on the example).
+ * Anyone who saw the work running where it may not can report it: the job's
+ * owners get it by email (backend LicenceCheckController::report).
+ * TODO: "Check a photo or video" (shown on the example).
  */
 
 // What a check shows, on an invented licence (as the prototype has it).
@@ -142,9 +144,44 @@ function Result({ number }) {
             <PanelTitle>{s.panel}</PanelTitle>
           </div>
           {rowsFor(l).map(([k, v]) => <Row key={k} k={k} v={v} />)}
+          <Report number={l.number} />
           <p className="mt-6 text-sm text-soft">Another licence? <Link to="/verify" className="text-accent underline underline-offset-4">Check a different number</Link></p>
         </Frost>
       </Section>
     </>
+  );
+}
+
+/** Saw the work somewhere it may not run? Tell the job's owners. */
+function Report({ number }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ where: '', note: '', email: '' });
+  const send = useMutation({ mutationFn: () => api.post(`/licences/${encodeURIComponent(number)}/reports`, form) });
+  const errors = send.error?.response?.data?.errors || {};
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  if (send.isSuccess) {
+    return <p role="status" className="mt-6 text-sm leading-relaxed text-body">Thank you. The job’s owners have it, and they’ll take it from here.</p>;
+  }
+  if (!open) {
+    return (
+      <div className="mt-6">
+        <Btn variant="glass" onClick={() => setOpen(true)}><AlertTriangle className="h-4 w-4" aria-hidden="true" />Report misuse</Btn>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); send.mutate(); }} noValidate className="mt-8 space-y-6 border-t border-white/10 pt-6">
+      <p className="text-sm leading-relaxed text-body">Seen this work somewhere the licence doesn’t allow, or after it ended? Tell the job’s owners. Mkreativity passes it on as you write it.</p>
+      <Field id="report-where" label="Where you saw it" placeholder="A link, or the place and the day" value={form.where} onChange={set('where')} error={errors.where?.[0]} maxLength={300} required />
+      <Field id="report-note" as="textarea" rows={3} label="What you noticed (optional)" value={form.note} onChange={set('note')} error={errors.note?.[0]} maxLength={1000} />
+      <Field id="report-email" type="email" label="Your email (optional)" value={form.email} onChange={set('email')} error={errors.email?.[0]}
+        hint="Only the job’s owners see it, so they can answer you. Reports are deleted after a year." />
+      {send.isError && !Object.keys(errors).length && <p className="text-sm text-[#f6b8a8]">{send.error?.response?.data?.message || 'That didn’t go through. Try again in a moment.'}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Btn type="submit" disabled={send.isPending || !form.where.trim()}>Send the report</Btn>
+        <Btn variant="glass" onClick={() => setOpen(false)}>Not now</Btn>
+      </div>
+    </form>
   );
 }
