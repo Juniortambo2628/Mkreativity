@@ -67,8 +67,10 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
 
     // Your work: every job you're on, as the team or as someone in it, and one job in full.
     Route::get('/work', [WorkController::class, 'index']);
+    Route::get('/work/earnings', [WorkController::class, 'earnings'])->middleware('throttle:20,1');
     Route::get('/work/{slug}', [WorkController::class, 'show']);
     Route::put('/work/{slug}/mpesa', [WorkController::class, 'mpesa'])->middleware('throttle:10,1');
+    Route::get('/work/{slug}/calendar', [WorkController::class, 'calendar'])->middleware('throttle:20,1');
     Route::post('/work/{slug}/contact', [WorkController::class, 'revealContact'])->middleware('throttle:10,1');
     Route::get('/jobs', [JobController::class, 'index']);
     Route::post('/jobs', [JobController::class, 'store'])->middleware('throttle:10,1,new-workspace');
@@ -128,6 +130,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     // Its licence: versions to sign, who has signed, and the proof records.
     Route::get('/licence', [LicenceController::class, 'index']);
     Route::post('/licence', [LicenceController::class, 'store'])->middleware('throttle:10,1,licence');
+    Route::post('/licence/remind', [LicenceController::class, 'remind'])->middleware('throttle:10,1,licence');
     Route::post('/licence/renew', [LicenceController::class, 'renew'])->middleware('throttle:10,1,licence');
     Route::get('/licence/signatures/{signature}', [LicenceController::class, 'proof']);
 

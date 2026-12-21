@@ -64,7 +64,9 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | Dashboard: sidebar, roles, modules | `frontend/src/dashboard.config.js` |
 | Roles, messages, features on the server | `backend/config/okjt.php` (over the kit's `vendor/okjt/laravel-kit/config/okjt.php`) |
 | A job's plan: brief, people and fees, call sheet, link | `backend/app/Models/{Brief,JobPerson,CallSheetItem}.php`, `frontend/src/pages/dashboard/`, `frontend/src/pages/JobLink.jsx` |
-| Payments: pay-by dates, tax, payment records | `backend/app/Models/Payment.php` (table `job_payments`), `backend/app/Http/Controllers/Api/PaymentController.php`, `frontend/src/pages/dashboard/Payments.jsx` |
+| Payments: pay-by dates, tax, payment records, pay-by reminders | `backend/app/Models/Payment.php` (table `job_payments`), `backend/app/Http/Controllers/Api/PaymentController.php`, `backend/app/Console/Commands/RemindPayments.php` (`payments:remind`), `frontend/src/pages/dashboard/Payments.jsx` |
+| Your earnings for a year (CSV), the shoot day as a calendar file | `WorkController.php` (`/work/earnings`, `/work/{slug}/calendar`), `backend/app/Support/Ics.php`, `frontend/src/pages/{Work,ShootDay}.jsx`, `frontend/src/download.js` |
+| Starting a job from a past one | `JobController.php` (`POST /jobs` with `from`, `shoot_on`), `frontend/src/pages/Work.jsx` |
 | Renewals: the renewal fee, the daily 30-day reminder, renewing in one step | `backend/app/Console/Commands/RemindRenewals.php` (scheduled in `routes/console.php`), `backend/app/Notifications/RenewalReminderNotification.php`, `LicenceController.php` (`POST /licence/renew`), `frontend/src/pages/dashboard/Signing.jsx` |
 | People you know: adding someone from your other jobs | `JobPersonController.php` (`GET /people/known`), `frontend/src/pages/dashboard/People.jsx` |
 | The extras check: clear, ask or replace, with proof | `backend/app/Http/Controllers/Api/ExtraController.php` (proof files on the private disk), `frontend/src/pages/dashboard/Extras.jsx` |
@@ -76,7 +78,7 @@ pwsh deploy/tests/setup-staging.tests.ps1
 | How long things are kept, deleted each night | `backend/app/Privacy/*Retention.php`, `config/okjt.php` (privacy.retention), `routes/console.php` |
 | Deleting someone's details on request | `backend/app/Privacy/PeopleEraser.php` (the kit's privacy module, `config/okjt.php`), `frontend/src/pages/Privacy.jsx`, `PrivacyRequests.jsx` |
 | Phone checks: every page on a phone and a laptop | `frontend/e2e/`, `frontend/playwright.config.js` (`npm run e2e`) |
-| Signing: licence versions, codes (by email, or by text once the `sms` switch is on), proof records | `backend/app/Signing/` (`EmailCode.php`), `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
+| Signing: licence versions, codes (by email, or by text once the `sms` switch is on), proof records, reminders to sign (`POST /licence/remind`) | `backend/app/Signing/` (`EmailCode.php`), `backend/app/Models/{LicenceVersion,Signature,SigningCode}.php`, `frontend/src/pages/JobSign.jsx`, `frontend/src/pages/dashboard/Signing.jsx` |
 | The starter module to copy | Notes: `backend/app/Models/Note.php`, `NoteController.php`, `frontend/src/pages/dashboard/Notes.jsx` |
 | Deploying, and the server setup | [SETUP.md](SETUP.md), `.github/workflows/deploy.yml`, `deploy/` |
 

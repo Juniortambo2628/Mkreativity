@@ -152,6 +152,24 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * At a glance (`/admin`, superadmins): jobs, licences, renewals due,
   requests to delete and their due dates, reports and texts. Counts, job
   names and dates only (PR 14).
+* Reminders to sign: on Signing, owners and editors email the job's link
+  to everyone on the current version still to sign, at most once a day
+  each; each reminder is recorded and shown (PR 15).
+* Pay-by reminders: each morning (08:10 Kenyan time) `payments:remind`
+  reminds three days before someone's pay-by date and once it has passed,
+  if what's recorded doesn't cover what reaches them. Each person hears
+  their own pay; the brand and agency who and when, no amounts; the job's
+  owners and editors the amounts (PR 15).
+* Starting from a past job you own or edit copies the brief and usage
+  (not their dates), the people (not their fees, tax, pay-by date or
+  M-Pesa number; tax back to the suggested 5%) and, given the new shoot
+  day, the call sheet moved to it. Never signatures, versions, payments,
+  extras or notes (PR 15).
+* The shoot day as a calendar file (`/work/{slug}/calendar`): each call
+  time in Kenyan time, the place, and the contact on set's name with the
+  number masked (PR 15).
+* Your earnings (`/work/earnings?year=`): a CSV of your own pay that year,
+  per job (whole fee, tax, what reaches you) and per payment (PR 15).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

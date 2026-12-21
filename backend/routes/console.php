@@ -14,3 +14,5 @@ Artisan::command('inspire', function () {
 Illuminate\Support\Facades\Schedule::command('okjt:retention')->dailyAt('03:00')->timezone(config('app.local_timezone'))->withoutOverlapping();
 // 30 days before a licence ends, both sides are reminded: each morning, Kenyan time.
 Illuminate\Support\Facades\Schedule::command('licences:remind-renewals')->dailyAt('08:00')->timezone(config('app.local_timezone'))->withoutOverlapping();
+// Pay-by reminders: three days before someone's pay-by date, and once it has passed.
+Illuminate\Support\Facades\Schedule::command('payments:remind')->dailyAt('08:10')->timezone(config('app.local_timezone'))->withoutOverlapping();

@@ -16,9 +16,11 @@ use App\Models\Signature;
 use App\Models\User;
 use App\Signing\Terms;
 use App\Signing\LicenceNumber;
+use App\Support\Ics;
 use App\Support\KenyanPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Carbon;
@@ -38,6 +40,8 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *   GET /work/{slug}   one job: the licence, the extras, your fee or everyone's payments, the call sheet, the contact on set
  *   PUT /work/{slug}/mpesa  your M-Pesa number on that job, for the brand to pay you directly
  *   POST /work/{slug}/contact  the contact on set's full number, when someone on the job asks to see it
+ *   GET /work/earnings?year=  your earnings statement for a year (CSV): each job's fee, tax and what reached you, and the payments that year
+ *   GET /work/{slug}/calendar  the shoot day as a calendar file: the call sheet, and the contact on set (number masked)
  *
  * Both are open routes (no X-Workspace): each job is read in its own workspace.
  */
@@ -145,6 +149,97 @@ class WorkController extends Controller
         });
 
         return $this->successResponse(['mpesa' => KenyanPhone::display($number)], 'Saved. The brand pays you on this number, directly.');
+    }
+
+    /**
+     * Your earnings for a year, for your own records and your tax return: on
+     * each job you were paid on that year, your whole fee, the tax the brand
+     * deducted, what reaches you, and each payment recorded (date, amount,
+     * how). Only your own, across every job you're on, closed ones too.
+     */
+    public function earnings(Request $request): Response|JsonResponse
+    {
+        $data = $request->validate(['year' => 'nullable|integer|min:2020|max:2100']);
+        $year = (int) ($data['year'] ?? now(config('app.local_timezone'))->year);
+        $people = JobPerson::withoutGlobalScopes()->where('user_id', $request->user()->id)
+            ->with(['payments' => fn ($q) => $q->withoutGlobalScopes()->whereBetween('paid_on', ["{$year}-01-01", "{$year}-12-31"])->orderBy('paid_on')])
+            ->orderBy('id')->get()->filter(fn ($p) => $p->payments->isNotEmpty());
+        if ($people->isEmpty()) {
+            return $this->errorResponse("No payments to you are recorded for {$year}.", 422);
+        }
+        $jobs = Job::whereIn('id', $people->pluck('job_id'))->pluck('name', 'id');
+        $methods = ['mpesa' => 'M-Pesa', 'bank' => 'Bank', 'cash' => 'Cash', 'cheque' => 'Cheque', 'other' => 'Other'];
+
+        $rows = [["Your earnings on Mkreativity, {$year}"], ['Fees are in Kenyan shillings. Each brand pays you directly; these are the payments the job’s owners recorded.'], [],
+            ['Job', 'Your part', 'Whole fee', 'Tax deducted (%)', 'Tax deducted', 'Reaches you', "Paid in {$year}", 'Paid on', 'Amount', 'How', 'Reference']];
+        $total = 0;
+        foreach ($people as $p) {
+            $paid = (int) $p->payments->sum('amount');
+            $total += $paid;
+            $rows[] = [$jobs[$p->job_id] ?? '', ucfirst($p->part).($p->role ? ", {$p->role}" : ''), $p->total_fee, (int) $p->tax_percent, $p->tax_amount, $p->net_fee, $paid];
+            foreach ($p->payments as $pay) {
+                $rows[] = ['', '', '', '', '', '', '', $pay->paid_on->format('Y-m-d'), $pay->amount, $methods[$pay->method] ?? $pay->method, (string) $pay->reference];
+            }
+        }
+        $rows[] = [];
+        $rows[] = ["Paid to you in {$year}", '', '', '', '', '', $total];
+
+        $csv = "\u{FEFF}".implode("\r\n", array_map(fn ($r) => implode(',', array_map([self::class, 'cell'], $r)), $rows))."\r\n";
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="mkreativity-earnings-'.$year.'.csv"',
+        ]);
+    }
+
+    /** One CSV cell: quoted when it must be, and never read as a formula by a spreadsheet. */
+    private static function cell(mixed $v): string
+    {
+        $s = (string) $v;
+        if ($s !== '' && ! is_int($v) && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            $s = "'".$s;
+        }
+
+        return preg_match('/[",\r\n]/', $s) ? '"'.str_replace('"', '""', $s).'"' : $s;
+    }
+
+    /**
+     * The shoot day for your calendar: one event per call-sheet item (or the
+     * shoot day itself, all day, before the call sheet is written), with the
+     * contact on set's name and their number masked, as on the shoot day.
+     */
+    public function calendar(Request $request, string $slug): Response|JsonResponse
+    {
+        $j = $this->jobs($request->user())->first(fn ($j) => $j['job']->slug === $slug);
+        if (! $j) {
+            return $this->notFoundResponse('This job isn’t one of yours. Open it from the link you were sent.');
+        }
+        $job = $j['job'];
+        $ics = CurrentWorkspace::run($job, function () use ($job) {
+            $brief = Brief::first();
+            $items = CallSheetItem::orderBy('starts_at')->get();
+            $contact = $this->contact($brief);
+            $about = $job->name.($contact ? ". Contact on set: {$contact['name']}, {$contact['phone']} (the full number is on the shoot day page)." : '.');
+            $url = rtrim((string) config('app.frontend_url', config('app.url')), '/')."/jobs/{$job->slug}/day";
+            $ics = new Ics;
+            foreach ($items as $i) {
+                $ics->event("mkr-{$job->id}-{$i->id}@mkreativity", "{$i->title} · {$job->name}", $i->starts_at->format('Y-m-d H:i'), $i->ends_at?->format('Y-m-d H:i'),
+                    $i->location ?: $brief?->location, trim($about.($i->notes ? "\n".$i->notes : '')), $url);
+            }
+            if ($items->isEmpty() && $brief?->shoot_on) {
+                $ics->event("mkr-{$job->id}-day@mkreativity", "Shoot day · {$job->name}", null, null, $brief->location, $about, $url, $brief->shoot_on->format('Y-m-d'));
+            }
+
+            return $items->isEmpty() && ! $brief?->shoot_on ? null : $ics->render();
+        });
+        if (! $ics) {
+            return $this->errorResponse('There’s no shoot day or call sheet on this job yet.', 422);
+        }
+
+        return response($ics, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$job->slug.'-shoot-day.ics"',
+        ]);
     }
 
     /** The contact on set's full number: shown only when someone on the job asks for it ("Show the number"). */

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FilePen, FileSignature, History, ShieldCheck } from 'lucide-react';
+import { BellRing, FilePen, FileSignature, History, ShieldCheck } from 'lucide-react';
 import {
   AdminCard, AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSummaryCards, EmptyState, useAdminAction,
 } from '@okjt/dashboard';
 import api from '../../services/api';
 import { Pill } from '../../components/Parts.jsx';
-import { SaveButton } from '../../components/AdminParts';
+import { OutlineButton, SaveButton } from '../../components/AdminParts';
 import { day, dayTime, partLabel } from '../../format';
 
 const short = (sha) => (sha ? `${sha.slice(0, 12)}…` : '');
@@ -24,12 +24,24 @@ export default function Signing() {
   const people = data?.people || [];
   const signers = people.filter((p) => p.in_version);
   const signed = signers.filter((p) => p.signature).length;
+  const waiting = signers.filter((p) => !p.signature && p.has_email).length;
 
   const make = useAdminAction(() => api.post('/licence'), {
     confirm: current
       ? `Make version ${current.number + 1}? Everyone signs the new one. The signatures on version ${current.number} stay on record.`
       : 'Freeze the plan as version 1 of the licence? After that, a change to the plan needs a new version.',
     success: 'Ready to sign. Send everyone the job’s link.',
+    invalidate: [['licence']],
+  });
+
+  // Everyone still to sign gets the job's link by email; once a day each (the server keeps count).
+  const remind = useAdminAction(() => api.post('/licence/remind').then((res) => res.data), {
+    confirm: 'Email the job’s link to everyone who hasn’t signed yet? Anyone reminded in the last day is left for now.',
+    success: (r) => [
+      r?.sent ? `Reminded ${r.sent === 1 ? '1 person' : `${r.sent} people`}.` : 'Nobody to remind just now.',
+      r?.later ? `${r.later === 1 ? '1 was' : `${r.later} were`} reminded in the last day.` : '',
+      r?.no_email ? `${r.no_email === 1 ? '1 has' : `${r.no_email} have`} no email.` : '',
+    ].filter(Boolean).join(' '),
     invalidate: [['licence']],
   });
 
@@ -87,10 +99,16 @@ export default function Signing() {
                       : <Pill tone="ok">Signed {day(p.signature.signed_at)}</Pill>}
                   </span>) : !p.in_version ? <Pill>Added after this version</Pill>
                     : !p.has_email ? <Pill tone="risk">No email to sign with</Pill>
-                      : <Pill tone="wait">Waiting</Pill>}
+                      : <Pill tone="wait">{p.reminded_at ? `Waiting · reminded ${day(p.reminded_at)}` : 'Waiting'}</Pill>}
                 </li>
               ))}
             </ul>
+            {data.can_make && waiting > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
+                <p className="text-sm text-soft">{waiting === 1 ? '1 person still has' : `${waiting} people still have`} to sign. A reminder emails them the job’s link.</p>
+                <OutlineButton icon={BellRing} onClick={() => remind.run()} disabled={remind.pending}>Remind who hasn’t signed</OutlineButton>
+              </div>
+            )}
           </AdminSectionCard>
         )}
 
