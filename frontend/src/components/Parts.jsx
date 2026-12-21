@@ -8,7 +8,7 @@ import { Container, Eyebrow, SiteLayout, SiteProvider } from '@okjt/site';
 import { useAuth } from '@okjt/dashboard';
 import { site } from '../site.config';
 import { BlurWords, CountUp, HugeCard, Reveal, useStill } from '../motion.jsx';
-import { TITLE_XL, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL } from '../ui.js';
+import { TITLE_XL, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE } from '../ui.js';
 
 const tones = {
   ok: 'bg-[#1f3a2c]/85 text-[#b9e2c6]',
@@ -137,7 +137,7 @@ export function Phone({ image, eyebrow, title, step, children }) {
         <span className="frost rounded-full px-4 py-1.5 text-xs text-ink">{step}</span>
       </header>
       <main className="mx-auto max-w-md space-y-3 px-3 pb-10">
-        <HugeCard image={image} meta={[eyebrow]} title={title} as="h1" className="!h-[62svh]" />
+        <HugeCard image={image} meta={[eyebrow]} title={title} titleClass={PHONE_TITLE} as="h1" className="!h-[62svh]" />
         {children}
       </main>
     </div>

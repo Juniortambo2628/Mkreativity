@@ -37,3 +37,16 @@ describe('the phone menu', () => {
     expect(contrast(colour(rule('.okjt-site-nav-solid nav.bg-surface .okjt-pill-outline'), 'color'), panel)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('the phone pages', () => {
+  it('cap the big title at the phone column, and leave the home cards as they are', async () => {
+    const { render, screen } = await import('@testing-library/react');
+    const { MemoryRouter } = await import('react-router-dom');
+    const { Phone } = await import('../components/Parts.jsx');
+    const { PHONE_TITLE, CARD_TITLE } = await import('../ui.js');
+    render(<MemoryRouter><Phone image="x.jpg" eyebrow="Photo shoot" title="Coastal Linen (example)." step="Job link" /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(...PHONE_TITLE.split(' '));
+    expect(PHONE_TITLE).toContain('3.25rem)');
+    expect(CARD_TITLE).toContain('6.4rem)');
+  });
+});

@@ -12,6 +12,9 @@ export const CARD_PHOTO = 'absolute bg-cover bg-center transition-transform dura
 export const CARD_SHADE = 'absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/40';
 export const CARD_META = 'flex gap-6 text-[12px] text-ink/80';
 export const CARD_TITLE = 'font-display text-[clamp(2.8rem,5.6vw,6.4rem)] font-light leading-[0.9] tracking-[-0.05em] text-ink';
+// The huge card's title on the phone pages: the same, but it stops growing at
+// the phone column's width, so a long name never breaks inside a word.
+export const PHONE_TITLE = 'font-display text-[clamp(2.8rem,5.6vw,3.25rem)] font-light leading-[0.9] tracking-[-0.05em] text-ink';
 export const CARD_TEXT = 'mt-3 max-w-md text-sm leading-relaxed text-ink/75';
 export const CARD_PAD = 'absolute inset-x-6 bottom-6 sm:inset-x-8 sm:bottom-8';
 export const CARD_TOP = 'absolute inset-x-6 top-5 sm:inset-x-8';

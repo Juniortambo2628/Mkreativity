@@ -136,14 +136,14 @@ function useProgress(ref, offset = ['start start', 'end end']) {
 }
 
 /* The one huge card. Every section below uses it. */
-export function HugeCard({ image, n, meta = [], title, text, children, photoStyle, className = '', as: T = 'p', top, style }) {
+export function HugeCard({ image, n, meta = [], title, titleClass = CARD_TITLE, text, children, photoStyle, className = '', as: T = 'p', top, style }) {
   return (
     <div className={`${CARD} ${className}`} style={style}>
       <motion.div className={`${CARD_PHOTO} inset-[-6%]`} style={{ backgroundImage: `url(${image})`, ...photoStyle }} />
       <div className={CARD_SHADE} />
       <div className={`${CARD_TOP} ${CARD_META} items-center`}>{n !== undefined && <span>{String(n).padStart(2, '0')}</span>}{meta.map((m) => <span key={m}>{m}</span>)}{top && <span className="ml-auto">{top}</span>}</div>
       <div className={CARD_PAD}>
-        <T className={CARD_TITLE}>{title}</T>
+        <T className={titleClass}>{title}</T>
         {text && <p className={CARD_TEXT}>{text}</p>}
         {children}
       </div>
