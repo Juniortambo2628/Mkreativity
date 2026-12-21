@@ -9,6 +9,7 @@ import { HugeCard, Stagger, StaggerItem } from '../motion.jsx';
 import { P } from '../photos.js';
 import { kes } from '../format';
 import { openWorkspace, useWorkspaces } from '../workspace';
+import { download } from '../download';
 import { workLead, workLine, workTag } from '../work';
 
 const PHOTOS = ['beach', 'creator', 'billboard', 'rooftop', 'music', 'hero'];
@@ -18,6 +19,7 @@ export default function Work() {
   const { data, isLoading, isError } = useQuery({ queryKey: ['work'], queryFn: () => api.get('/work').then((res) => res.data) });
   const { logout, user } = useAuth();
   const [starting, setStarting] = useState(false);
+  const [earnings, setEarnings] = useState(false);
   const jobs = data?.jobs || [];
   const s = data?.stats;
 
@@ -29,6 +31,7 @@ export default function Work() {
         lead={isError ? 'Your jobs didn’t load. Try again in a moment.' : data ? workLead(s, jobs) : null}
         actions={data && <>
           {data.can_start && <Btn onClick={() => setStarting((v) => !v)} aria-expanded={starting}>Start a job</Btn>}
+          {s?.earned_this_year != null && <Btn variant="glass" onClick={() => setEarnings((v) => !v)} aria-expanded={earnings}>Your earnings</Btn>}
           <PillLink to="/check" variant="glass" size="lg">Check a contract</PillLink>
           {user?.is_superadmin && <PillLink to="/admin" variant="glass" size="lg">At a glance</PillLink>}
           <Btn variant="glass" onClick={logout}>Sign out</Btn>
@@ -41,6 +44,7 @@ export default function Work() {
         ]}
       />
       {starting && <StartJob />}
+      {earnings && <Earnings />}
       <Section eyebrow="On the go">
         {!isLoading && jobs.length === 0 ? (
           <Frost className="mx-3 max-w-2xl sm:mx-6">
@@ -102,6 +106,40 @@ function StartJob() {
               error={create.error?.response?.data?.errors?.shoot_on?.[0]} hint="Given a day, the call sheet comes across too, with its times on that day." />
           )}
           <Btn type="submit" disabled={create.isPending}>Start it</Btn>
+        </form>
+      </Frost>
+    </Section>
+  );
+}
+
+/** Your earnings for a year, as a spreadsheet: for your records and your tax return. Only your own pay. */
+function Earnings() {
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(String(thisYear));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      await download(`/work/earnings?year=${year}`, `mkreativity-earnings-${year}.csv`);
+    } catch (err) {
+      // The answer was asked for as a file, so a refusal's words are read from it.
+      let message = null;
+      try { message = JSON.parse(await err.response.data.text()).message; } catch { /* not JSON: the general words */ }
+      setError(message || 'That didn’t download. Try again in a moment.');
+    } finally { setBusy(false); }
+  };
+  return (
+    <Section>
+      <Frost className="mx-3 max-w-xl sm:mx-6">
+        <PanelTitle className="mb-2">Your earnings</PanelTitle>
+        <p className="mb-4 text-sm leading-relaxed text-body">A spreadsheet of each job you were paid on that year: your whole fee, the tax the brand deducted, what reached you, and every payment recorded. Only your own pay. Keep it for your records and your tax return.</p>
+        <form onSubmit={save} className="space-y-4">
+          <Field id="earnings-year" as="select" label="Which year?" value={year} onChange={(e) => setYear(e.target.value)} error={error}>
+            {[0, 1, 2, 3].map((n) => <option key={n} value={thisYear - n}>{thisYear - n}</option>)}
+          </Field>
+          <Btn type="submit" disabled={busy}>Download</Btn>
         </form>
       </Frost>
     </Section>

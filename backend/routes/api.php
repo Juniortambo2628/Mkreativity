@@ -67,6 +67,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
 
     // Your work: every job you're on, as the team or as someone in it, and one job in full.
     Route::get('/work', [WorkController::class, 'index']);
+    Route::get('/work/earnings', [WorkController::class, 'earnings'])->middleware('throttle:20,1');
     Route::get('/work/{slug}', [WorkController::class, 'show']);
     Route::put('/work/{slug}/mpesa', [WorkController::class, 'mpesa'])->middleware('throttle:10,1');
     Route::get('/work/{slug}/calendar', [WorkController::class, 'calendar'])->middleware('throttle:20,1');
