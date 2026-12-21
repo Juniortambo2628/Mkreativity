@@ -113,6 +113,14 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   version), the usage, the parties' names and how many people and signatures,
   never anyone else's name, contact or fee. Who issues the document waits on
   the legal review (PR 11).
+* Deleting someone's details (`/privacy`): anyone asks with the email or
+  phone they used; the people who run Mkreativity (superadmins) deal with
+  it within 14 days at `/privacy/requests` (the kit's privacy module, with
+  `app/Privacy/PeopleEraser.php`). Their name, email, phone and M-Pesa
+  number come off every job, with that history; their account is closed.
+  Their fee and payments stay. Signatures and licence versions stay as
+  they are (the rule above), and the outcome says so. How long a signed
+  licence is kept waits on the legal review (Needs Kevin).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

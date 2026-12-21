@@ -11,10 +11,10 @@ import AxeBuilder from '@axe-core/playwright';
  */
 const auth = () => JSON.parse(readFileSync(resolve(import.meta.dirname, '.auth.json'), 'utf8'));
 
-const PUBLIC = ['/', '/verify', '/demo/sign', '/advocates', '/check', '/sign-in', '/sign-up'];
+const PUBLIC = ['/', '/verify', '/demo/sign', '/advocates', '/check', '/sign-in', '/sign-up', '/privacy'];
 const LINK = (a) => [`/j/${a.link}`];
 const SIGNER = (a) => ['/jobs', `/jobs/${a.slug}`, `/jobs/${a.slug}/day`];
-const DASHBOARD = ['/dashboard', '/dashboard/brief', '/dashboard/people', '/dashboard/call-sheet', '/dashboard/extras', '/dashboard/signing', '/dashboard/payments', '/dashboard/notes'];
+const DASHBOARD = ['/dashboard', '/dashboard/brief', '/dashboard/people', '/dashboard/call-sheet', '/dashboard/extras', '/dashboard/signing', '/dashboard/payments', '/dashboard/notes', '/privacy/requests'];
 
 async function signIn(page, token) {
   await page.addInitScript((t) => {
@@ -129,4 +129,20 @@ test.describe('the phone menu', () => {
       expect(hard, 'menu words below 4.5 to 1').toEqual([]);
     });
   }
+});
+
+test.describe('asking to delete your details', () => {
+  test('the request reaches the people who run Mkreativity', async ({ page }) => {
+    const email = `example.${Date.now()}@example.com`;
+    await page.goto('/privacy');
+    await page.getByLabel('Your name').fill('Example Person');
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('button', { name: 'Delete my details' }).click();
+    await expect(page.getByRole('status')).toContainText('within 14 days');
+    expect(await contrast(page), 'words that don’t stand out').toEqual([]);
+
+    await signIn(page, auth().owner);
+    await page.goto('/privacy/requests');
+    await expect(page.getByText(email)).toBeVisible();
+  });
 });

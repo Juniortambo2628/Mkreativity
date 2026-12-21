@@ -21,6 +21,7 @@ use Okjt\Kit\Http\Controllers\ConsoleController;
 use Okjt\Kit\Http\Controllers\EmailVerificationController;
 use Okjt\Kit\Http\Controllers\LoginCodeController;
 use Okjt\Kit\Http\Controllers\NotificationController;
+use Okjt\Kit\Http\Controllers\PrivacyController;
 use Okjt\Kit\Http\Controllers\TeamController;
 use Okjt\Kit\Http\Controllers\TwoFactorController;
 use Okjt\Kit\Http\Middleware\EnforceRole;
@@ -47,6 +48,9 @@ Route::middleware('throttle:15,1')->group(function () {
 Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
 // The public licence check (/verify): anyone with a licence's number.
 Route::get('/licences/{number}', [LicenceCheckController::class, 'show'])->middleware('throttle:30,1,licence-check');
+
+// Anyone may ask for their details to be deleted (the kit's privacy module).
+Route::post('/erasure-requests', [PrivacyController::class, 'request'])->middleware('throttle:5,60,erasure');
 // Signing from it: a code by email, their part, then the signature and its proof record.
 Route::post('/link/{token}/sign/code', [SigningController::class, 'code'])->middleware('throttle:6,1,signing-code');
 Route::post('/link/{token}/sign/open', [SigningController::class, 'show'])->middleware('throttle:20,1,signing-open');
@@ -133,5 +137,12 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::patch('/workspaces/{workspace}/status', [ConsoleController::class, 'setStatus']);
         Route::delete('/workspaces/{workspace}', [ConsoleController::class, 'destroyWorkspace']);
         Route::get('/audit', [ConsoleController::class, 'audit']);
+    });
+
+    // Requests to delete someone's details, dealt with by the people who run Mkreativity.
+    Route::prefix('admin/privacy')->middleware(EnsureSuperadmin::class)->group(function () {
+        Route::get('/', [PrivacyController::class, 'index']);
+        Route::post('/erasure-requests', [PrivacyController::class, 'store']);
+        Route::post('/erasure-requests/{id}/complete', [PrivacyController::class, 'complete']);
     });
 });
