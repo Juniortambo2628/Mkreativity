@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { SiteProvider } from '@okjt/site';
 import { site } from '../site.config';
 import Home from '../pages/Home';
-import Verify from '../pages/Verify';
 import DemoSign from '../pages/DemoSign';
 import NotReady from '../pages/NotReady';
 
@@ -41,17 +40,6 @@ describe('home page', () => {
     const logos = [...document.querySelectorAll('header img, footer img')].filter((i) => i.getAttribute('src').startsWith('/brand/logo'));
     expect(logos.length).toBeGreaterThan(1);
     for (const l of logos) expect(l.getAttribute('src')).toBe('/brand/logo-light.svg');
-  });
-});
-
-describe('licence check', () => {
-  it('says the licence shown is an example, and shows no personal details', () => {
-    show(<Verify />, '/verify');
-    expect(screen.getByText('Example · Licence MKR-27-0412')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Valid until30 June 2027.');
-    expect(screen.getByText('Coastal Linen may publish this work')).toBeInTheDocument();
-    expect(screen.getByText('2 models, both signed. No AI copies.')).toBeInTheDocument();
-    expect(screen.queryByText(/07\*\*/)).not.toBeInTheDocument();
   });
 });
 

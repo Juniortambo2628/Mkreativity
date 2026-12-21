@@ -17,7 +17,9 @@ export default {
       body: '#dcc89a',
       soft: '#bba67e',
       muted: '#978561',
-      faint: '#7a6a4c',
+      // One step up the tone ramp (tone 400), so the faintest words still pass
+      // WCAG AA on the page and on cards (5.2 and 4.6 to 1).
+      faint: '#8f7f60',
       accent: '#ebc882',
       accentStrong: '#f3d9a0',
       accentDark: '#c9a45c',
@@ -32,6 +34,9 @@ export default {
       surface: '#1c170f',
       contrast: '#ffffff',
       action: '#ebc882',
+      // Words on the light gold (save buttons, a "New" tag): dark brown, as the
+      // kit suggests for a light accent; white on gold was 1.6 to 1.
+      onAccent: '#1d160d',
       // Filled controls (buttons, the chosen tab) sit close to the page, in
       // dark brown with gold text; headlines stay cream (ink).
       fill: '#3a3020',

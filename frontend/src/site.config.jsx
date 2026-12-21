@@ -35,7 +35,7 @@ export const site = {
   footer: {
     about: ABOUT,
     columns: [
-      { title: 'Mkreativity', links: [{ to: '/', label: 'How it works' }, { to: '/verify', label: 'Check a licence' }] },
+      { title: 'Mkreativity', links: [{ to: '/', label: 'How it works' }, { to: '/verify', label: 'Check a licence' }, { to: '/privacy', label: 'Delete your details' }] },
       { title: 'For you', links: [{ to: '/demo/sign', label: 'Models' }, { to: '/check', label: 'Creators' }, { to: '/sign-up', label: 'Organisers and brands' }] },
     ],
     // TODO(legal review): "Wording approved by an advocate" holds once the review is done.

@@ -398,3 +398,14 @@ footer a:hover > img { filter: none; }
 /* Shoot-day panels (kit companion pieces): same panel title and radius as every other glass panel */
 .buni-companion section[aria-labelledby]{border-radius:1.75rem!important;padding:1.5rem 1.75rem!important}
 .buni-companion section[aria-labelledby] > div:first-child > :is(h2,h3,h4){font-family:var(--font-display);font-size:1.5rem;line-height:2rem;font-weight:300;letter-spacing:-0.03em}
+/* The phone menu (the kit's panel under the top bar): dark frosted glass
+   like the bar, cream links, and the site's own buttons, so nothing is
+   cream on white. */
+.okjt-site-nav-solid nav.bg-surface{background:rgb(20 15 9 / .97)!important;border-color:rgb(255 250 235 / .14)!important;box-shadow:0 30px 60px -20px rgb(0 0 0 / .9)}
+.okjt-site-nav-solid nav.bg-surface > a{color:#faf5e8;font-size:1rem}
+.okjt-site-nav-solid nav.bg-surface > a:hover, .okjt-site-nav-solid nav.bg-surface > a:focus-visible{background:rgb(255 255 255 / .08)}
+.okjt-site-nav-solid nav.bg-surface > div{border-color:rgb(255 250 235 / .14)}
+.okjt-site-nav-solid nav.bg-surface .okjt-pill{background:#f3ead5;color:#1d160d}
+.okjt-site-nav-solid nav.bg-surface .okjt-pill:hover{background:#fbf6ea}
+.okjt-site-nav-solid nav.bg-surface .okjt-pill-outline{background:rgb(255 255 255 / .06);color:#faf5e8;border:1px solid rgb(255 255 255 / .28)}
+.okjt-site-nav-solid nav.bg-surface .okjt-pill-outline:hover{background:rgb(255 255 255 / .14)}

@@ -10,6 +10,7 @@ use App\Models\LicenceVersion;
 use App\Models\RenewalReminder;
 use App\Models\Signature;
 use App\Signing\Canonical;
+use App\Signing\LicenceNumber;
 use App\Signing\Terms;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,6 +43,8 @@ class LicenceController extends Controller
         return $this->successResponse([
             'current' => $current ? [
                 'number' => $current->number,
+                // Its public number, for the licence check (/verify).
+                'licence_number' => LicenceNumber::for($current),
                 'sha256' => $current->sha256,
                 'made_at' => $current->created_at,
                 'made_by' => $current->maker?->name,

@@ -16,7 +16,7 @@ const PHOTOS = ['beach', 'creator', 'billboard', 'rooftop', 'music', 'hero'];
 /** Your work: every job you're on, the ones you run and the ones you signed from a link. */
 export default function Work() {
   const { data, isLoading, isError } = useQuery({ queryKey: ['work'], queryFn: () => api.get('/work').then((res) => res.data) });
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [starting, setStarting] = useState(false);
   const jobs = data?.jobs || [];
   const s = data?.stats;
@@ -30,6 +30,7 @@ export default function Work() {
         actions={data && <>
           {data.can_start && <Btn onClick={() => setStarting((v) => !v)} aria-expanded={starting}>Start a job</Btn>}
           <PillLink to="/check" variant="glass" size="lg">Check a contract</PillLink>
+          {user?.is_superadmin && <PillLink to="/privacy/requests" variant="glass" size="lg">Requests to delete</PillLink>}
           <Btn variant="glass" onClick={logout}>Sign out</Btn>
         </>}
         stats={s && [

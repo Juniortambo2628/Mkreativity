@@ -48,6 +48,16 @@ $config['workspace']['open_routes'] = [
     'api/team/*',
     'api/console/*',
     'api/link/*',
+    'api/licences/*',
+    'api/erasure-requests',
+    'api/admin/privacy',
+    'api/admin/privacy/*',
+];
+// Someone's details, deleted at their request: the kit's contact messages,
+// then Mkreativity's own (app/Privacy/PeopleEraser.php).
+$config['privacy']['erasers'] = [
+    Okjt\Kit\Privacy\ContactMessageEraser::class,
+    App\Privacy\PeopleEraser::class,
 ];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];

@@ -11,7 +11,8 @@
     "prebuild": "okjt-theme",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@okjt/companion": "^0.2.0",
@@ -30,6 +31,8 @@
     "react-router-dom": "^7.10.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "^4.1.17",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

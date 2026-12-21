@@ -30,6 +30,8 @@ const CallSheet = lazy(() => import('./pages/dashboard/CallSheet'));
 const Signing = lazy(() => import('./pages/dashboard/Signing'));
 const Extras = lazy(() => import('./pages/dashboard/Extras'));
 const Payments = lazy(() => import('./pages/dashboard/Payments'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const PrivacyRequests = lazy(() => import('./pages/PrivacyRequests'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -49,11 +51,14 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/verify" element={<Verify />} />
+                <Route path="/verify/:number" element={<Verify />} />
                 <Route path="/demo/sign" element={<DemoSign />} />
                 <Route path="/j/:token" element={<JobLink />} />
                 <Route path="/j/:token/sign" element={<JobSign />} />
                 <Route path="/advocates" element={<NotReady eyebrow="For advocates" />} />
                 <Route path="/check" element={<NotReady eyebrow="Check a brand contract" image="creator" />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/privacy/requests" element={<RequireAuth><PrivacyRequests /></RequireAuth>} />
                 <Route path="/sign-in" element={<SignIn />} />
                 <Route path="/sign-up" element={<SignUp />} />
                 <Route path="/verify-email/:id/:hash" element={<AuthPages page="verify" />} />

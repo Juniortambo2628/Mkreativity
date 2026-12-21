@@ -14,5 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     environmentOptions: { jsdom: { url: 'http://localhost/?shot=1' } },
     setupFiles: ['./src/test/setup.js'],
+    // The phone checks (e2e/) run in Playwright: npm run e2e.
+    exclude: ['e2e/**', 'node_modules/**'],
   },
 });

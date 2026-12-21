@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { Scale, Send } from 'lucide-react';
@@ -111,6 +111,12 @@ export default function WorkJob() {
                   {/* TODO(legal review): who issues the licence (Mkreativity or an advocate's practice) and its template. */}
                   <PanelTitle>The wording</PanelTitle>
                   <p className="mt-2 text-sm leading-relaxed text-soft">The licence wording is a draft until the legal review. Each signature still holds the time, the device and a fingerprint of what was signed.</p>
+                  {job.licence_number && (
+                    <p className="mt-3 text-sm leading-relaxed text-soft">
+                      Licence number <span className="font-semibold text-ink">{job.licence_number}</span>. Anyone about to run the work can check it.{' '}
+                      <Link to={`/verify/${job.licence_number}`} className="text-accent underline underline-offset-4">See what they see</Link>
+                    </p>
+                  )}
                 </div>
               </div>
             </Frost>

@@ -65,6 +65,10 @@ export default function Signing() {
             title={`Version ${current.number}`}
             description={`Made ${current.made_by ? `by ${current.made_by} ` : ''}on ${dayTime(current.made_at)}. Fingerprint ${short(current.sha256)}`}
           >
+            <p className="border-b border-line px-5 py-3 text-sm text-soft">
+              Licence number <span className="font-semibold text-ink">{current.licence_number}</span>. Anyone about to run the work can check it.{' '}
+              <Link to={`/verify/${current.licence_number}`} className="text-accent underline underline-offset-4">See what they see</Link>
+            </p>
             {current.placeholder_wording && (
               <p className="border-b border-line px-5 py-3 text-sm text-soft">The licence wording is a draft until the legal review. Each version still records the plan everyone agrees to: the work, the usage and each person’s fee.</p>
             )}

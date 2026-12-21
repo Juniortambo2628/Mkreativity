@@ -7,3 +7,8 @@ frontend/dist/
 # Copied in by the deploy (spa_dir), never committed
 backend/public/index.html
 backend/public/assets/
+
+# Phone checks (npm run e2e)
+frontend/e2e/.auth.json
+frontend/test-results/
+frontend/playwright-report/

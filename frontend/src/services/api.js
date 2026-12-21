@@ -12,7 +12,7 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 });
 
-api.interceptors.request.use((config) => {
+const withToken = (config) => {
   const token = localStorage.getItem('auth_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   const slug = currentWorkspace();
@@ -20,7 +20,8 @@ api.interceptors.request.use((config) => {
     config.headers['X-Workspace'] = slug;
   }
   return config;
-});
+};
+api.interceptors.request.use(withToken);
 
 api.interceptors.response.use(
   (response) => {
@@ -41,3 +42,10 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+/**
+ * The same client without the unwrapping, for the kit's admin pages that read
+ * the whole { success, message, data } answer (AdminPrivacy).
+ */
+export const rawApi = axios.create({ baseURL: api.defaults.baseURL, headers: api.defaults.headers });
+rawApi.interceptors.request.use(withToken);

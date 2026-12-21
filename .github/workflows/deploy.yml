@@ -1,7 +1,7 @@
 name: Test and deploy
 
-# Every pull request: the API's tests, the server setup script's tests and the
-# app's build. A push to main (or Run workflow on main) then deploys to
+# Every pull request: the API's tests, the server setup script's tests, the
+# app's build and the phone checks. A push to main (or Run workflow on main) then deploys to
 # https://mkreativity.okjtech.co.ke through OKJT's deploy-kit
 # (deploy-kit/README.md, "A separate SPA on the same domain").
 on:
@@ -66,9 +66,51 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  phone:
+    name: Phone checks
+    runs-on: ubuntu-latest
+    env:
+      # Throwaway, for this run's database only: the invented demo job.
+      OKJT_ADMIN_PASSWORD: phone-checks-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip, sqlite3, pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: API with the demo job
+        working-directory: backend
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env && php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --seed --force
+          php artisan db:seed --class=DemoJobSeeder --force
+      - name: App
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+      - name: Every page on a phone and a laptop
+        working-directory: frontend
+        run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-checks
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+
   deploy:
     name: Deploy
-    needs: [backend, setup-script, frontend]
+    needs: [backend, setup-script, frontend, phone]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     uses: Juniortambo2628/OKJT/.github/workflows/deploy-laravel.yml@main
     with:
