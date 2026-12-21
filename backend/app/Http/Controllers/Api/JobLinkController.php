@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\LicenceVersion;
+use App\Signing\EmailCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -53,7 +54,8 @@ class JobLinkController extends Controller
             // The extras and how they stand; who chose them and the proof stay inside the job.
             'extras' => $job->extras()->orderBy('id')->get(['kind', 'name', 'status']),
             'people' => collect(JobPerson::PARTS)->mapWithKeys(fn ($p) => [$p => $parts[$p] ?? 0]),
-            'signing' => ['version' => LicenceVersion::currentFor($job)?->number],
+            // texts: the code can also be texted (the kit's sms switch is on and its provider set up).
+            'signing' => ['version' => LicenceVersion::currentFor($job)?->number, 'texts' => app(EmailCode::class)->textsReady()],
         ]);
     }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { StepFlow } from '@okjt/ui';
@@ -10,8 +11,9 @@ import { EXTRA_STATUS, PAYERS, asksAiCopies, chosenBy, extraKind, releaseLines, 
 
 /**
  * Signing your part of a job's licence from its link (/j/:token/sign):
- * your email, the code sent to it, then what you're agreeing to and your
- * fee, and the signature. Signing quietly makes you an account.
+ * your email, the code sent to it (or texted to the phone the job has for
+ * you, once texts are on), then what you're agreeing to and your fee, and
+ * the signature. Signing quietly makes you an account.
  * TODO(legal review): the licence wording, who issues the signed licence,
  * and Lu (the plain-language assistant).
  */
@@ -21,6 +23,10 @@ export default function JobSign() {
   const { token } = useParams();
   const [stage, setStage] = useState('email');
   const [email, setEmail] = useState('');
+  const [by, setBy] = useState('email');
+  // Texts are offered once they're switched on and set up (signing.texts).
+  const { data: link } = useQuery({ queryKey: ['link', token], retry: false, queryFn: () => api.get(`/link/${token}`).then((res) => res.data) });
+  const texts = !!link?.signing?.texts;
   const [code, setCode] = useState('');
   const [agree, setAgree] = useState(false);
   const [aiCopies, setAiCopies] = useState(false);
@@ -34,9 +40,9 @@ export default function JobSign() {
     setBusy(true); setErr(null);
     try { await fn(); } catch (error) { setErr(error); } finally { setBusy(false); }
   };
-  const sendCode = run(async () => {
-    await api.post(`/link/${token}/sign/code`, { email });
-    setStage('code');
+  const sendCode = (how) => run(async () => {
+    await api.post(`/link/${token}/sign/code`, { email, by: how });
+    setBy(how); setStage('code');
   });
   const openPart = run(async () => {
     const { data } = await api.post(`/link/${token}/sign/open`, { email, code });
@@ -67,12 +73,13 @@ export default function JobSign() {
       )}
 
       {stage === 'email' && (
-        <form onSubmit={sendCode} noValidate>
+        <form onSubmit={sendCode('email')} noValidate>
           <Frost>
             <Field id="sign-email" type="email" autoComplete="email" label="Your email address" value={email}
               onChange={(e) => setEmail(e.target.value)} error={errorOf(err, 'email')}
-              hint="Use the address the job’s owner has for you. We’ll send a six-digit code to it." />
+              hint={texts ? 'Use the address the job’s owner has for you. We’ll send a six-digit code to it, or text it to the phone the job has for you.' : 'Use the address the job’s owner has for you. We’ll send a six-digit code to it.'} />
             <Btn type="submit" className="mt-5 w-full !py-3.5" disabled={busy || !email}>Send me a code</Btn>
+            {texts && <Btn variant="glass" className="mt-2 w-full !py-3.5" disabled={busy || !email} onClick={sendCode('sms')}>Text me the code instead</Btn>}
           </Frost>
         </form>
       )}
@@ -80,11 +87,12 @@ export default function JobSign() {
       {stage === 'code' && (
         <form onSubmit={openPart} noValidate>
           <Frost>
-            <Field id="sign-code" inputMode="numeric" autoComplete="one-time-code" label={`The code sent to ${email}`} className="tracking-widest"
+            <Field id="sign-code" inputMode="numeric" autoComplete="one-time-code" label={by === 'sms' ? 'The code we texted you' : `The code sent to ${email}`} className="tracking-widest"
               value={code} onChange={(e) => setCode(e.target.value)} error={errorOf(err, 'code')}
-              hint="If that address is on the job, it arrives within a minute. Check your spam folder too." />
+              hint={by === 'sms' ? 'If that address is on the job with a phone number, the text arrives within a minute.' : 'If that address is on the job, it arrives within a minute. Check your spam folder too.'} />
             <div className="mt-5 flex flex-col gap-2">
               <Btn type="submit" className="w-full !py-3.5" disabled={busy || !code}>Open my part</Btn>
+              {by === 'sms' && <Btn variant="glass" className="w-full !py-3.5" disabled={busy} onClick={sendCode('email')}>No text? Email it to me</Btn>}
               <Btn variant="glass" className="w-full !py-3.5" onClick={startAgain}>Use another address</Btn>
             </div>
           </Frost>

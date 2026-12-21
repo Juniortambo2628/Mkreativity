@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { dayTime } from '../format';
 import { renewalFee, usageLines } from '../licence';
 import JobSign from '../pages/JobSign';
 import api from '../services/api';
 
-vi.mock('../services/api', () => ({ default: { post: vi.fn() } }));
+let texts = false;
+vi.mock('../services/api', () => ({ default: { post: vi.fn(), get: vi.fn(() => Promise.resolve({ data: { signing: { version: 2, texts } } })) } }));
 
 // Typing and clicking, as a person would (fireEvent: no extra test library).
 const user = {
@@ -29,7 +31,7 @@ const model = {
 const fail = (status, data) => Promise.reject(Object.assign(new Error(String(status)), { response: { status, data } }));
 
 function open() {
-  return render(<MemoryRouter initialEntries={['/j/tok/sign']}><Routes><Route path="/j/:token/sign" element={<JobSign />} /></Routes></MemoryRouter>);
+  return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/j/tok/sign']}><Routes><Route path="/j/:token/sign" element={<JobSign />} /></Routes></MemoryRouter></QueryClientProvider>);
 }
 
 async function reachDocument(doc = model) {
@@ -122,5 +124,30 @@ describe('signing from the job link', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The licence changed while you were reading.');
     await user.click(screen.getByRole('button', { name: 'Start again' }));
     expect(screen.getByLabelText('Your email address')).toBeInTheDocument();
+  });
+});
+
+describe('getting the code by text', () => {
+  beforeEach(() => { api.post.mockReset(); });
+
+  it('isn’t offered until texts are on', async () => {
+    texts = false;
+    open();
+    await screen.findByLabelText('Your email address');
+    expect(screen.queryByRole('button', { name: 'Text me the code instead' })).not.toBeInTheDocument();
+  });
+
+  it('texts the code, and can fall back to email', async () => {
+    texts = true;
+    api.post.mockResolvedValue({ data: {} });
+    open();
+    await user.type(screen.getByLabelText('Your email address'), 'achieng@example.com');
+    await user.click(await screen.findByRole('button', { name: 'Text me the code instead' }));
+    expect(api.post).toHaveBeenCalledWith('/link/tok/sign/code', { email: 'achieng@example.com', by: 'sms' });
+    expect(await screen.findByLabelText('The code we texted you')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'No text? Email it to me' }));
+    expect(await screen.findByLabelText('The code sent to achieng@example.com')).toBeInTheDocument();
+    expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign/code', { email: 'achieng@example.com', by: 'email' });
+    texts = false;
   });
 });

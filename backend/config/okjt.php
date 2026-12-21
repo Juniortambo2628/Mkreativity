@@ -70,6 +70,13 @@ $config['privacy']['retention'] = [
     App\Privacy\SignInCodesRetention::class,
     App\Privacy\MisuseReportsRetention::class,
 ];
+// Signing codes by text (EmailCode): off until Kevin sets up the SMS provider
+// (OKJT_SMS_* in the server's .env) and turns this on from the console.
+$config['switches']['sms'] = [
+    'label' => 'Signing codes by text',
+    'description' => 'Signers can get their one-time code by text, to the phone the job has for them, as well as by email.',
+    'default' => (bool) env('OKJT_SWITCH_SMS', false),
+];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];
 

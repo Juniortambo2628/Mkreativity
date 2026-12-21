@@ -11,7 +11,7 @@ class SigningCode extends Model
 {
     use Prunable;
 
-    protected $fillable = ['job_person_id', 'licence_version_id', 'code_hash', 'expires_at', 'used_at', 'requested_ip'];
+    protected $fillable = ['job_person_id', 'licence_version_id', 'code_hash', 'sent_by', 'expires_at', 'used_at', 'requested_ip'];
 
     protected function casts(): array
     {
