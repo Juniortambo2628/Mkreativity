@@ -10,6 +10,9 @@ use App\Models\LicenceVersion;
 use App\Models\RenewalReminder;
 use App\Models\Brief;
 use App\Models\Signature;
+use App\Models\SigningReminder;
+use App\Notifications\SigningReminderNotification;
+use Illuminate\Support\Facades\Notification;
 use App\Signing\Canonical;
 use App\Signing\LicenceNumber;
 use App\Signing\Terms;
@@ -29,6 +32,7 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *   GET  /licence                         the current version, everyone's signing, older versions
  *   POST /licence                         freeze the plan as a new version (owners and editors)
  *   POST /licence/renew                   renew the signed licence to a new end date (owners and editors)
+ *   POST /licence/remind                  email the job's link to everyone still to sign, once a day each (owners and editors)
  *   GET  /licence/signatures/{signature}  a proof record (owners and editors)
  */
 class LicenceController extends Controller
@@ -42,6 +46,8 @@ class LicenceController extends Controller
         [$terms, $waiting] = Terms::fromPlan($job);
         $signatures = $current ? $current->signatures()->get()->keyBy('job_person_id') : collect();
         $inVersion = collect($current?->terms['people'] ?? [])->pluck('ref');
+        $reminded = $current ? SigningReminder::where('licence_version_id', $current->id)->selectRaw('job_person_id, max(sent_at) as at')
+            ->groupBy('job_person_id')->pluck('at', 'job_person_id') : collect();
 
         return $this->successResponse([
             'current' => $current ? [
@@ -62,6 +68,7 @@ class LicenceController extends Controller
                 'has_email' => filled($p->email),
                 'in_version' => $inVersion->contains($p->id),
                 'signature' => ($s = $signatures->get($p->id)) ? ['id' => $s->id, 'signed_at' => $s->signed_at, 'ai_copies' => $s->ai_copies] : null,
+                'reminded_at' => isset($reminded[$p->id]) ? Carbon::parse($reminded[$p->id], 'UTC')->toIso8601String() : null,
             ]),
             'versions' => LicenceVersion::withCount('signatures')->latest('number')->get(['id', 'number', 'sha256', 'created_at'])
                 ->map(fn ($v) => ['number' => $v->number, 'sha256' => $v->sha256, 'made_at' => $v->created_at, 'signatures' => $v->signatures_count]),
@@ -92,6 +99,52 @@ class LicenceController extends Controller
             ['number' => $version->number, 'sha256' => $version->sha256],
             $current ? "Version {$number} is ready. Everyone signs this one; the earlier signatures stay on record." : 'Version 1 is ready. Send everyone the job’s link to sign.',
         );
+    }
+
+    /**
+     * Remind everyone on the current version who hasn't signed: an email with
+     * the job's link. Someone reminded in the last day is left for now, and
+     * someone with no email can't be reached; the answer says how many of each.
+     */
+    public function remind(Request $request): JsonResponse
+    {
+        if (! $this->canWrite()) {
+            return $this->errorResponse('Only the job’s owners and editors can send reminders.', 403);
+        }
+        $job = $this->job();
+        $current = LicenceVersion::latest('number')->first();
+        if (! $current) {
+            return $this->errorResponse('There’s nothing to sign yet. Make version 1 first.', 422);
+        }
+        $signed = $current->signatures()->pluck('job_person_id');
+        $waiting = JobPerson::whereIn('id', collect($current->terms['people'])->pluck('ref'))->whereNotIn('id', $signed->filter())->get();
+        if ($waiting->isEmpty()) {
+            return $this->errorResponse("Everyone has signed version {$current->number}.", 422);
+        }
+
+        $recent = SigningReminder::where('licence_version_id', $current->id)->where('sent_at', '>', now()->subDay())->pluck('job_person_id');
+        $link = rtrim((string) config('app.frontend_url', config('app.url')), '/').'/j/'.$job->linkToken().'/sign';
+        $sent = 0;
+        foreach ($waiting as $person) {
+            if (! filled($person->email) || $recent->contains($person->id)) {
+                continue;
+            }
+            Notification::route('mail', $person->email)->notify(new SigningReminderNotification($job->name, $current->number, $link));
+            SigningReminder::create(['job_id' => $job->id, 'licence_version_id' => $current->id, 'job_person_id' => $person->id, 'sent_by' => $request->user()->id, 'sent_at' => now()]);
+            $sent++;
+        }
+        $noEmail = $waiting->filter(fn ($p) => ! filled($p->email))->count();
+        $later = $waiting->filter(fn ($p) => filled($p->email) && $recent->contains($p->id))->count();
+
+        $parts = [$sent ? ($sent === 1 ? 'Reminded 1 person.' : "Reminded {$sent} people.") : 'Nobody to remind just now.'];
+        if ($later) {
+            $parts[] = ($later === 1 ? '1 was' : "{$later} were").' reminded in the last day, so they’re left for now.';
+        }
+        if ($noEmail) {
+            $parts[] = ($noEmail === 1 ? '1 has' : "{$noEmail} have").' no email: add one on People and fees.';
+        }
+
+        return $this->successResponse(['sent' => $sent, 'later' => $later, 'no_email' => $noEmail], implode(' ', $parts));
     }
 
     /**
