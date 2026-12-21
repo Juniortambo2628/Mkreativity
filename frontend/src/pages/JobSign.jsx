@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { StepFlow } from '@okjt/ui';
@@ -10,8 +11,9 @@ import { EXTRA_STATUS, PAYERS, asksAiCopies, chosenBy, extraKind, releaseLines, 
 
 /**
  * Signing your part of a job's licence from its link (/j/:token/sign):
- * your email, the code sent to it, then what you're agreeing to and your
- * fee, and the signature. Signing quietly makes you an account.
+ * your email, the code sent to it (or texted to the phone the job has for
+ * you, once texts are on), then what you're agreeing to and your fee, and
+ * the signature. Signing quietly makes you an account.
  * TODO(legal review): the licence wording, who issues the signed licence,
  * and Lu (the plain-language assistant).
  */
@@ -21,6 +23,10 @@ export default function JobSign() {
   const { token } = useParams();
   const [stage, setStage] = useState('email');
   const [email, setEmail] = useState('');
+  const [by, setBy] = useState('email');
+  // Texts are offered once they're switched on and set up (signing.texts).
+  const { data: link } = useQuery({ queryKey: ['link', token], retry: false, queryFn: () => api.get(`/link/${token}`).then((res) => res.data) });
+  const texts = !!link?.signing?.texts;
   const [code, setCode] = useState('');
   const [agree, setAgree] = useState(false);
   const [aiCopies, setAiCopies] = useState(false);
@@ -34,9 +40,9 @@ export default function JobSign() {
     setBusy(true); setErr(null);
     try { await fn(); } catch (error) { setErr(error); } finally { setBusy(false); }
   };
-  const sendCode = run(async () => {
-    await api.post(`/link/${token}/sign/code`, { email });
-    setStage('code');
+  const sendCode = (how) => run(async () => {
+    await api.post(`/link/${token}/sign/code`, { email, by: how });
+    setBy(how); setStage('code');
   });
   const openPart = run(async () => {
     const { data } = await api.post(`/link/${token}/sign/open`, { email, code });
@@ -67,12 +73,13 @@ export default function JobSign() {
       )}
 
       {stage === 'email' && (
-        <form onSubmit={sendCode} noValidate>
+        <form onSubmit={sendCode('email')} noValidate>
           <Frost>
             <Field id="sign-email" type="email" autoComplete="email" label="Your email address" value={email}
               onChange={(e) => setEmail(e.target.value)} error={errorOf(err, 'email')}
-              hint="Use the address the job’s owner has for you. We’ll send a six-digit code to it." />
+              hint={texts ? 'Use the address the job’s owner has for you. We’ll send a six-digit code to it, or text it to the phone the job has for you.' : 'Use the address the job’s owner has for you. We’ll send a six-digit code to it.'} />
             <Btn type="submit" className="mt-5 w-full !py-3.5" disabled={busy || !email}>Send me a code</Btn>
+            {texts && <Btn variant="glass" className="mt-2 w-full !py-3.5" disabled={busy || !email} onClick={sendCode('sms')}>Text me the code instead</Btn>}
           </Frost>
         </form>
       )}
@@ -80,11 +87,12 @@ export default function JobSign() {
       {stage === 'code' && (
         <form onSubmit={openPart} noValidate>
           <Frost>
-            <Field id="sign-code" inputMode="numeric" autoComplete="one-time-code" label={`The code sent to ${email}`} className="tracking-widest"
+            <Field id="sign-code" inputMode="numeric" autoComplete="one-time-code" label={by === 'sms' ? 'The code we texted you' : `The code sent to ${email}`} className="tracking-widest"
               value={code} onChange={(e) => setCode(e.target.value)} error={errorOf(err, 'code')}
-              hint="If that address is on the job, it arrives within a minute. Check your spam folder too." />
+              hint={by === 'sms' ? 'If that address is on the job with a phone number, the text arrives within a minute.' : 'If that address is on the job, it arrives within a minute. Check your spam folder too.'} />
             <div className="mt-5 flex flex-col gap-2">
               <Btn type="submit" className="w-full !py-3.5" disabled={busy || !code}>Open my part</Btn>
+              {by === 'sms' && <Btn variant="glass" className="w-full !py-3.5" disabled={busy} onClick={sendCode('email')}>No text? Email it to me</Btn>}
               <Btn variant="glass" className="w-full !py-3.5" onClick={startAgain}>Use another address</Btn>
             </div>
           </Frost>
@@ -137,7 +145,9 @@ export default function JobSign() {
 
 function Document({ doc, sha, answer }) {
   const payer = PAYERS.includes(doc.you.part);
-  const total = doc.you.day_rate + doc.you.usage_fee;
+  const base = doc.you.day_rate + doc.you.usage_fee;
+  const renewals = doc.you.renewal_fees || 0;
+  const total = base + renewals;
   const tax = taxOn(total, doc.you.tax_percent);
   const parties = doc.parties.filter((p) => p.name !== doc.you.name || p.part !== doc.you.part);
   return (
@@ -164,7 +174,7 @@ function Document({ doc, sha, answer }) {
           ))}
         </Frost>
       )}
-      {payer && !(doc.you.day_rate + doc.you.usage_fee) ? (
+      {payer && !total ? (
         <Frost>
           <PanelTitle className="mb-2">The fees</PanelTitle>
           <p className="text-sm leading-relaxed text-body">Each person sees and signs their own fee. You pay each of them directly; Mkreativity never holds money.</p>
@@ -173,9 +183,10 @@ function Document({ doc, sha, answer }) {
         <Frost>
           <PanelTitle className="mb-2">Your fee</PanelTitle>
           <Row k="Day rate" v={kes(doc.you.day_rate)} /><Row k="Usage fee" v={kes(doc.you.usage_fee)} />
+          {renewals > 0 && <Row k="Renewals" v={kes(renewals)} />}
           {doc.you.tax_percent > 0 && <Row k={`Tax deducted (${doc.you.tax_percent}%)`} v={kes(tax)} />}
           <div className="grid grid-cols-[8.5rem_1fr] gap-4 pt-3 text-base font-semibold text-ink"><span>You receive</span><span className="text-accent">{kes(total - tax)}{doc.you.pay_by ? ` by ${day(doc.you.pay_by)}` : ''}</span></div>
-          {doc.work.renewal_percent != null && <p className="mt-3 text-sm text-body">If the brand renews, you’re paid {kes(renewalFee(total, doc.work.renewal_percent))} again ({doc.work.renewal_percent}% of your whole fee).</p>}
+          {doc.work.renewal_percent != null && <p className="mt-3 text-sm text-body">If the brand renews, you’re paid {kes(renewalFee(base, doc.work.renewal_percent))} again ({doc.work.renewal_percent}% of your whole fee).</p>}
           <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
         </Frost>
       )}

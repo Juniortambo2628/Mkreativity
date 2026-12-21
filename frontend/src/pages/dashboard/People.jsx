@@ -28,14 +28,21 @@ export default function People() {
   const shown = useFilteredItems(people, searchQuery);
   const [editing, setEditing] = useState(null);
   const [errors, setErrors] = useState({});
+  // People you know: those on your other jobs, to add without typing their details again.
+  const adding = !!editing && !editing.id;
+  const { data: known = [] } = useQuery({ queryKey: ['people-known'], queryFn: () => api.get('/people/known').then((res) => res.data), enabled: adding });
+  const pick = (key) => {
+    const k = known.find((p) => p.key === key);
+    setEditing(k ? { ...NEW, ...editing, name: k.name, part: k.part, role: k.role || '', email: k.email || '', phone: k.phone || '', known: key } : { ...NEW, known: '' });
+  };
   const open = (p) => { setErrors({}); setEditing(p); };
 
   const save = useAdminAction(
     (p) => (p.id ? api.put(`/people/${p.id}`, p) : api.post('/people', p)),
-    { success: 'Saved', invalidate: [['people']], onSuccess: () => setEditing(null), onError: (err) => setErrors(err.response?.data?.errors || {}) },
+    { success: 'Saved', invalidate: [['people'], ['people-known']], onSuccess: () => setEditing(null), onError: (err) => setErrors(err.response?.data?.errors || {}) },
   );
   const remove = useAdminAction((id) => api.delete(`/people/${id}`), {
-    confirm: 'Take this person off the job?', success: 'Removed from the job', invalidate: [['people']],
+    confirm: 'Take this person off the job?', success: 'Removed from the job', invalidate: [['people'], ['people-known']],
   });
   // Viewers ask (useAdminAction is for people who may change things, so not this).
   const queryClient = useQueryClient();
@@ -108,7 +115,7 @@ export default function People() {
                   <span className="block font-semibold text-ink">{p.name}</span>
                   <span className="mt-1 block text-sm text-soft">{partLabel(p.part)}{p.role ? ` · ${p.role}` : ''}</span>
                   {releaseSummary(p) && <span className="mt-1 block text-sm text-soft">{releaseSummary(p)}</span>}
-                  <span className="mt-1 block text-sm text-soft">{seesFees ? `Day rate ${kes(p.day_rate)} · Usage fee ${kes(p.usage_fee)}${p.tax_percent ? ` · ${p.tax_percent}% tax` : ''}` : 'Fees hidden'}{p.pay_by ? ` · Paid by ${day(p.pay_by)}` : ''}</span>
+                  <span className="mt-1 block text-sm text-soft">{seesFees ? `Day rate ${kes(p.day_rate)} · Usage fee ${kes(p.usage_fee)}${p.renewal_fees ? ` · Renewals ${kes(p.renewal_fees)}` : ''}${p.tax_percent ? ` · ${p.tax_percent}% tax` : ''}` : 'Fees hidden'}{p.pay_by ? ` · Paid by ${day(p.pay_by)}` : ''}</span>
                 </button>
                 <DeleteButton onClick={() => remove.run(p.id)} />
               </li>
@@ -119,7 +126,13 @@ export default function People() {
 
       <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add someone to the job'}>
         {editing && (
-          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...editing, day_rate: Number(editing.day_rate) || 0, usage_fee: Number(editing.usage_fee) || 0, tax_percent: editing.tax_percent === '' ? 0 : editing.tax_percent, pay_by: editing.pay_by || null }); }} className="space-y-4">
+          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...editing, known: undefined, day_rate: Number(editing.day_rate) || 0, usage_fee: Number(editing.usage_fee) || 0, tax_percent: editing.tax_percent === '' ? 0 : editing.tax_percent, pay_by: editing.pay_by || null }); }} className="space-y-4">
+            {adding && known.length > 0 && (
+              <AdminSelect id="person-known" label="Someone you’ve worked with (optional)" value={editing.known || ''} onChange={(e) => pick(e.target.value)}>
+                <option value="">Someone new</option>
+                {known.map((k) => <option key={k.key} value={k.key}>{k.name} · {partLabel(k.part)}{k.last_job ? ` · ${k.last_job}` : ''}</option>)}
+              </AdminSelect>
+            )}
             <AdminInput id="person-name" label="Name" value={editing.name} onChange={set('name')} error={err('name')} required />
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminSelect id="person-part" label="Their part" value={editing.part} onChange={set('part')} error={err('part')}>

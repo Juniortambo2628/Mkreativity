@@ -72,7 +72,8 @@ class Terms
                 'day_rate' => $p->day_rate, 'usage_fee' => $p->usage_fee,
                 'tax_percent' => $p->tax_percent, 'pay_by' => $p->pay_by?->format('Y-m-d'),
                 'media' => $p->media ?? [],
-            ])->all(),
+            // Only once renewed, so versions made before renewals existed stay up to date.
+            ] + ($p->renewal_fees ? ['renewal_fees' => $p->renewal_fees] : []))->all(),
             'wording' => LicenceWording::current(),
         ] + ($extras->isEmpty() ? [] : ['extras' => $extras->map(fn (Extra $e) => self::extra($e))->all()]), null];
     }

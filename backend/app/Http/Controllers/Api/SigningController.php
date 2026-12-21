@@ -29,7 +29,7 @@ use Throwable;
 /**
  * Signing from the job's link (/j/{token}/sign), without an account:
  *
- *   POST /link/{token}/sign/code  { email }                → a code to that address, if it's on the job
+ *   POST /link/{token}/sign/code  { email, by? }           → a code to that address (or by: "sms", texted to their phone), if it's on the job
  *   POST /link/{token}/sign/open  { email, code }          → their document, its fingerprint, and a ticket
  *   POST /link/{token}/sign       { ticket, document_sha256, agree } → signed, with its proof record
  *
@@ -49,16 +49,19 @@ class SigningController extends Controller
 
     public function code(Request $request, string $token): JsonResponse
     {
-        $data = $request->validate(['email' => 'required|email|max:255']);
+        $data = $request->validate(['email' => 'required|email|max:255', 'by' => 'nullable|in:email,sms']);
         [$job, $version] = $this->open($token);
+        $by = $data['by'] ?? 'email';
 
         $person = $this->person($job, $data['email']);
         // Sent to those who've signed too: they can open the link again to read what they signed.
         if ($person) {
-            $this->method->send($person, $version, $job->name, $request->ip());
+            $this->method->send($person, $version, $job->name, $request->ip(), $by);
         }
 
-        return $this->successResponse(['email' => $data['email']], 'If that address is on this job, a code is on its way. It can take a minute.');
+        return $this->successResponse(['email' => $data['email'], 'by' => $by], $by === 'sms'
+            ? 'If that address is on this job with a phone number, a text is on its way. It can take a minute.'
+            : 'If that address is on this job, a code is on its way. It can take a minute.');
     }
 
     public function show(Request $request, string $token): JsonResponse
@@ -71,7 +74,8 @@ class SigningController extends Controller
             throw ValidationException::withMessages(['code' => ['Too many tries. Wait '.ceil(RateLimiter::availableIn($key) / 60).' minutes and ask for a new code.']]);
         }
         $person = $this->person($job, $data['email']);
-        if (! $person || ! $this->method->check($person, $version, $data['code'])) {
+        $sent = $person ? $this->method->check($person, $version, $data['code']) : null;
+        if (! $sent) {
             RateLimiter::hit($key, 900);
             throw ValidationException::withMessages(['code' => ['That code isn’t right, or it has run out. Ask for a new one.']]);
         }
@@ -91,7 +95,8 @@ class SigningController extends Controller
             'ticket' => $signed ? null : Crypt::encryptString(json_encode([
                 'p' => $person->id, 'v' => $version->id, 'at' => now()->getTimestamp(),
                 'x' => now()->addMinutes(self::TICKET_MINUTES)->getTimestamp(),
-                'to' => EmailCode::masked($person->email),
+                'to' => EmailCode::sentTo($person, $sent),
+                'by' => $sent->sent_by,
             ])),
         ]);
     }
@@ -140,8 +145,8 @@ class SigningController extends Controller
                     'email' => $person->email,
                     'document' => $json,
                     'document_sha256' => hash('sha256', $json),
-                    'method' => EmailCode::METHOD,
-                    'method_detail' => 'Code sent to '.$ticket['to'],
+                    'method' => ($ticket['by'] ?? 'email') === 'sms' ? EmailCode::SMS_METHOD : EmailCode::METHOD,
+                    'method_detail' => (($ticket['by'] ?? 'email') === 'sms' ? 'Code texted to ' : 'Code sent to ').$ticket['to'],
                     'verified_at' => now()->setTimestamp($ticket['at']),
                     'signed_at' => now(),
                     'ip' => $request->ip(),

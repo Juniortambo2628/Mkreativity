@@ -82,6 +82,10 @@ class PeopleEraser implements Eraser
 
         if ($email) {
             DB::table('password_reset_tokens')->whereRaw('lower(email) = ?', [$email])->delete();
+            $reports = DB::table('misuse_reports')->whereRaw('lower(email) = ?', [$email])->update(['email' => null, 'updated_at' => now()]);
+            if ($reports) {
+                $lines[] = 'their email taken off '.$reports.' '.($reports === 1 ? 'report' : 'reports').' of misuse';
+            }
         }
         $sent = DB::table('okjt_message_log')->where(function ($q) use ($email, $phone) {
             if ($email) {

@@ -8,6 +8,7 @@ use App\Models\JobPerson;
 use App\Console\Commands\RemindRenewals;
 use App\Models\LicenceVersion;
 use App\Models\RenewalReminder;
+use App\Models\Brief;
 use App\Models\Signature;
 use App\Signing\Canonical;
 use App\Signing\LicenceNumber;
@@ -16,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Okjt\Kit\Notifications\NotifiesWorkspace;
 use Okjt\Kit\Support\ApiResponse;
 use Okjt\Kit\Workspace\CurrentWorkspace;
@@ -26,6 +28,7 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *
  *   GET  /licence                         the current version, everyone's signing, older versions
  *   POST /licence                         freeze the plan as a new version (owners and editors)
+ *   POST /licence/renew                   renew the signed licence to a new end date (owners and editors)
  *   GET  /licence/signatures/{signature}  a proof record (owners and editors)
  */
 class LicenceController extends Controller
@@ -82,20 +85,91 @@ class LicenceController extends Controller
         if ($current && $current->terms_sha256 === $termsSha) {
             return $this->errorResponse("Nothing has changed since version {$current->number}.", 422);
         }
-        $number = ($current->number ?? 0) + 1;
-        $version = LicenceVersion::create([
-            'number' => $number,
-            'terms' => $terms,
-            'terms_sha256' => $termsSha,
-            'sha256' => Canonical::sha256(Terms::versionDocument($job->name, $number, $terms)),
-            'created_by' => $request->user()->id,
-        ]);
-        $this->notifyAdmin('LicenceVersionMade', 'Ready to sign', "Version {$number} of the licence is ready to sign.", 'file-signature', ['link' => '/dashboard/signing']);
+        $version = $this->makeVersion($job, $terms, $current, $request->user()->id);
+        $number = $version->number;
 
         return $this->createdResponse(
             ['number' => $version->number, 'sha256' => $version->sha256],
             $current ? "Version {$number} is ready. Everyone signs this one; the earlier signatures stay on record." : 'Version 1 is ready. Send everyone the job’s link to sign.',
         );
+    }
+
+    /**
+     * Renew the signed licence in one step: the usage runs on from the day
+     * after it ends to the new end date, each person on it is owed their
+     * renewal fee (the brief's percent of their day rate and usage fee),
+     * due on the first day of the new period, and a new version is made for
+     * everyone to sign from the job's link. Only a licence everyone has
+     * signed, whose plan hasn't changed since, can be renewed.
+     */
+    public function renew(Request $request): JsonResponse
+    {
+        if (! $this->canWrite()) {
+            return $this->errorResponse('Only the job’s owners and editors can renew the licence.', 403);
+        }
+        $job = $this->job();
+        $current = LicenceVersion::latest('number')->first();
+        if (! $current) {
+            return $this->errorResponse('There’s no licence to renew yet. Make version 1 first.', 422);
+        }
+        $work = $current->terms['work'];
+        $people = collect($current->terms['people']);
+        $signed = $current->signatures()->count();
+        if ($signed < $people->count()) {
+            return $this->errorResponse("Everyone signs version {$current->number} before it can be renewed: {$signed} of {$people->count()} have.", 422);
+        }
+        if (($work['renewal_percent'] ?? null) === null) {
+            return $this->errorResponse('The brief has no renewal fee yet. Add it on Brief and usage, make a new version, and have everyone sign it first.', 422);
+        }
+        if (empty($work['usage_ends_on'])) {
+            return $this->errorResponse('The licence has no end date, so there’s nothing to renew.', 422);
+        }
+        [$terms] = Terms::fromPlan($job);
+        if (! $terms || Canonical::sha256($terms) !== $current->terms_sha256) {
+            return $this->errorResponse("The plan has changed since version {$current->number}. Make a new version for that, or undo the change, then renew.", 422);
+        }
+        $starts = Carbon::parse($work['usage_ends_on'])->addDay()->toDateString();
+        $data = $request->validate(
+            ['ends_on' => ['required', 'date', 'after:'.$starts]],
+            ['ends_on.after' => 'The new end date comes after '.Carbon::parse($starts)->format('j F Y').', when the renewal starts.']
+        );
+
+        $version = DB::transaction(function () use ($job, $current, $people, $work, $starts, $data, $request) {
+            Brief::firstOrFail()->update(['usage_starts_on' => $starts, 'usage_ends_on' => $data['ends_on']]);
+            foreach ($people as $p) {
+                $person = JobPerson::find($p['ref']);
+                if ($person) {
+                    $person->forceFill([
+                        'renewal_fees' => $person->renewal_fees + (int) Terms::renewalFee($p, $work['renewal_percent']),
+                        'pay_by' => $starts,
+                    ])->save();
+                }
+            }
+            [$terms] = Terms::fromPlan($job->fresh());
+
+            return $this->makeVersion($job, $terms, $current, $request->user()->id);
+        });
+
+        return $this->createdResponse(
+            ['number' => $version->number, 'sha256' => $version->sha256, 'starts_on' => $starts, 'ends_on' => $data['ends_on']],
+            "Version {$version->number} renews the licence to ".Carbon::parse($data['ends_on'])->format('j F Y').'. Everyone signs it from the job’s link.',
+        );
+    }
+
+    /** Freeze $terms as the next version, and tell the team it's ready to sign. */
+    private function makeVersion(Job $job, array $terms, ?LicenceVersion $current, int $by): LicenceVersion
+    {
+        $number = ($current->number ?? 0) + 1;
+        $version = LicenceVersion::create([
+            'number' => $number,
+            'terms' => $terms,
+            'terms_sha256' => Canonical::sha256($terms),
+            'sha256' => Canonical::sha256(Terms::versionDocument($job->name, $number, $terms)),
+            'created_by' => $by,
+        ]);
+        $this->notifyAdmin('LicenceVersionMade', 'Ready to sign', "Version {$number} of the licence is ready to sign.", 'file-signature', ['link' => '/dashboard/signing']);
+
+        return $version;
     }
 
     public function proof(Signature $signature): JsonResponse
@@ -134,6 +208,9 @@ class LicenceController extends Controller
 
         return [
             'ends_on' => $ends,
+            // The renewal starts the day after; Renew is offered once everyone has signed.
+            'starts_on' => Carbon::parse($ends)->addDay()->toDateString(),
+            'all_signed' => $current->signatures()->count() >= count($current->terms['people']),
             'percent' => $current->terms['work']['renewal_percent'] ?? null,
             'remind_on' => Carbon::parse($ends)->subDays(RemindRenewals::DAYS_BEFORE)->toDateString(),
             'reminded_at' => $sent?->sent_at,

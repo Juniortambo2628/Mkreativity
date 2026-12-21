@@ -172,4 +172,19 @@ class ErasureTest extends TestCase
         $this->assertSame('Nothing else was held about them.', ErasureRequest::find($id)->outcome);
         $this->assertSame(3, JobPerson::withoutGlobalScopes()->where('name', '!=', PeopleEraser::REMOVED)->count());
     }
+
+    public function test_a_report_of_misuse_loses_their_email(): void
+    {
+        $this->actingAs($this->owner, 'sanctum')->postJson('/api/licence', [], $this->h)->assertCreated();
+        $version = LicenceVersion::withoutGlobalScopes()->latest('id')->first();
+        DB::table('misuse_reports')->insert(['job_id' => $version->job_id, 'licence_version_id' => $version->id, 'where' => 'Example: a poster',
+            'email' => 'Reporter@example.com', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->ask(['name' => 'Reporter', 'email' => 'reporter@example.com'])->assertCreated();
+        $id = ErasureRequest::latest('id')->value('id');
+        $this->erase($id)->assertOk();
+        $this->assertNull(DB::table('misuse_reports')->value('email'));
+        $this->assertSame('Example: a poster', DB::table('misuse_reports')->value('where'));
+        $this->assertStringContainsString('Their email taken off 1 report of misuse', ErasureRequest::find($id)->outcome);
+    }
 }

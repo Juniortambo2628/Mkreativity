@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\FeeAccessRequest;
+use App\Models\Job;
 use App\Models\JobPerson;
+use App\Privacy\PeopleEraser;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Okjt\Kit\Support\ApiResponse;
+use Okjt\Kit\Workspace\CurrentWorkspace;
 
 /** The people on the current job: their part and their fee (viewers may only read; EnforceRole). */
 class JobPersonController extends Controller
@@ -24,6 +28,46 @@ class JobPersonController extends Controller
         }
 
         return $this->successResponse($people);
+    }
+
+    /**
+     * People you know: everyone on the other jobs you own or edit, so you can
+     * add them without typing their details again. Their name, part, what they
+     * do and how to reach them, as last written on one of your jobs; never a
+     * fee, a release or an M-Pesa number, which belong to each job. Anyone
+     * already on this job, or whose details were deleted at their request, is
+     * left out. Viewers don't add people, so they get no one.
+     */
+    public function known(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! in_array($user->role, ['owner', 'editor'], true)) {
+            return $this->successResponse([]);
+        }
+        $job = CurrentWorkspace::get();
+        $jobs = DB::table('job_user')->where('user_id', $user->id)->whereIn('role', ['owner', 'editor'])
+            ->where('job_id', '!=', $job->id)->pluck('job_id');
+        $names = Job::whereIn('id', $jobs)->pluck('name', 'id');
+        $here = JobPerson::get(['name', 'email', 'phone'])->map(fn ($p) => self::key($p))->flip();
+
+        $known = JobPerson::withoutGlobalScopes()->whereIn('job_id', $names->keys())
+            ->where('name', '!=', PeopleEraser::REMOVED)->orderByDesc('id')
+            ->get(['id', 'job_id', 'name', 'part', 'role', 'email', 'phone'])
+            ->unique(fn ($p) => self::key($p))
+            ->reject(fn ($p) => $here->has(self::key($p)))
+            ->sortBy(fn ($p) => mb_strtolower($p->name))
+            ->map(fn ($p) => ['key' => 'p'.$p->id, 'name' => $p->name, 'part' => $p->part, 'role' => $p->role,
+                'email' => $p->email, 'phone' => $p->phone, 'last_job' => $names[$p->job_id] ?? null])
+            ->values();
+
+        return $this->successResponse($known);
+    }
+
+    /** One person across jobs: their email, or else their name and phone. */
+    private static function key(JobPerson $p): string
+    {
+        return $p->email ? 'e:'.mb_strtolower(trim($p->email))
+            : 'n:'.mb_strtolower(trim($p->name)).'|'.preg_replace('/\D/', '', (string) $p->phone);
     }
 
     public function store(Request $request): JsonResponse

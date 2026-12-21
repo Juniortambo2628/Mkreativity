@@ -137,6 +137,7 @@ function YourFee({ you }) {
       <div className="mb-3 flex items-center justify-between gap-3"><PanelTitle>Your fee</PanelTitle>{tag && <Pill tone={tag[0]}>{tag[1]}</Pill>}</div>
       <Row k="Day rate" v={kes(you.day_rate)} />
       <Row k="Usage fee" v={kes(you.usage_fee)} />
+      {you.renewal_fees > 0 && <Row k="Renewals" v={kes(you.renewal_fees)} />}
       {you.tax_percent > 0 && <Row k={`Tax deducted (${you.tax_percent}%)`} v={kes(you.tax_amount)} />}
       <Row k="You receive" v={`${kes(you.net_fee)}${you.pay_by ? ` by ${day(you.pay_by)}` : ''}`} />
       {you.paid > 0 && you.paid < you.net_fee && <Row k="Paid so far" v={kes(you.paid)} />}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminOverviewController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BriefController;
 use App\Http\Controllers\Api\CallSheetController;
@@ -48,6 +49,7 @@ Route::middleware('throttle:15,1')->group(function () {
 Route::get('/link/{token}', [JobLinkController::class, 'open'])->middleware('throttle:60,1');
 // The public licence check (/verify): anyone with a licence's number.
 Route::get('/licences/{number}', [LicenceCheckController::class, 'show'])->middleware('throttle:30,1,licence-check');
+Route::post('/licences/{number}/reports', [LicenceCheckController::class, 'report'])->middleware('throttle:3,60,misuse');
 
 // Anyone may ask for their details to be deleted (the kit's privacy module).
 Route::post('/erasure-requests', [PrivacyController::class, 'request'])->middleware('throttle:5,60,erasure');
@@ -99,6 +101,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::put('/call-sheet/{item}', [CallSheetController::class, 'update']);
     Route::delete('/call-sheet/{item}', [CallSheetController::class, 'destroy']);
     Route::get('/people', [JobPersonController::class, 'index']);
+    Route::get('/people/known', [JobPersonController::class, 'known']);
     Route::post('/people', [JobPersonController::class, 'store']);
     Route::put('/people/{person}', [JobPersonController::class, 'update']);
     Route::delete('/people/{person}', [JobPersonController::class, 'destroy']);
@@ -125,6 +128,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     // Its licence: versions to sign, who has signed, and the proof records.
     Route::get('/licence', [LicenceController::class, 'index']);
     Route::post('/licence', [LicenceController::class, 'store'])->middleware('throttle:10,1,licence');
+    Route::post('/licence/renew', [LicenceController::class, 'renew'])->middleware('throttle:10,1,licence');
     Route::get('/licence/signatures/{signature}', [LicenceController::class, 'proof']);
 
     Route::get('/notes', [NoteController::class, 'index']);
@@ -138,6 +142,9 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::delete('/workspaces/{workspace}', [ConsoleController::class, 'destroyWorkspace']);
         Route::get('/audit', [ConsoleController::class, 'audit']);
     });
+
+    // Mkreativity at a glance, for the people who run it.
+    Route::get('/admin/overview', AdminOverviewController::class)->middleware(EnsureSuperadmin::class);
 
     // Requests to delete someone's details, dealt with by the people who run Mkreativity.
     Route::prefix('admin/privacy')->middleware(EnsureSuperadmin::class)->group(function () {

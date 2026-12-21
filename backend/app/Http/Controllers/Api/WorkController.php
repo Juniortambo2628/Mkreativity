@@ -232,7 +232,7 @@ class WorkController extends Controller
         $inTerms = $version ? collect($version->terms['people'])->firstWhere('ref', $person->id) : null;
 
         return [
-            'day_rate' => $person->day_rate, 'usage_fee' => $person->usage_fee, 'tax_percent' => $person->tax_percent,
+            'day_rate' => $person->day_rate, 'usage_fee' => $person->usage_fee, 'renewal_fees' => $person->renewal_fees, 'tax_percent' => $person->tax_percent,
             'tax_amount' => $person->tax_amount, 'net_fee' => $person->net_fee, 'pay_by' => $person->pay_by?->toDateString(),
             'paid' => $paid, 'payment' => $person->total_fee > 0 ? $person->paymentStatus($paid, $today) : null,
             'renewal_fee' => $inTerms ? Terms::renewalFee($inTerms, $version->terms['work']['renewal_percent'] ?? null) : null,

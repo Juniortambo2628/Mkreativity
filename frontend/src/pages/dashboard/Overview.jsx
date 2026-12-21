@@ -26,7 +26,7 @@ export default function Overview() {
     success: 'New link made. The old one no longer works.', invalidate: [['job-link']],
   });
   const copy = () => navigator.clipboard?.writeText(url).then(() => toast.success('Link copied'), () => toast.error('Copy the link by hand: your browser didn’t allow it.'));
-  const fees = people.reduce((n, p) => n + (p.day_rate || 0) + (p.usage_fee || 0), 0);
+  const fees = people.reduce((n, p) => n + (p.day_rate || 0) + (p.usage_fee || 0) + (p.renewal_fees || 0), 0);
 
   return (
     <AdminPageLayout

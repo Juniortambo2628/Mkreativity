@@ -127,7 +127,8 @@ class RetentionTest extends TestCase
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/privacy')->assertOk()
             ->assertJsonPath('data.retention.0.label', 'People’s details on signed licences')
             ->assertJsonPath('data.retention.0.period', '7 years after the licence ends')
-            ->assertJsonCount(4, 'data.retention');
+            ->assertJsonPath('data.retention.4.label', 'Reports of misuse from the licence check')
+            ->assertJsonCount(5, 'data.retention');
     }
 
     public function test_requests_to_delete_are_sent_to_the_team(): void
