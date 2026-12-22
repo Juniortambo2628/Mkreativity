@@ -140,9 +140,9 @@ export function AppPage({ image, children }) {
   const { user } = useAuth();
   const app = {
     ...site,
-    nav: [{ to: '/jobs', label: 'Your work' }, { to: '/check', label: 'Check a contract' }],
+    nav: [{ to: '/', label: 'Home' }, { to: '/jobs', label: 'Your Work' }, { to: '/check', label: 'Check a Contract' }],
     useAccount: () => ({ signedIn: true }),
-    accountLinks: { ...site.accountLinks, home: { to: '/jobs', label: user?.name || 'Your work' } },
+    accountLinks: { ...site.accountLinks, home: { to: '/jobs', label: user?.name || 'Your Work' } },
   };
   return (
     <SiteProvider site={app}>

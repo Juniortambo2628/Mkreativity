@@ -139,8 +139,10 @@ body {
 }
 :is(.okjt-site-nav-solid, .glass, .glass-strong, .okjt-card) .okjt-pill:hover { background: #3a2e1d; }
 
-/* Links and buttons in title case, not capitals (labels stay small caps). */
-.okjt-site :is(a, button).uppercase, .okjt-pill {
+/* Nothing on the site is in capitals: labels, links and buttons are in Title
+   Case (Kevin, 22 December 2026). Kit 0.37 does this itself; until the site is
+   on it, this undoes the older kit's. Codes people type keep theirs. */
+.uppercase:not(input), .okjt-pill {
   text-transform: none;
   letter-spacing: 0.01em;
 }
@@ -186,6 +188,15 @@ footer a:hover > img { filter: none; }
 .okjt-site-nav nav :is(a, button) { font-size: 0.875rem; }
 .okjt-site-nav > div > div :is(a) { font-size: 0.875rem; }
 @media (min-width: 64rem) { .okjt-site-nav img { height: 2.25rem; } }
+/* Small laptops: tighter, so the seven links and buttons stay on one line. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .okjt-site-nav img { height: 1.5rem; }
+  .okjt-site-nav > div { gap: 0.5rem; }
+  .okjt-site-nav :is(nav, nav + div) :is(a, button) { white-space: nowrap; font-size: 0.8125rem; padding-inline: 0.625rem; }
+  .okjt-site-nav nav + div { gap: 0.25rem; }
+}
+/* The maker's mark in the footer, large enough to read. */
+footer img[src*="okjtech-logo"] { width: 2.5rem; height: 2.5rem; }
 
 /* Filled controls get a gold hairline so they read on the dark page. */
 .bg-fill {
@@ -307,7 +318,9 @@ footer a:hover > img { filter: none; }
 /* Cards, lists, dialogs, menus and the toolbar are cream with dark brown
    words (the colour flip above, on every surface); buttons in them are
    dark brown so they show. The page and sidebar stay dark. */
-.admin-theme [class~="bg-surface"] { box-shadow: 0 20px 50px -30px rgb(0 0 0 / 0.9); }
+/* Cards have no shadow (Kevin, 22 December 2026): the frosted fill and border hold them. */
+.admin-theme :is([data-side-panel], [data-section-card], .admin-page-layout .shadow-sm) { box-shadow: none; }
+.admin-theme .admin-page-layout [style*="box-shadow"] { box-shadow: none !important; }
 .admin-theme .admin-floating-toolbar button[class*="bg-surface"] { background: #fbf6ea; }
 .admin-theme :focus-visible {
   outline: 2px solid var(--color-accent);

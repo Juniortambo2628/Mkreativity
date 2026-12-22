@@ -124,7 +124,7 @@ test.describe('the phone menu', () => {
     test(`opens readable on ${path}`, async ({ page }) => {
       await open(page, path);
       await page.getByRole('button', { name: 'Open menu' }).click();
-      await expect(page.locator('header nav.bg-surface').getByRole('link', { name: 'Check a licence' })).toBeVisible();
+      await expect(page.locator('header nav.bg-surface').getByRole('link', { name: 'Check a Licence' })).toBeVisible();
       const hard = (await menuContrast(page)).filter((l) => l.ratio < 4.5);
       expect(hard, 'menu words below 4.5 to 1').toEqual([]);
     });

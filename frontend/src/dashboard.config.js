@@ -72,15 +72,15 @@ export const dashboard = {
     sidebarBackground: 'linear-gradient(180deg, var(--color-surface) 0%, var(--color-paper) 100%)',
     sidebarScrollbar: 'var(--color-line-strong) var(--color-surface)',
     sidebarClass: 'border-r border-line',
-    navTitleClass: 'px-3 mb-1 text-[length:max(10px,var(--okjt-min-text,0px))] font-bold uppercase tracking-[0.18em] text-soft',
-    navActiveClass: 'text-on-ink bg-fill shadow-sm ring-1 ring-accent/30',
+    navTitleClass: 'px-3 mb-1 text-xs font-semibold text-soft',
+    navActiveClass: 'text-on-ink bg-fill ring-1 ring-accent/30',
     navIdleClass: 'text-body hover:text-ink hover:bg-fill/60',
     badgeClass: 'bg-accent text-ink-deep',
     logoClass: 'h-8 w-auto', // leaves room for the drawer's close button on a phone
     logo: { src: '/brand/logo-light.svg', alt: "Mkreativity", to: '/jobs' },
     nav: [
       { items: [{ path: '/dashboard', icon: LayoutDashboard, label: 'Overview', id: 'sidebar-overview' }] },
-      { title: 'The job', items: [
+      { title: 'The Job', items: [
         { path: '/dashboard/brief', icon: FileText, label: 'Brief and usage', id: 'sidebar-brief' },
         { path: '/dashboard/people', icon: Users, label: 'People and fees', id: 'sidebar-people' },
         { path: '/dashboard/call-sheet', icon: CalendarClock, label: 'Call sheet', id: 'sidebar-call-sheet' },
