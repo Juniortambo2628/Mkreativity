@@ -10,6 +10,7 @@ globalThis.IntersectionObserver ??= Observer;
 globalThis.ResizeObserver ??= Observer;
 window.matchMedia ??= (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
 window.scrollTo = () => {};
+Element.prototype.scrollIntoView ??= () => {};
 
 // jsdom has no layout, so framer-motion can't track scrolling: the scroll
 // progress stays at the top of the page (the browsers in CI do the real thing).
