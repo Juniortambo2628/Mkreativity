@@ -2,25 +2,20 @@
  * The pieces every Mkreativity page is built from, as in the approved
  * prototype (handoff/prototype/src/Screens.jsx). Styles come from ui.js.
  */
-import { labelCase } from '@okjt/ui';
-import { useEffect, useRef } from 'react';
+import { Badge, labelCase } from '@okjt/ui';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Container, Eyebrow, SiteLayout, SiteProvider } from '@okjt/site';
-import { useAuth } from '@okjt/dashboard';
+import { AdminFloatingToolbar, useAuth } from '@okjt/dashboard';
 import { site } from '../site.config';
 import { BlurWords, CountUp, HugeCard, LiveHero, Reveal, useStill } from '../motion.jsx';
-import { TITLE_XL, HERO_BOX, HERO_LEAD, RADIUS, PANEL_TITLE, TAG, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE } from '../ui.js';
+import { TITLE_XL, TITLE_APP, HERO_BOX, HERO_LEAD, RADIUS, PANEL_TITLE, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE, CARD_PHOTO, CARD_SHADE, CARD_META } from '../ui.js';
 
-const tones = {
-  ok: 'bg-[#1f3a2c]/85 text-[#b9e2c6]',
-  wait: 'bg-[#3a2c12]/85 text-[#f3d9a0]',
-  risk: 'bg-[#401c14]/85 text-[#f6b8a8]',
-  info: 'bg-surface text-ink',
-};
-
-/* A status tag: the kit Chip's shape, coloured by what it means. */
+/* A status tag: the kit's badge (outline, a small line for the status), dark enough to read over a photo. */
 export function Pill({ tone = 'info', children }) {
-  return <span className={`${TAG} backdrop-blur ${tones[tone]}`}>{children}</span>;
+  // The kit reads "1 of 4 signed" as starting at "of", and gives it a capital.
+  const text = typeof children === 'string' ? <>{labelCase(children).replace(/^(\d+) Of /, '$1 of ')}</> : children;
+  return <Badge tone={tone} className="shrink-0 !bg-[#140f09]/80 backdrop-blur">{text}</Badge>;
 }
 
 export function Frost({ className = '', children }) {
@@ -110,20 +105,60 @@ export function LandingHero({ image, eyebrow, title, accent, lead, actions, stat
   );
 }
 
-/* Top of a page: eyebrow, the one big title, a line, actions and the numbers. */
-export function PageTop({ eyebrow, title, lead, actions, stats }) {
+/* Top of a page: eyebrow, the one big title, a line, actions and the numbers.
+   `compact` on the signed-in pages, where the work under it matters more. */
+export function PageTop({ eyebrow, title, lead, actions, stats, compact = false }) {
   return (
-    <Container as="section" className="pb-14 pt-36 sm:pt-40">
+    <Container as="section" className={compact ? 'pb-10 pt-28 sm:pt-32' : 'pb-14 pt-36 sm:pt-40'}>
       <Reveal now y={10}><Eyebrow>{eyebrow}</Eyebrow></Reveal>
-      <h1 className={`mt-5 max-w-6xl ${TITLE_XL} text-ink`}><BlurWords text={title} /></h1>
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+      <h1 className={`${compact ? `mt-3 ${TITLE_APP}` : `mt-5 ${TITLE_XL}`} max-w-6xl text-ink`}><BlurWords text={title} /></h1>
+      <div className={`grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end ${compact ? 'mt-5' : 'mt-10'}`}>
         <Reveal now delay={0.4}>
-          {lead && <p className="max-w-xl text-lg leading-relaxed text-body">{lead}</p>}
-          {actions && <div className="mt-7 flex flex-wrap gap-3">{actions}</div>}
+          {lead && <p className={`max-w-xl leading-relaxed text-body ${compact ? '' : 'text-lg'}`}>{lead}</p>}
+          {actions && <div className={`flex flex-wrap gap-3 ${compact ? 'mt-5' : 'mt-7'}`}>{actions}</div>}
         </Reveal>
         {stats && <Reveal now delay={0.6}><StatRow stats={stats} /></Reveal>}
       </div>
     </Container>
+  );
+}
+
+/*
+ * What someone can do, once: buttons on a laptop, the floating bar on a
+ * phone. Actions: { id, label, icon, onClick, main (the filled one), hidden }.
+ */
+export function Actions({ actions, className = '' }) {
+  const shown = actions.filter((a) => !a.hidden);
+  if (!shown.length) return null;
+  return (
+    <div className={`hidden flex-wrap gap-3 sm:flex ${className}`}>
+      {shown.map(({ id, label, icon: Icon, onClick, main }) => (
+        <Btn key={id} variant={main ? 'light' : 'glass'} onClick={onClick}>{Icon && <Icon className="h-4 w-4" aria-hidden="true" />}{labelCase(label)}</Btn>
+      ))}
+    </div>
+  );
+}
+export function PhoneActions({ actions }) {
+  return <AdminFloatingToolbar wrapperClassName="sm:hidden" actions={actions.map(({ main, ...a }) => ({ ...a, variant: main ? 'secondary' : undefined }))} />;
+}
+
+/* The card on the right of a two-sided row (ShowcaseTabs): a photo with the name and status, what's inside, and the actions. */
+export function ShowcaseCard({ image, meta, title, tag, children, actions }) {
+  return (
+    <div className="space-y-5">
+      <div className={`relative h-48 overflow-hidden sm:h-56 ${RADIUS}`}>
+        <div className={`${CARD_PHOTO} inset-0`} style={{ backgroundImage: `url(${image})` }} aria-hidden="true" />
+        <div className={CARD_SHADE} aria-hidden="true" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/60 to-transparent" aria-hidden="true" />
+        <div className="absolute inset-x-5 top-5 flex items-center justify-between gap-3">
+          <p className={CARD_META}>{meta}</p>
+          {tag}
+        </div>
+        <h2 className={`absolute inset-x-5 bottom-5 ${PHONE_TITLE}`}>{title}</h2>
+      </div>
+      {children}
+      {actions && <Actions actions={actions} />}
+    </div>
   );
 }
 
@@ -155,13 +190,42 @@ export function AppPage({ image, children }) {
   );
 }
 
+/* Links to the parts of a long page: a row along the top on a phone, down the
+   left on a laptop. The page keeps every part in view, so nothing is missed. */
+function PartLinks({ parts }) {
+  const [active, setActive] = useState(parts[0].id);
+  const ids = parts.map((p) => p.id).join('|');
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const watch = new IntersectionObserver((seen) => {
+      const top = seen.filter((e) => e.isIntersecting)[0];
+      if (top) setActive(top.target.id);
+    }, { rootMargin: '-20% 0px -65% 0px' });
+    ids.split('|').forEach((id) => { const el = document.getElementById(id); if (el) watch.observe(el); });
+    return () => watch.disconnect();
+  }, [ids]);
+  return (
+    <nav aria-label="Parts of this page" className="frost sticky top-16 z-10 flex gap-1 overflow-x-auto rounded-full p-1.5 [scrollbar-width:none] lg:static lg:flex-col lg:rounded-[1.75rem] lg:p-4">
+      {parts.map((p) => (
+        <a key={p.id} href={`#${p.id}`} onClick={() => setActive(p.id)} aria-current={active === p.id ? 'true' : undefined}
+          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors lg:rounded-none lg:border-l-2 lg:py-2.5 ${active === p.id ? 'bg-[#f3ead5] font-semibold text-[#1d160d] lg:border-accent lg:bg-transparent lg:text-ink' : 'text-body hover:text-ink lg:border-white/15'}`}>
+          {labelCase(p.label)}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 /*
  * Phone pages (signing, shoot day...): a huge photo card, then glass panels.
+ * `parts` ({ id, label, content }): a long page's parts, with links to them;
+ * on a laptop the card and the links stay on the left, the parts on the right.
  * `brand` (a job's link on Pro and Studio): the brand's logo or name at the
  * top, its colour as a thin line under it (Studio), and "Made with
  * Mkreativity" kept at the foot.
  */
-export function Phone({ image, eyebrow, title, step, brand, children }) {
+export function Phone({ image, eyebrow, title, step, brand, parts = [], children }) {
+  const two = parts.length > 1;
   return (
     <div className="okjt-site min-h-screen text-body">
       <div className="buni-bg" style={{ backgroundImage: `url(${image})` }} />
@@ -176,14 +240,20 @@ export function Phone({ image, eyebrow, title, step, brand, children }) {
         ) : <Link to="/"><img src="/brand/logo-light.svg" alt="Mkreativity" className="h-5" /></Link>}
         <span className="frost shrink-0 rounded-full px-4 py-1.5 text-xs text-ink">{step}</span>
       </header>
-      <main className="mx-auto max-w-md space-y-3 px-3 pb-10">
-        <HugeCard image={image} meta={[eyebrow]} title={title} titleClass={PHONE_TITLE} as="h1" className="!h-[62svh]" />
-        {children}
-        {brand && (
-          <Link to="/" className="flex items-center justify-center gap-2 pt-4 text-xs text-muted">
-            Made with <img src="/brand/logo-light.svg" alt="Mkreativity" className="h-3.5" />
-          </Link>
-        )}
+      <main className={`mx-auto flex max-w-md flex-col gap-3 px-3 pb-10 ${two ? 'lg:grid lg:max-w-5xl lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-5' : ''}`}>
+        <div className={two ? 'contents lg:sticky lg:top-20 lg:block lg:space-y-3' : 'contents'}>
+          <HugeCard image={image} meta={[eyebrow]} title={title} titleClass={PHONE_TITLE} as="h1" className={`!h-[62svh] ${two ? 'lg:!h-[46svh]' : ''}`} />
+          {two && <PartLinks parts={parts} />}
+        </div>
+        <div className="space-y-3">
+          {children}
+          {parts.map((p) => <section key={p.id} id={p.id} className="scroll-mt-32 space-y-3 lg:scroll-mt-20">{p.content}</section>)}
+          {brand && (
+            <Link to="/" className="flex items-center justify-center gap-2 pt-4 text-xs text-muted">
+              Made with <img src="/brand/logo-light.svg" alt="Mkreativity" className="h-3.5" />
+            </Link>
+          )}
+        </div>
       </main>
     </div>
   );

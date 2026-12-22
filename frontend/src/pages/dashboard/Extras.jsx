@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { CircleCheck, CircleHelp, ExternalLink, FileDown, Music, Pencil, Plus, Trash2 } from 'lucide-react';
-import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
 import { download } from '../../download';
-import { JobPage, OutLink, SaveButton } from '../../components/AdminParts';
+import { FormDialog, JobPage, OutLink } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 import { EXTRA_KINDS, EXTRA_STATUS, extraKind } from '../../licence';
 
@@ -104,38 +104,46 @@ export default function Extras() {
         { id: 'clear', label: 'Clear', icon: CircleCheck, count: lists.clear.length, flush: true, description: 'Allowed, with the proof kept.', render: () => table(lists.clear, extras.length ? 'Nothing is clear yet. Clear needs proof: the permission or licence, or a link to it.' : none) },
       ]}
     >
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add an Extra'}>
-        {editing && (
-          <form onSubmit={(ev) => { ev.preventDefault(); save.run({ e: editing, f: file }); }} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <AdminSelect id="extra-kind" label="What it is" value={editing.kind} onChange={set('kind')} error={err('kind')}>
-                {EXTRA_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-              </AdminSelect>
-              <AdminInput id="extra-name" label="Name" placeholder={editing.kind === 'music' ? 'The track, and who made it' : editing.kind === 'place' ? 'A private beach house' : 'A mural on the back wall'}
-                value={editing.name} onChange={set('name')} error={err('name')} required />
-              <div className="sm:col-span-2">
-                <AdminInput id="extra-detail" label="Where it shows, and whose it is (optional)" placeholder="In every look; the owner lives next door" value={editing.detail} onChange={set('detail')} error={err('detail')} />
+      <FormDialog open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add an Extra'} errors={errors} pending={save.pending}
+        onSubmit={() => save.run({ e: editing, f: file })}
+        sections={!editing ? [] : [
+          {
+            id: 'extra', label: 'The Extra', hint: 'What it is, and who chose it', fields: ['kind', 'name', 'detail', 'chosen_by_person_id'],
+            content: (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <AdminSelect id="extra-kind" label="What it is" value={editing.kind} onChange={set('kind')} error={err('kind')}>
+                  {EXTRA_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                </AdminSelect>
+                <AdminInput id="extra-name" label="Name" placeholder={editing.kind === 'music' ? 'The track, and who made it' : editing.kind === 'place' ? 'A private beach house' : 'A mural on the back wall'}
+                  value={editing.name} onChange={set('name')} error={err('name')} required />
+                <div className="sm:col-span-2">
+                  <AdminInput id="extra-detail" label="Where it shows, and whose it is (optional)" placeholder="In every look; the owner lives next door" value={editing.detail} onChange={set('detail')} error={err('detail')} />
+                </div>
+                <AdminSelect id="extra-chosen-by" label="Who chose it" value={editing.chosen_by_person_id} onChange={set('chosen_by_person_id')} error={err('chosen_by_person_id')}>
+                  <option value="">Not noted</option>
+                  {people.map((p) => <option key={p.id} value={p.id}>{p.name} ({partLabel(p.part).toLowerCase()})</option>)}
+                </AdminSelect>
               </div>
-              <AdminSelect id="extra-chosen-by" label="Who chose it" value={editing.chosen_by_person_id} onChange={set('chosen_by_person_id')} error={err('chosen_by_person_id')}>
-                <option value="">Not noted</option>
-                {people.map((p) => <option key={p.id} value={p.id}>{p.name} ({partLabel(p.part).toLowerCase()})</option>)}
-              </AdminSelect>
+            ),
+          },
+          {
+            id: 'proof', label: 'Clearing It', hint: 'How it stands, and the proof', fields: ['status', 'proof', 'proof_link', 'proof_note'],
+            content: (<>
               <AdminSelect id="extra-status" label="How it stands" value={editing.status} onChange={set('status')} error={err('status')}>
                 {Object.entries(EXTRA_STATUS).map(([v, s]) => <option key={v} value={v}>{s.label}</option>)}
               </AdminSelect>
-            </div>
-            <p className="text-sm text-soft">{EXTRA_STATUS[editing.status].hint}</p>
-            <fieldset className="space-y-4 rounded-lg border border-line p-4">
-              <legend className="px-1 text-sm font-medium text-tone-600">The proof{editing.status === 'clear' ? '' : ' (when you have it)'}</legend>
-              <AdminInput id="extra-proof" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" label={editing.proof?.file ? `A new file, to replace ${editing.proof.file.name}` : 'The permission or licence: a PDF or a photo, up to 10 MB'}
-                onChange={(ev) => setFile(ev.target.files?.[0] || null)} error={err('proof')} />
-              <AdminInput id="extra-proof-link" type="url" label="Or a link to it" placeholder="https://" value={editing.proof_link} onChange={set('proof_link')} error={err('proof_link')} />
-              <AdminTextarea id="extra-proof-note" label="A note (optional)" rows={2} placeholder="Written permission from the owner, 2 January" value={editing.proof_note} onChange={set('proof_note')} error={err('proof_note')} />
-            </fieldset>
-            <div className="flex justify-end"><SaveButton pending={save.pending} /></div>
-          </form>
-        )}
-      </AdminModal>
+              <p className="text-sm text-soft">{EXTRA_STATUS[editing.status].hint}</p>
+              <fieldset className="space-y-4 border-t border-line pt-4">
+                <legend className="sr-only">The proof</legend>
+                <AdminInput id="extra-proof" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" label={editing.proof?.file ? `A new file, to replace ${editing.proof.file.name}` : `The permission or licence${editing.status === 'clear' ? '' : ', when you have it'}: a PDF or a photo, up to 10 MB`}
+                  onChange={(ev) => setFile(ev.target.files?.[0] || null)} error={err('proof')} />
+                {file && <p className="text-sm text-soft">Chosen: {file.name}</p>}
+                <AdminInput id="extra-proof-link" type="url" label="Or a link to it" placeholder="https://" value={editing.proof_link} onChange={set('proof_link')} error={err('proof_link')} />
+                <AdminTextarea id="extra-proof-note" label="A note (optional)" rows={2} placeholder="Written permission from the owner, 2 January" value={editing.proof_note} onChange={set('proof_note')} error={err('proof_note')} />
+              </fieldset>
+            </>),
+          },
+        ]} />
     </JobPage>
   );
 }

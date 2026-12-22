@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Banknote, Plus, Trash2, Wallet } from 'lucide-react';
-import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminRecordTable, AdminSelect, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { JobPage, Note, SaveButton, TEXT_LINK } from '../../components/AdminParts';
+import { FormDialog, JobPage, Note, TEXT_LINK } from '../../components/AdminParts';
 import { day, kes, partLabel } from '../../format';
 
 export const METHODS = [
@@ -112,23 +112,31 @@ export default function Payments() {
         },
       ]}
     >
-      <AdminModal isOpen={!!recording} onClose={() => setRecording(null)} title={recording ? `A Payment to ${recording.name}` : ''}>
-        {recording && (
-          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...recording, amount: Number(recording.amount) || 0, reference: recording.reference || null, wht_certificate: recording.wht_certificate || null }); }} className="space-y-4">
-            <p className="text-sm text-soft">Record a payment the brand made directly. No money moves through Mkreativity.</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <AdminInput id="payment-amount" type="number" min="1" step="1" label="Amount paid (KES)" value={recording.amount} onChange={set('amount')} error={err('amount')} required />
-              <AdminInput id="payment-paid-on" type="date" label="Paid on" max={today()} value={recording.paid_on} onChange={set('paid_on')} error={err('paid_on')} required />
-              <AdminSelect id="payment-method" label="How" value={recording.method} onChange={set('method')} error={err('method')}>
-                {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </AdminSelect>
+      <FormDialog open={!!recording} onClose={() => setRecording(null)} title={recording ? `A Payment to ${recording.name}` : ''} errors={errors} pending={save.pending} submitLabel="Record Payment"
+        subtitle="Record a payment the brand made directly. No money moves through Mkreativity."
+        onSubmit={() => save.run({ ...recording, amount: Number(recording.amount) || 0, reference: recording.reference || null, wht_certificate: recording.wht_certificate || null })}
+        sections={!recording ? [] : [
+          {
+            id: 'payment', label: 'The Payment', hint: 'How much, when and how', fields: ['amount', 'paid_on', 'method'],
+            content: (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <AdminInput id="payment-amount" type="number" min="1" step="1" label="Amount paid (KES)" value={recording.amount} onChange={set('amount')} error={err('amount')} required />
+                <AdminInput id="payment-paid-on" type="date" label="Paid on" max={today()} value={recording.paid_on} onChange={set('paid_on')} error={err('paid_on')} required />
+                <AdminSelect id="payment-method" label="How" value={recording.method} onChange={set('method')} error={err('method')}>
+                  {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </AdminSelect>
+              </div>
+            ),
+          },
+          {
+            id: 'papers', label: 'Reference and Tax', hint: 'Both optional', fields: ['reference', 'wht_certificate'],
+            content: (<>
               <AdminInput id="payment-reference" label="Reference (optional)" placeholder="An M-Pesa code" value={recording.reference} onChange={set('reference')} error={err('reference')} />
               <AdminInput id="payment-wht-certificate" label="Withholding tax certificate (optional)" placeholder="The number on KRA’s certificate" value={recording.wht_certificate} onChange={set('wht_certificate')} error={err('wht_certificate')} />
-            </div>
-            <div className="flex justify-end"><SaveButton pending={save.pending}>Record Payment</SaveButton></div>
-          </form>
-        )}
-      </AdminModal>
+              <p className="text-sm text-soft">The certificate number goes on their earnings statement, so they can match the tax on iTax.</p>
+            </>),
+          },
+        ]} />
     </JobPage>
   );
 }

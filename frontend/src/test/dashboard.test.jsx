@@ -7,6 +7,7 @@ import Payments from '../pages/dashboard/Payments';
 import People from '../pages/dashboard/People';
 import Signing from '../pages/dashboard/Signing';
 import { steps } from '../pages/dashboard/Overview';
+import { FormDialog } from '../components/AdminParts';
 import api from '../services/api';
 
 const person = { id: 1, name: 'Achieng O.', part: 'model', role: null, status: 'due', pay_by: '2027-01-10', paid_on: null, payments: [] };
@@ -85,6 +86,23 @@ describe('the dashboard', () => {
     open(<Signing />);
     expect(await screen.findByText('Brian K.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Brian K.' })).not.toBeInTheDocument();
+  });
+
+  it('opens the part of a form the server turned down, keeping what was typed', async () => {
+    const onSubmit = vi.fn();
+    const Page = ({ errors }) => (
+      <FormDialog open title="Add an Extra" errors={errors} onClose={() => {}} onSubmit={onSubmit} sections={[
+        { id: 'one', label: 'The Extra', hint: 'What it is', fields: ['name'], content: <p>First part</p> },
+        { id: 'two', label: 'Clearing It', fields: ['proof'], content: <p>Second part</p> },
+      ]} />
+    );
+    const { rerender } = render(<Page errors={{}} />);
+    expect(screen.getByText('First part')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalled();
+    rerender(<Page errors={{ proof: ['Add the proof.'] }} />);
+    expect(await screen.findByText('Second part')).toBeInTheDocument();
+    expect(screen.getByText('Something to fix')).toBeInTheDocument();
   });
 
   it('says what the job still needs', () => {

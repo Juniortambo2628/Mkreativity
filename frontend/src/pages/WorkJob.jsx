@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
-import { Scale, Send } from 'lucide-react';
-import { PillLink } from '@okjt/site';
+import { Banknote, CalendarClock, FileSignature, Image, LayoutDashboard, Music, RefreshCw, ScrollText, Send, Users, Wallet } from 'lucide-react';
+import { Container, Eyebrow, PillLink, ShowcaseTabs } from '@okjt/site';
 import api, { apiUrl } from '../services/api';
-import { AppPage, Btn, Field, Frost, MoodGrid, PageTop, PanelTitle, Pill, Row, Section } from '../components/Parts.jsx';
-import { HugeCard } from '../motion.jsx';
+import { Actions, AppPage, Btn, Field, MoodGrid, PageTop, PhoneActions, Pill, Row, ShowcaseCard } from '../components/Parts.jsx';
+import { SHOWCASE } from '../ui.js';
 import { P } from '../photos.js';
-import { day, kes, list, partLabel } from '../format';
+import { day, kes, partLabel } from '../format';
 import { EXTRA_STATUS, extraKind, releaseLines, usageLines } from '../licence';
 import { openWorkspace } from '../workspace';
 import { paymentTag, workTag } from '../work';
@@ -20,8 +20,8 @@ const months = (from, to) => {
 };
 
 /**
- * One job, signed in: what the licence covers (the people, the work, the
- * extras, renewing), the details, and the money. Someone in the job sees
+ * One job, signed in: a short top, then what the licence covers and the
+ * money, a part at a time. Someone in the job sees
  * their own part and fee; the team sees everyone's signing and payments.
  */
 export default function WorkJob() {
@@ -42,108 +42,115 @@ export default function WorkJob() {
   const w = job.work || {};
   const you = job.you;
   const team = job.team;
-  const [tone, label] = workTag(job);
-  const open = job.extras.filter((e) => e.status !== 'clear');
   const dashboard = () => { openWorkspace(slug); navigate('/dashboard'); };
   const copy = async () => {
     try { await navigator.clipboard.writeText(`${window.location.origin}/j/${job.link}`); toast.success('Link copied. Anyone with it sees the plan; names and fees stay inside.'); } catch { toast.error('That didn’t copy. Try again.'); }
   };
 
+  const actions = [
+    { id: 'sign', label: 'Read and Sign', icon: FileSignature, main: true, hidden: !(you?.to_sign && job.link), onClick: () => navigate(`/j/${job.link}/sign`) },
+    { id: 'dashboard', label: 'Open the Dashboard', icon: LayoutDashboard, main: !you?.to_sign, hidden: !job.role, onClick: dashboard },
+    { id: 'copy', label: 'Copy Job Link', icon: Send, hidden: !(job.role === 'owner' && job.link), onClick: copy },
+    { id: 'day', label: 'Open Shoot Day', icon: CalendarClock, hidden: job.call_sheet.length === 0, onClick: () => navigate(`/jobs/${slug}/day`) },
+  ];
+
   return (
     <AppPage image={P('beach')}>
       <PageTop
+        compact
         eyebrow={[job.kind, job.shoot_on && day(job.shoot_on), job.location].filter(Boolean).join(' · ') || 'Your work'}
         title={`${job.name}.`}
         lead={job.brief || (you ? 'Your part in this job: the licence, your fee and the shoot day.' : 'The plan, the licence and the payments, in one place.')}
-        actions={<>
-          {you?.to_sign && job.link && <PillLink to={`/j/${job.link}/sign`} variant="light" size="lg" arrow>Read and sign</PillLink>}
-          {job.role && <Btn onClick={dashboard}>Open the dashboard</Btn>}
-          {job.role === 'owner' && job.link && <Btn variant="glass" onClick={copy}><Send className="h-4 w-4" aria-hidden="true" />Copy job link</Btn>}
-          {job.call_sheet.length > 0 && <PillLink to={`/jobs/${slug}/day`} variant="glass" size="lg">Open shoot day</PillLink>}
-        </>}
+        actions={<Actions actions={actions} />}
         stats={[
           team ? [job.signed ? `${job.signed.count} of ${job.signed.of}` : '–', '', 'signed'] : [you?.signed_at ? 'Signed' : you?.to_sign ? 'To sign' : '–', '', 'your licence'],
           ...(months(w.usage_starts_on, w.usage_ends_on) ? [[months(w.usage_starts_on, w.usage_ends_on), '', 'months licensed']] : []),
           ...(job.renewal ? [[day(job.renewal.remind_on).replace(/ \d{4}$/, ''), '', 'reminder']] : []),
         ]}
       />
-
-      <Section eyebrow="What the licence covers">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <HugeCard image={P('hero')} n={1} meta={['Faces, voices, names']} title="The people"
-            text={team ? (job.signed ? `Version ${job.version}: ${job.signed.count} of ${job.signed.of} have signed.` : 'No version to sign yet. Make one on the dashboard’s Signing page.')
-              : you.signed_at ? `You signed version ${job.version} on ${day(you.signed_at)}.` : you.to_sign ? `Version ${job.version} is waiting for your signature.` : 'The licence isn’t ready to sign yet.'}
-            top={<Pill tone={tone}>{label}</Pill>} />
-          <HugeCard image={P('beach')} n={2} meta={['Where it runs']} title="The work"
-            text={w.platforms?.length ? `${list(w.platforms)}${w.paid_promotion ? ', with paid adverts' : ''}${w.usage_ends_on ? `, until ${day(w.usage_ends_on)}` : ''}.` : 'Where the work may run isn’t agreed yet.'}
-            top={<Pill tone={job.version ? 'ok' : 'info'}>{job.version ? `Version ${job.version}` : 'Not agreed yet'}</Pill>} />
-          <HugeCard image={P('music')} n={3} meta={['Music, places, art']} title="The extras"
-            text={job.extras.length ? `${list(job.extras.map((e) => e.name))}.${open.length ? ` ${open.length} still to clear.` : ' Each one cleared, with proof kept on the job.'}` : 'No music, places or artwork to clear.'}
-            top={<Pill tone={open.length ? 'wait' : 'ok'}>{open.length ? `${open.length} to clear` : 'Cleared'}</Pill>} />
-          <HugeCard image={P('billboard')} n={4} meta={['Renewals']} title="Renew Usage Licence"
-            text={job.renewal
-              ? `Both sides are reminded on ${day(job.renewal.remind_on)}.${job.renewal.percent != null ? ` Renewal at ${job.renewal.percent}%${you?.renewal_fee != null ? `: ${kes(you.renewal_fee)} to you` : ''}.` : ' A renewal is agreed afresh.'}`
-              : 'Once the licence is signed, both sides are reminded a month before it ends.'}
-            top={<Pill tone={job.renewal?.reminded_at ? 'ok' : 'info'}>{job.renewal?.reminded_at ? 'Reminded' : job.renewal ? 'Reminder set' : 'After signing'}</Pill>} />
-        </div>
-      </Section>
-
-      <Section eyebrow="The details">
-        <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <Frost>
-            <PanelTitle className="mb-3">What the licence allows</PanelTitle>
-            {w.platforms?.length ? (
-              <ul className="space-y-2 text-sm leading-relaxed text-body">{[...releaseLines(w, job.you || {}, job.you?.ai_copies), ...usageLines(w)].map((t) => <li key={t}>{t}</li>)}</ul>
-            ) : <p className="text-sm text-soft">Not agreed yet. It goes into the licence before anyone signs.</p>}
-            {job.extras.length > 0 && (
-              <div className="mt-4">
-                {job.extras.map((e) => (
-                  <Row key={`${e.kind}${e.name}`} k={extraKind(e.kind)} v={<span className="flex items-center justify-between gap-3">{e.name}<Pill tone={EXTRA_STATUS[e.status]?.tone}>{EXTRA_STATUS[e.status]?.label}</Pill></span>} />
-                ))}
-              </div>
-            )}
-          </Frost>
-          <div className="grid content-start gap-4">
-            <Frost>
-              <div className="flex items-start gap-3">
-                <Scale className="mt-1 h-6 w-6 shrink-0 text-accent" aria-hidden="true" />
-                <div>
-                  {/* TODO(legal review): who issues the licence (Mkreativity or an advocate's practice) and its template. */}
-                  <PanelTitle>The wording</PanelTitle>
-                  <p className="mt-2 text-sm leading-relaxed text-soft">The licence wording is a draft until the legal review. Each signature still holds the time, the device and a fingerprint of what was signed.</p>
-                  {job.licence_number && (
-                    <p className="mt-3 text-sm leading-relaxed text-soft">
-                      Licence number <span className="font-semibold text-ink">{job.licence_number}</span>. Anyone about to run the work can check it.{' '}
-                      <Link to={`/verify/${job.licence_number}`} className="text-accent underline underline-offset-4">See what they see</Link>
-                    </p>
-                  )}
-                </div>
-              </div>
-            </Frost>
-            {job.mood?.items.length > 0 && <Mood job={job} />}
-            {you && you.payment && <YourFee you={you} />}
-            {you && you.payment && <Mpesa slug={job.slug} you={you} />}
-            {team && <TeamPayments team={team} />}
-          </div>
-        </div>
-      </Section>
+      <Container as="section" className="pb-20">
+        <JobParts job={job} />
+      </Container>
+      <PhoneActions actions={actions} />
     </AppPage>
   );
 }
 
-function YourFee({ you }) {
+/** The licence and the money, a part at a time: the parts on the left, the chosen one on the right. */
+function JobParts({ job }) {
+  const w = job.work || {};
+  const { you, team } = job;
+  const [tone, label] = workTag(job);
+  const open = job.extras.filter((e) => e.status !== 'clear');
+  const card = (rest) => <ShowcaseCard {...rest} />;
+  const parts = [
+    { id: 'allows', name: 'What It Allows', note: 'Where it runs, and for how long', icon: ScrollText, render: () => card({
+      image: P('beach'), meta: 'The licence', title: 'What it allows.', tag: <Pill tone={job.version ? 'ok' : 'info'}>{job.version ? `Version ${job.version}` : 'Not agreed yet'}</Pill>,
+      children: (<>
+        {w.platforms?.length ? (
+          <ul className="space-y-2 text-sm leading-relaxed text-body">{[...releaseLines(w, you || {}, you?.ai_copies), ...usageLines(w)].map((t) => <li key={t}>{t}</li>)}</ul>
+        ) : <p className="text-sm text-soft">Not agreed yet. It goes into the licence before anyone signs.</p>}
+        {/* TODO(legal review): who issues the licence (Mkreativity or an advocate's practice) and its template. */}
+        <p className="border-t border-white/10 pt-4 text-sm leading-relaxed text-soft">
+          {job.licence_number && <>Licence number <span className="font-semibold text-ink">{job.licence_number}</span>. Anyone about to run the work can check it. <Link to={`/verify/${job.licence_number}`} className="text-accent underline underline-offset-4">See what they see</Link>. </>}
+          The licence wording is a draft until the legal review. Each signature still holds the time, the device and a fingerprint of what was signed.
+        </p>
+      </>),
+    }) },
+    { id: 'people', name: 'The People', note: 'Who signs, and who has', icon: Users, render: () => card({
+      image: P('hero'), meta: 'Faces, voices, names', title: 'The people.', tag: <Pill tone={tone}>{label}</Pill>,
+      children: <p className="text-sm leading-relaxed text-body">{team ? (job.signed ? `Version ${job.version}: ${job.signed.count} of ${job.signed.of} have signed.` : 'No version to sign yet. Make one on the dashboard’s Signing page.')
+        : you.signed_at ? `You signed version ${job.version} on ${day(you.signed_at)}.` : you.to_sign ? `Version ${job.version} is waiting for your signature.` : 'The licence isn’t ready to sign yet.'}</p>,
+    }) },
+    { id: 'extras', name: 'The Extras', note: 'Music, places and artwork', icon: Music, render: () => card({
+      image: P('music'), meta: 'Music, places, art', title: 'The extras.', tag: <Pill tone={open.length ? 'wait' : 'ok'}>{open.length ? `${open.length} to clear` : 'Cleared'}</Pill>,
+      children: job.extras.length ? (<>
+        <div>{job.extras.map((e) => (
+          <Row key={`${e.kind}${e.name}`} k={extraKind(e.kind)} v={<span className="flex items-center justify-between gap-3">{e.name}<Pill tone={EXTRA_STATUS[e.status]?.tone}>{EXTRA_STATUS[e.status]?.label}</Pill></span>} />
+        ))}</div>
+        <p className="text-sm text-soft">{open.length ? `${open.length} still to clear before anyone signs.` : 'Each one cleared, with proof kept on the job.'}</p>
+      </>) : <p className="text-sm text-soft">No music, places or artwork to clear.</p>,
+    }) },
+    { id: 'renewal', name: 'Renew Usage Licence', note: 'The reminder, and what it pays', icon: RefreshCw, render: () => card({
+      image: P('billboard'), meta: 'Renewals', title: 'Renewing.', tag: <Pill tone={job.renewal?.reminded_at ? 'ok' : 'info'}>{job.renewal?.reminded_at ? 'Reminded' : job.renewal ? 'Reminder set' : 'After signing'}</Pill>,
+      children: <p className="text-sm leading-relaxed text-body">{job.renewal
+        ? `Both sides are reminded on ${day(job.renewal.remind_on)}.${job.renewal.percent != null ? ` Renewal at ${job.renewal.percent}%${you?.renewal_fee != null ? `: ${kes(you.renewal_fee)} to you` : ''}.` : ' A renewal is agreed afresh.'}`
+        : 'Once the licence is signed, both sides are reminded a month before it ends.'}</p>,
+    }) },
+    job.mood?.items.length > 0 && { id: 'mood', name: 'The Mood Board', note: 'The look of the work', icon: Image, render: () => <Mood job={job} /> },
+    you?.payment && { id: 'fee', name: 'Your Fee', note: 'What reaches you, and when', icon: Wallet, render: () => <YourFee slug={job.slug} you={you} /> },
+    team && { id: 'payments', name: 'Payments', note: 'Who has been paid', icon: Banknote, render: () => <TeamPayments team={team} /> },
+  ].filter(Boolean);
+
+  // A link can open a part: "#extras", and "#mpesa" for the number on your fee.
+  const { hash } = useLocation();
+  const asked = hash === '#mpesa' ? 'fee' : hash.slice(1);
+  const [active, setActive] = useState(() => (parts.some((p) => p.id === asked) ? asked : parts[0].id));
+  // On a phone the parts are a row: keep the open one in view.
+  const row = useRef(null);
+  useEffect(() => {
+    const list = row.current?.querySelector('[role="tablist"]');
+    const tab = list?.querySelector('[aria-selected="true"]');
+    if (tab) list.scrollLeft = tab.offsetLeft - 16;
+  }, [active]);
+  return <div ref={row}><ShowcaseTabs label="This job" heading={<Eyebrow>What the licence covers</Eyebrow>} items={parts} value={active} onChange={setActive} panelClassName={SHOWCASE} /></div>;
+}
+
+function YourFee({ slug, you }) {
   const tag = paymentTag(you);
   return (
-    <Frost>
-      <div className="mb-3 flex items-center justify-between gap-3"><PanelTitle>Your fee</PanelTitle>{tag && <Pill tone={tag[0]}>{tag[1]}</Pill>}</div>
+    <ShowcaseCard image={P('creator')} meta="Paid to you directly" title="Your fee." tag={tag && <Pill tone={tag[0]}>{tag[1]}</Pill>}>
+      <div>
       <Row k="Day rate" v={kes(you.day_rate)} />
       <Row k="Usage fee" v={kes(you.usage_fee)} />
       {you.renewal_fees > 0 && <Row k="Renewals" v={kes(you.renewal_fees)} />}
       {you.tax_percent > 0 && <Row k={`Tax deducted (${you.tax_percent}%)`} v={kes(you.tax_amount)} />}
       <Row k="You receive" v={`${kes(you.net_fee)}${you.pay_by ? ` by ${day(you.pay_by)}` : ''}`} />
       {you.paid > 0 && you.paid < you.net_fee && <Row k="Paid so far" v={kes(you.paid)} />}
-      <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
-    </Frost>
+      </div>
+      <p className="text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
+      <Mpesa slug={slug} you={you} />
+    </ShowcaseCard>
   );
 }
 
@@ -161,23 +168,21 @@ function Mpesa({ slug, you }) {
   });
   const changed = number.trim() !== (you.mpesa || '');
   return (
-    <Frost>
-      <form id="mpesa" onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="scroll-mt-28 space-y-4">
+      <form id="mpesa" onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="max-w-md scroll-mt-[45vh] space-y-4 border-t border-white/10 pt-5">
         <Field id="mpesa-number" type="tel" inputMode="tel" autoComplete="tel" label="Your M-Pesa number" placeholder="0712 345 678"
           value={number} onChange={(e) => setNumber(e.target.value)} required
           error={save.error?.response?.data?.errors?.number?.[0] || save.error?.response?.data?.message}
           hint="The brand pays you on this number, directly. Only you, the job’s owners and those they let see the fees can read it." />
         <Btn type="submit" disabled={save.isPending || !changed}>{you.mpesa ? 'Change it' : 'Save it'}</Btn>
       </form>
-    </Frost>
   );
 }
 
 function TeamPayments({ team }) {
   const paid = team.people.filter((p) => p.payment);
   return (
-    <Frost>
-      <PanelTitle className="mb-3">Payments</PanelTitle>
+    <ShowcaseCard image={P('creator')} meta="From the brand, directly" title="Payments.">
+      <div>
       {paid.length === 0 ? <p className="text-sm text-soft">Nobody to pay yet.</p> : paid.map((p) => {
         const [t, l] = paymentTag(p);
         return (
@@ -187,8 +192,9 @@ function TeamPayments({ team }) {
           </div>
         );
       })}
-      {!team.sees_fees && <p className="mt-3 text-xs text-muted">Amounts are shown to the people the job’s owner allows. You can ask on the dashboard’s People and fees page.</p>}
-    </Frost>
+      </div>
+      {!team.sees_fees && <p className="text-xs text-muted">Amounts are shown to the people the job’s owner allows. You can ask on the dashboard’s People and Fees page.</p>}
+    </ShowcaseCard>
   );
 }
 
@@ -208,15 +214,11 @@ function Mood({ job }) {
   });
   const m = job.mood;
   return (
-    <Frost>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <PanelTitle>The mood board</PanelTitle>
-        {m.asked && <Pill tone={m.up_to_date ? 'ok' : 'wait'}>{m.up_to_date ? `Seen, ${day(m.seen_at)}` : m.seen_at ? 'New since you looked' : 'Have a look'}</Pill>}
-      </div>
+    <ShowcaseCard image={P('rooftop')} meta="The look of the work" title="The mood board." tag={m.asked && <Pill tone={m.up_to_date ? 'ok' : 'wait'}>{m.up_to_date ? `Seen, ${day(m.seen_at)}` : m.seen_at ? 'New since you looked' : 'Have a look'}</Pill>}>
       {job.link
         ? <MoodGrid items={m.items} photoUrl={(i) => apiUrl(`/link/${job.link}/mood/${i.id}?v=${i.photo_version}`)} />
         : <p className="text-sm text-soft">{m.items.length} on the board. Open it from the job’s dashboard.</p>}
-      {m.asked && !m.up_to_date && <Btn className="mt-4" onClick={() => seen.mutate()} disabled={seen.isPending}>I’ve seen it</Btn>}
-    </Frost>
+      {m.asked && !m.up_to_date && <Btn onClick={() => seen.mutate()} disabled={seen.isPending}>I’ve seen it</Btn>}
+    </ShowcaseCard>
   );
 }

@@ -42,6 +42,19 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   the columns people need, the rest behind each row's details icon. A page
   whose sections depend on loaded data waits for it before it picks one
   (`Signing.jsx`), so a link to a section works.
+* Your work and one job (Kevin, 22 December 2026): a short top (`PageTop
+  compact`), then a two-sided row, the kit's `ShowcaseTabs`: the jobs, or
+  the job's parts, on the left and the chosen one on the right
+  (`ShowcaseCard`). `/jobs/{slug}#extras` opens a part, `#mpesa` the number
+  on your fee. Actions are buttons on a laptop (`Actions`) and the floating
+  bar on a phone (`PhoneActions`), from one list. Starting a job, your
+  earnings and your plan are `DetailDialog`s.
+* Longer forms are two-sided too: `FormDialog` (`AdminParts.jsx`), a section
+  at a time; the section the server turned down opens and says so. A form
+  with one section stays an `AdminModal`.
+* What someone signs, and the job's link, are never split into tabs that hide
+  a part: everything stays on the page, with links to its parts (`parts` on
+  `Phone`), because the signature covers all of it.
 * Two buttons only, the hero's: cream filled ("Start a Job") and clear
   outline ("See It on a Phone"); a delete is the outline with a red icon.
   Badges are the outline with a small vertical line for the status (the

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { tasksOverLimit } from '@okjt/companion';
-import { kenyan, paymentTag, workLead, workLine, workTag } from '../work';
+import { kenyan, paymentTag, workLead, workRows, workTag } from '../work';
 import Work from '../pages/Work';
 import WorkJob from '../pages/WorkJob';
 import ShootDay, { shootTasks } from '../pages/ShootDay';
@@ -22,7 +22,7 @@ const JOB = {
 };
 const LIST = { first_name: 'Achieng', can_start: false, stats: { earned_this_year: 10000, active: 1, renewals_due: 0, to_sign: 1 }, jobs: [{ ...CARD, you: { ...CARD.you, signed_at: null, to_sign: true } }] };
 
-vi.mock('../services/api', () => ({ default: { get: vi.fn((url) => Promise.resolve({ data: url === '/work' ? LIST : JOB })), put: vi.fn(() => Promise.resolve({ data: { mpesa: '0722 000 111' }, message: 'Saved.' })) } }));
+vi.mock('../services/api', () => ({ default: { get: vi.fn((url) => Promise.resolve({ data: url === '/work' ? LIST : JOB })), put: vi.fn((url) => Promise.resolve({ data: url.includes('kra-pin') ? { kra_pin: 'A123456789B' } : { mpesa: '0722 000 111' }, message: 'Saved.' })) } }));
 import api from '../services/api';
 vi.mock('@okjt/dashboard', async (real) => ({ ...(await real()), useAuth: () => ({ user: { name: 'Achieng O.' }, logout: () => {} }) }));
 
@@ -42,8 +42,8 @@ describe('how your work reads', () => {
   });
 
   it('says what, where, until when and your part', () => {
-    expect(workLine(CARD)).toBe('Photo shoot in Diani · licence until 30 June 2027 · you’re the model');
-    expect(workLine({ ...CARD, version: null, you: null })).toBe('Photo shoot in Diani · the licence isn’t ready to sign yet');
+    expect(workRows(CARD)).toEqual([['Where', 'Diani'], ['Shoot day', '3 January 2027'], ['Licence', 'Version 2, until 30 June 2027'], ['Signed', 'You signed on 20 December 2026'], ['Your part', 'You’re the model']]);
+    expect(workRows({ ...CARD, version: null, you: null, role: 'owner', shoot_on: null })).toEqual([['Where', 'Diani'], ['Licence', 'Not ready to sign yet'], ['Your part', 'You own it']]);
     expect(workLead({ to_sign: 1, renewals_due: 2 }, [CARD, CARD, CARD])).toBe('Three jobs on the go. One is waiting for your signature, and two licences end within a month.');
     expect(workLead({}, [])).toBe('Jobs you run, and jobs you sign from a link, show up here.');
     expect(paymentTag({ payment: 'overdue', pay_by: '2027-01-04' })).toEqual(['risk', 'Overdue since 4 January 2027']);
@@ -52,30 +52,53 @@ describe('how your work reads', () => {
 });
 
 describe('the signed-in pages', () => {
-  it('lists your jobs, with what you have been paid', async () => {
+  it('lists your jobs on one side, with the chosen one on the other', async () => {
     open('/jobs', '/jobs', <Work />);
     await screen.findByText('KES 10,000');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Karibu, Achieng.');
     expect(screen.getByText('One job on the go. One is waiting for your signature.')).toBeInTheDocument();
-    expect(screen.getByText('KES 10,000')).toBeInTheDocument();
-    expect(screen.getByText('Your signature')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Coastal Linen/ })).toHaveAttribute('href', '/jobs/coastal-linen');
-    expect(screen.queryByRole('button', { name: 'Start a job' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Coastal Linen/ })).toHaveAttribute('aria-selected', 'true');
+    const card = within(screen.getByRole('tabpanel'));
+    expect(card.getByText('Your Signature')).toBeInTheDocument();
+    expect(card.getByText('Version 2, until 30 June 2027')).toBeInTheDocument();
+    expect(card.queryByRole('button', { name: 'Open the Dashboard' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start a Job' })).not.toBeInTheDocument();
+
+    // Your earnings, in a dialog: the statement, and your KRA PIN beside it.
+    fireEvent.click(screen.getByRole('button', { name: 'Your Earnings' }));
+    expect(await screen.findByLabelText('Which year?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Your KRA PIN' }));
+    fireEvent.change(await screen.findByLabelText('Your KRA PIN (optional)'), { target: { value: 'A123456789B' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save It' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/kra-pin', { kra_pin: 'A123456789B' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  });
+
+  it('opens the chosen job', async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/jobs']}><Routes><Route path="/jobs" element={<Work />} /><Route path="/jobs/:slug" element={<p>The job</p>} /></Routes></MemoryRouter></QueryClientProvider>);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Open the Job' }))[0]);
+    expect(await screen.findByText('The job')).toBeInTheDocument();
   });
 
   it('shows someone in the job their own part and fee', async () => {
     open('/jobs/coastal-linen', '/jobs/:slug', <WorkJob />);
-    await screen.findByText('KES 23,750 by 10 January 2027');
+    expect(await screen.findByRole('tab', { name: /What It Allows/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Coastal Linen.');
-    expect(screen.getByText('KES 23,750 by 10 January 2027')).toBeInTheDocument();
-    expect(screen.getByText('Part paid, rest by 10 January 2027')).toBeInTheDocument();
-    expect(screen.getByText(/Renewal at 110%: KES 27,500 to you\./)).toBeInTheDocument();
-    expect(screen.getByText('You signed version 2 on 20 December 2026.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Shoot Day' })).toHaveAttribute('href', '/jobs/coastal-linen/day');
-    expect(screen.queryByRole('button', { name: 'Open the dashboard' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Payments')).not.toBeInTheDocument();
+    const part = (name) => fireEvent.click(screen.getByRole('tab', { name }));
+    part(/Renew Usage Licence/);
+    expect(await screen.findByText(/Renewal at 110%: KES 27,500 to you\./)).toBeInTheDocument();
+    part(/The People/);
+    expect(await screen.findByText('You signed version 2 on 20 December 2026.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Open Shoot Day' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Open the Dashboard' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Payments/ })).not.toBeInTheDocument();
+  });
 
-    // Your M-Pesa number: yours to give, for the brand to pay you directly.
+  it('opens your fee from the shoot day’s link, with your M-Pesa number to give', async () => {
+    open('/jobs/coastal-linen#mpesa', '/jobs/:slug', <WorkJob />);
+    expect(await screen.findByText('KES 23,750 by 10 January 2027')).toBeInTheDocument();
+    expect(screen.getByText('Part Paid, Rest by 10 January 2027')).toBeInTheDocument();
+    // Yours to give, for the brand to pay you directly.
     fireEvent.change(screen.getByLabelText('Your M-Pesa number'), { target: { value: '+254 722 000 111' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save It' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/coastal-linen/mpesa', { number: '+254 722 000 111' }));

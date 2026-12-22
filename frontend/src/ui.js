@@ -6,6 +6,8 @@ export const TITLE_XL = 'font-display text-[clamp(2.75rem,8vw,8rem)] font-light 
 // title, words, buttons and numbers fit the first screen.
 export const HERO_BOX = 'flex min-h-[100svh] flex-col justify-end pb-6 pt-24 sm:pb-16 sm:pt-36';
 export const HERO_LEAD = 'max-w-xl text-base leading-relaxed text-body sm:text-lg';
+// The signed-in pages' title: smaller, so the work itself starts on the first screen.
+export const TITLE_APP = 'font-display text-[clamp(2.5rem,5vw,4.5rem)] font-light leading-[0.95] tracking-[-0.05em]';
 // The founder's line and other lead statements.
 export const LEAD = 'font-display text-[clamp(2rem,4vw,3.8rem)] font-light leading-[1.05] tracking-[-0.04em]';
 
@@ -27,10 +29,11 @@ export const CARD_TOP = 'absolute inset-x-6 top-5 sm:inset-x-8';
 export const RADIUS = 'rounded-[1.75rem]';
 export const GUTTER = 'px-6 sm:px-10';
 
-// Glass panel titles, status tags and buttons.
+// Glass panel titles and buttons.
 export const PANEL_TITLE = 'font-display text-2xl font-light tracking-[-0.03em] text-ink';
-export const TAG = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold';
 export const BTN = 'okjt-pill inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold';
 // Big numbers under a title (the home page hero's row).
 export const STAT_NUM = 'font-display text-3xl font-extralight text-ink sm:text-5xl';
 export const STAT_LABEL = 'mt-1 text-xs text-soft';
+// The card on the right of a two-sided row (ShowcaseTabs): one height, so switching doesn't move the page.
+export const SHOWCASE = 'frost justify-between !rounded-[1.75rem] border border-line lg:min-h-[36rem]';
