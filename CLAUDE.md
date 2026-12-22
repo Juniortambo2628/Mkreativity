@@ -28,6 +28,10 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   Kevin's second (21 December 2026): on a phone the hero's title, words,
   buttons and numbers fit the first screen (`HERO_BOX`, `HERO_LEAD` in
   `ui.js`), and the top bar's logo is smaller.
+* No capitals anywhere: badges, buttons, menu links, eyebrows and small
+  headings are in Title Case. No shadows on cards. A renewal is called
+  "Renew Usage Licence". The top bar starts with Home, and the footer's
+  maker's mark is the OKJTech logo (Kevin, 22 December 2026).
 * The landing pages in the top bar, How it works (`/how-it-works`),
   Models, Creators and Organisers and brands (`/organisers`), are one page
   (`pages/Landing.jsx`) built from the home page's pieces, with their words

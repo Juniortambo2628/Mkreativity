@@ -14,19 +14,20 @@ export const site = {
   brand: { name: 'Mkreativity', logo: { light: '/brand/logo-light.svg', dark: '/brand/logo-light.svg' } },
 
   nav: [
-    { to: '/how-it-works', label: 'How it works' },
+    { to: '/', label: 'Home' },
+    { to: '/how-it-works', label: 'How It Works' },
     { to: '/models', label: 'Models' },
     { to: '/creators', label: 'Creators' },
-    { to: '/organisers', label: 'Organisers and brands' },
-    { to: '/verify', label: 'Check a licence' },
+    { to: '/organisers', label: 'Organisers and Brands' },
+    { to: '/verify', label: 'Check a Licence' },
   ],
   linkHover: 'dot',
 
   useAccount: () => ({ signedIn: useAuth().isAuthenticated }),
   accountLinks: {
-    signIn: { to: '/sign-in', label: 'Sign in' },
-    signUp: { to: '/sign-up', label: 'Start a job' },
-    home: { to: '/jobs', label: 'Your work' },
+    signIn: { to: '/sign-in', label: 'Sign In' },
+    signUp: { to: '/sign-up', label: 'Start a Job' },
+    home: { to: '/jobs', label: 'Your Work' },
   },
 
   // Photos are keys: see photos.js.
@@ -37,18 +38,18 @@ export const site = {
   footer: {
     about: ABOUT,
     columns: [
-      { title: 'Mkreativity', links: [{ to: '/how-it-works', label: 'How it works' }, { to: '/verify', label: 'Check a licence' }, { to: '/advocates', label: 'For advocates' }, { to: '/privacy', label: 'Delete your details' }] },
-      { title: 'For you', links: [{ to: '/models', label: 'Models' }, { to: '/creators', label: 'Creators' }, { to: '/organisers', label: 'Organisers and brands' }] },
+      { title: 'Mkreativity', links: [{ to: '/how-it-works', label: 'How It Works' }, { to: '/verify', label: 'Check a Licence' }, { to: '/advocates', label: 'For Advocates' }, { to: '/privacy', label: 'Delete Your Details' }] },
+      { title: 'For You', links: [{ to: '/models', label: 'Models' }, { to: '/creators', label: 'Creators' }, { to: '/organisers', label: 'Organisers and Brands' }] },
     ],
     // TODO(legal review): "Wording approved by an advocate" holds once the review is done.
     promises: [{ icon: ShieldCheck, text: 'Mkreativity never holds your money' }, { icon: FileSignature, text: 'Wording approved by an advocate' }],
     cta: {
-      place: 'footer', eyebrow: 'Already on a job?', title: 'Open it, sign it, or check it first.', text: 'Find a licence someone sent you, or read a brand contract in plain words before you agree.',
-      primary: { to: '/jobs', label: 'Your work' }, secondary: { to: '/check', label: 'Check a brand contract' },
+      place: 'footer', eyebrow: 'Already on a Job?', title: 'Open it, sign it, or check it first.', text: 'Find a licence someone sent you, or read a brand contract in plain words before you agree.',
+      primary: { to: '/jobs', label: 'Your Work' }, secondary: { to: '/check', label: 'Check a Brand Contract' },
     },
     watermark: 'mkreativity.',
     copyright: 'Mkreativity',
-    madeBy: { label: 'Built by', name: 'OKJ Technologies', href: 'https://okjtech.co.ke', logo: '/brand/okj-logo-white.png' },
+    madeBy: { label: 'Built by', name: 'OKJ Technologies', href: 'https://okjtech.co.ke', logo: '/brand/okjtech-logo-white.png' },
   },
 
   // TODO(legal review): the terms and privacy notice.

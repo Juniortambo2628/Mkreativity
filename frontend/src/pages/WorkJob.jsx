@@ -80,7 +80,7 @@ export default function WorkJob() {
           <HugeCard image={P('music')} n={3} meta={['Music, places, art']} title="The extras"
             text={job.extras.length ? `${list(job.extras.map((e) => e.name))}.${open.length ? ` ${open.length} still to clear.` : ' Each one cleared, with proof kept on the job.'}` : 'No music, places or artwork to clear.'}
             top={<Pill tone={open.length ? 'wait' : 'ok'}>{open.length ? `${open.length} to clear` : 'Cleared'}</Pill>} />
-          <HugeCard image={P('billboard')} n={4} meta={['Renewals']} title="Paid again"
+          <HugeCard image={P('billboard')} n={4} meta={['Renewals']} title="Renew Usage Licence"
             text={job.renewal
               ? `Both sides are reminded on ${day(job.renewal.remind_on)}.${job.renewal.percent != null ? ` Renewal at ${job.renewal.percent}%${you?.renewal_fee != null ? `: ${kes(you.renewal_fee)} to you` : ''}.` : ' A renewal is agreed afresh.'}`
               : 'Once the licence is signed, both sides are reminded a month before it ends.'}

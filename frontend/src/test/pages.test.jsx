@@ -27,10 +27,10 @@ describe('home page', () => {
 
   it('leads to the real app, not the prototype', () => {
     show(<Home />);
-    expect(hrefs(/Start a job/)).toContain('/sign-up');
+    expect(hrefs(/Start a job/i)).toContain('/sign-up');
     expect(hrefs(/See it on a phone/)).toEqual(['/demo/sign', '/demo/sign']);
-    expect(hrefs(/^Sign in$/)).toContain('/sign-in');
-    expect(hrefs(/For advocates/)).toEqual(['/advocates']);
+    expect(hrefs(/^Sign In$/)).toContain('/sign-in');
+    expect(hrefs(/For Advocates/)).toEqual(['/advocates']);
     expect(screen.queryByText('Prototype screens')).not.toBeInTheDocument();
     for (const a of screen.getAllByRole('link')) expect(a.getAttribute('href')).not.toMatch(/^\/app/);
   });
@@ -40,6 +40,14 @@ describe('home page', () => {
     const logos = [...document.querySelectorAll('header img, footer img')].filter((i) => i.getAttribute('src').startsWith('/brand/logo'));
     expect(logos.length).toBeGreaterThan(1);
     for (const l of logos) expect(l.getAttribute('src')).toBe('/brand/logo-light.svg');
+    expect(document.querySelector('footer img[src="/brand/okjtech-logo-white.png"]')).toBeInTheDocument();
+  });
+
+  it('has a link home, and a renewal by its name', () => {
+    show(<Home />);
+    expect(hrefs(/^Home$/)).toContain('/');
+    expect(screen.getAllByText('Renew Usage Licence').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Paid again')).not.toBeInTheDocument();
   });
 });
 
@@ -60,7 +68,7 @@ describe('not open yet', () => {
     show(<NotReady eyebrow="For advocates" />, '/advocates');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Not open yet.');
     expect(screen.getByText(/still being checked by an advocate/)).toBeInTheDocument();
-    expect(hrefs(/Start a job/).every((h) => h === '/sign-up')).toBe(true);
+    expect(hrefs(/Start a job/i).every((h) => h === '/sign-up')).toBe(true);
     expect(hrefs(/See it on a phone/)).toEqual(['/demo/sign']);
   });
 });
