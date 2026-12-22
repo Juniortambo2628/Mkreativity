@@ -3,8 +3,8 @@
  * server's ShortlistOption), in the words the pages use.
  */
 export const OPTION_KINDS = [
-  { value: 'location', label: 'Places', one: 'place', use: 'Put it on the brief', used: 'On the brief' },
-  { value: 'talent', label: 'People', one: 'person', use: 'Add them to the job', used: 'On the job' },
+  { value: 'location', label: 'Places', one: 'place', use: 'Put It on the Brief', used: 'On the brief' },
+  { value: 'talent', label: 'People', one: 'person', use: 'Add Them to the Job', used: 'On the job' },
 ];
 
 export const optionKind = (k) => OPTION_KINDS.find((x) => x.value === k);

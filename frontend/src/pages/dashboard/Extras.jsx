@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
-import { CircleCheck, CircleHelp, FileDown, Music, Plus, Replace } from 'lucide-react';
-import {
-  AdminCard, AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSelect, AdminSummaryCards, AdminTextarea,
-  DeleteButton, EmptyState, useAdminAction,
-} from '@okjt/dashboard';
+import { CircleCheck, CircleHelp, ExternalLink, FileDown, Music, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { Badge } from '@okjt/ui';
 import api from '../../services/api';
 import { download } from '../../download';
-import { Pill } from '../../components/Parts.jsx';
-import { OutlineButton, SaveButton } from '../../components/AdminParts';
+import { JobPage, OutLink, SaveButton } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 import { EXTRA_KINDS, EXTRA_STATUS, extraKind } from '../../licence';
 
@@ -61,53 +58,53 @@ export default function Extras() {
   const err = (k) => errors[k]?.[0];
   const c = data?.counts;
   const left = c ? c.ask + c.replace : 0;
+  const lists = { all: extras, open: extras.filter((e) => e.status !== 'clear'), clear: extras.filter((e) => e.status === 'clear') };
+  const [section, setSection] = useSection(Object.keys(lists));
+
+  const pick = useRowSelection(lists[section], (e) => ({
+    label: e.name,
+    actions: [
+      { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(e) },
+      { id: 'proof', label: `Open the Proof${e.proof?.file ? ` (${size(e.proof.file.size)})` : ''}`, icon: FileDown, hidden: !e.proof?.file, onClick: () => openProof(e) },
+      { id: 'proof-link', label: 'Open the Proof Link', icon: ExternalLink, hidden: !e.proof?.link, onClick: () => window.open(e.proof.link, '_blank', 'noopener,noreferrer') },
+      { id: 'remove', label: 'Take Off', icon: Trash2, variant: 'danger', onClick: () => remove.run(e.id) },
+    ],
+  }));
+  const columns = [
+    { id: 'name', label: 'Name', primary: true },
+    { id: 'kind', label: 'What It Is', width: '7rem', render: (e) => extraKind(e.kind) },
+    { id: 'status', label: 'Status', width: '8rem', phone: true, render: (e) => <Badge tone={EXTRA_STATUS[e.status].tone}>{EXTRA_STATUS[e.status].label}</Badge> },
+    { id: 'chosen', label: 'Chosen By', width: '11rem', render: (e) => (e.chosen_by ? e.chosen_by.name : 'Not noted'), detail: (e) => (e.chosen_by ? `${e.chosen_by.name} (${partLabel(e.chosen_by.part).toLowerCase()})` : 'Who chose it isn’t noted') },
+    { id: 'detail', label: 'Where It Shows', detailOnly: true },
+    { id: 'cleared', label: 'Cleared By', detailOnly: true, render: (e) => e.status === 'clear' && e.cleared_at && `${e.cleared_by || 'Someone no longer on the job'}, ${day(e.cleared_at)}` },
+    { id: 'proof', label: 'Proof', detailOnly: true, render: (e) => e.proof && [e.proof.file && `${e.proof.file.name} (${size(e.proof.file.size)})`, e.proof.note].filter(Boolean).join('. ') },
+    { id: 'proof_link', label: 'Proof Link', detailOnly: true, render: (e) => e.proof?.link && <OutLink href={e.proof.link}>Open the proof link</OutLink> },
+  ];
+  const table = (rows, message) => (
+    <AdminRecordTable label="Extras" rows={rows} columns={columns} detailTitle={(e) => e.name} {...(data?.can_edit ? pick.table : {})}
+      empty={<EmptyState icon={Music} loading={isLoading} message={message} />} />
+  );
+  const none = 'No extras yet. Add each song, place and artwork that shows in the work. If there are none, there’s nothing to clear.';
 
   return (
-    <AdminPageLayout
-      fill
-      hero={<AdminPageHero title="Extras" breadcrumb="Extras" description="The music, places and artwork in the work. Mark each one clear, ask or replace. Clear needs proof: the permission or licence, or a link to it." />}
-      summary={<AdminSummaryCards cards={[
-        { label: 'Clear', value: c ? c.clear : '–', icon: CircleCheck },
-        { label: 'To ask about', value: c ? c.ask : '–', icon: CircleHelp },
-        { label: 'To replace', value: c ? c.replace : '–', icon: Replace },
-      ]} />}
-      actions={data?.can_edit ? [{ id: 'add-extra', label: 'Add an extra', icon: Plus, onClick: () => open({ ...NEW }) }] : []}
+    <JobPage
+      title="Extras"
+      description="The music, places and artwork in the work. Clear needs proof."
+      stats={[
+        { label: 'Clear', value: c ? c.clear : '–' },
+        { label: 'To Ask About', value: c ? c.ask : '–' },
+        { label: 'To Replace', value: c ? c.replace : '–' },
+      ]}
+      actions={data?.can_edit ? [{ id: 'add-extra', label: 'Add an Extra', icon: Plus, variant: 'secondary', onClick: () => open({ ...NEW }) }] : []}
+      selection={data?.can_edit ? pick.selection : null}
+      onSection={setSection}
+      sections={[
+        { id: 'all', label: 'All Extras', icon: Music, count: extras.length, flush: true, description: left > 0 ? `The licence can be signed once every extra is clear. ${left === 1 ? 'One is' : `${left} are`} still open.` : 'Mark each one clear, ask or replace.', render: () => table(lists.all, none) },
+        { id: 'open', label: 'Still Open', icon: CircleHelp, count: lists.open.length, flush: true, description: 'To ask about, or to replace, before anyone signs.', render: () => table(lists.open, extras.length ? 'Nothing open: every extra is clear.' : none) },
+        { id: 'clear', label: 'Clear', icon: CircleCheck, count: lists.clear.length, flush: true, description: 'Allowed, with the proof kept.', render: () => table(lists.clear, extras.length ? 'Nothing is clear yet. Clear needs proof: the permission or licence, or a link to it.' : none) },
+      ]}
     >
-      {left > 0 && (
-        <AdminCard className="mb-4">
-          <p className="text-sm text-soft">The licence can be signed once every extra is clear. {left === 1 ? 'One is' : `${left} are`} still open.</p>
-        </AdminCard>
-      )}
-
-      <AdminListPanel>
-        {extras.length === 0 ? (
-          <EmptyState icon={Music} loading={isLoading} message="No extras yet. Add each song, place and artwork that shows in the work. If there are none, there's nothing to clear." />
-        ) : (
-          <ul className="divide-y divide-line">
-            {extras.map((e) => (
-              <li key={e.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <button type="button" onClick={() => data.can_edit && open(e)} className="min-w-0 text-left" disabled={!data.can_edit}>
-                  <span className="block font-semibold text-ink">{e.name}</span>
-                  <span className="mt-1 block text-sm text-soft">{extraKind(e.kind)}{e.detail ? ` · ${e.detail}` : ''}</span>
-                  <span className="mt-1 block text-sm text-soft">
-                    {e.chosen_by ? `Chosen by ${e.chosen_by.name} (${partLabel(e.chosen_by.part).toLowerCase()})` : 'Who chose it isn’t noted'}
-                    {e.status === 'clear' && e.cleared_at ? ` · Cleared by ${e.cleared_by || 'someone no longer on the job'}, ${day(e.cleared_at)}` : ''}
-                  </span>
-                  {e.proof?.note && <span className="mt-1 block text-sm text-soft">{e.proof.note}</span>}
-                </button>
-                <span className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                  <Pill tone={EXTRA_STATUS[e.status].tone}>{EXTRA_STATUS[e.status].label}</Pill>
-                  {e.proof?.link && <a href={e.proof.link} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent-strong hover:underline">Proof link</a>}
-                  {e.proof?.file && data.can_edit && <OutlineButton icon={FileDown} onClick={() => openProof(e)}>{`Proof (${size(e.proof.file.size)})`}</OutlineButton>}
-                  {data.can_edit && <DeleteButton onClick={() => remove.run(e.id)} />}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </AdminListPanel>
-
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add an extra'}>
+      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add an Extra'}>
         {editing && (
           <form onSubmit={(ev) => { ev.preventDefault(); save.run({ e: editing, f: file }); }} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -139,6 +136,6 @@ export default function Extras() {
           </form>
         )}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }

@@ -26,9 +26,15 @@
   --okjt-auth-card: var(--color-paper);
   /* Shadows on the public pages: black, not the (light) ink. */
   --okjt-shadow: #000000;
-  /* The dashboard's floating toolbar: cream, like its cards. */
-  --okjt-toolbar-bg: rgba(246, 238, 219, 0.96);
-  --okjt-toolbar-border: rgba(255, 250, 235, 0.7);
+  /* The dashboard's floating bar: dark glass, so its buttons are the hero's
+     two (cream filled, clear outline). */
+  --okjt-toolbar-bg: rgb(20 15 9 / 0.92);
+  --okjt-toolbar-border: rgb(255 250 235 / 0.16);
+  --okjt-control-fill: #f3ead5;
+  --okjt-control-on-fill: #1d160d;
+  /* The line in a badge, light enough for the dark cards. */
+  --okjt-badge-risk: #f0876d;
+  --okjt-badge-info: #8fb8e0;
 }
 
 html {
@@ -139,14 +145,6 @@ body {
 }
 :is(.okjt-site-nav-solid, .glass, .glass-strong, .okjt-card) .okjt-pill:hover { background: #3a2e1d; }
 
-/* Nothing on the site is in capitals: labels, links and buttons are in Title
-   Case (Kevin, 22 December 2026). Kit 0.37 does this itself; until the site is
-   on it, this undoes the older kit's. Codes people type keep theirs. */
-.uppercase:not(input), .okjt-pill {
-  text-transform: none;
-  letter-spacing: 0.01em;
-}
-
 /* Logos are monochrome: white on dark, dark brown on light, their own
    colours on hover. (.logo-light / .logo-dark on any logo image.) */
 .logo-light, .logo-dark { transition: filter 0.25s ease, opacity 0.25s ease; }
@@ -212,7 +210,7 @@ footer img[src*="okjtech-logo"] { width: 2.5rem; height: 2.5rem; }
      a card the theme's colours flip, so every text, line, field and pill in
      it reads dark on cream without each page restyling it. Also the kit's
      own cards (.okjt-card: the explorer's summary, questions, legal text). */
-  .glass, .glass-strong, .okjt-card, .admin-floating-toolbar {
+  .glass, .glass-strong, .okjt-card {
     --color-ink: #1d160d;
     --color-body: #3b2f1f;
     --color-soft: #57472f;
@@ -314,14 +312,28 @@ footer img[src*="okjtech-logo"] { width: 2.5rem; height: 2.5rem; }
 .prose-okjt strong { color: var(--color-ink); }
 .prose-okjt code { background: var(--color-surface); padding: 0.1em 0.35em; border-radius: 0.35em; }
 
+/* The kit's sign-in and sign-up button, as the hero's filled one: dark words
+   on cream (white on its gold was hard to read). */
+button[class*="--okjt-auth-glow"] {
+  background: var(--okjt-control-fill);
+  color: var(--okjt-control-on-fill);
+  box-shadow: none;
+}
+
 /* ---- The dashboard (DashboardShell sets .admin-theme on <html>) ---- */
-/* Cards, lists, dialogs, menus and the toolbar are cream with dark brown
-   words (the colour flip above, on every surface); buttons in them are
-   dark brown so they show. The page and sidebar stay dark. */
-/* Cards have no shadow (Kevin, 22 December 2026): the frosted fill and border hold them. */
-.admin-theme :is([data-side-panel], [data-section-card], .admin-page-layout .shadow-sm) { box-shadow: none; }
-.admin-theme .admin-page-layout [style*="box-shadow"] { box-shadow: none !important; }
-.admin-theme .admin-floating-toolbar button[class*="bg-surface"] { background: #fbf6ea; }
+/* The section links show their names only: the card itself says the rest. */
+/* The kit's own two buttons under them ("Version history", "Invite collaborators") in Title Case. */
+.admin-theme [data-side-panel] .okjt-btn { text-transform: capitalize; }
+.admin-theme [data-side-panel] :is([aria-current], li button) { align-items: center; }
+.admin-theme [data-side-panel] li button span.flex + span.block { display: none; }
+/* Phones: the figures stay on one row, and the main button keeps its words. */
+@media (max-width: 39.99rem) {
+  .admin-theme [data-summary='stats'] { flex-wrap: nowrap; }
+  .admin-theme [data-summary='stats'] > * { padding-inline: 0.75rem; }
+  .admin-theme [data-summary='stats'] > :first-child { padding-left: 0; }
+  .admin-theme [data-summary='stats'] > * > span:first-child { font-size: 1.125rem; }
+  .admin-theme .admin-floating-toolbar .okjt-btn-fill > span.hidden { display: inline; }
+}
 .admin-theme :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -363,7 +375,6 @@ footer img[src*="okjtech-logo"] { width: 2.5rem; height: 2.5rem; }
   backdrop-filter: blur(22px) saturate(140%);
   border-color: rgb(255 250 235 / 0.12) !important;
 }
-.admin-theme .admin-floating-toolbar { --color-surface: #fbf6ea; }
 .buni-bg { position: fixed; inset: 0; z-index: -5; background-size: cover; background-position: center; }
 .buni-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(7 5 4 / 0.55), rgb(7 5 4 / 0.88)); }
 

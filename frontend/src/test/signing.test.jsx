@@ -42,9 +42,9 @@ async function reachDocument(doc = model) {
   });
   open();
   await user.type(screen.getByLabelText('Your email address'), 'achieng@example.com');
-  await user.click(screen.getByRole('button', { name: 'Send me a code' }));
+  await user.click(screen.getByRole('button', { name: 'Send Me a Code' }));
   await user.type(await screen.findByLabelText('The code sent to achieng@example.com'), '482916');
-  await user.click(screen.getByRole('button', { name: 'Open my part' }));
+  await user.click(screen.getByRole('button', { name: 'Open My Part' }));
   await screen.findByRole('heading', { level: 1, name: 'Coastal Linen.' });
 }
 
@@ -87,12 +87,12 @@ describe('signing from the job link', () => {
 
     // Not ticked: the server's message shows by the box.
     api.post.mockImplementationOnce(() => fail(422, { message: 'Tick the box to say you agree.', errors: { agree: ['Tick the box to say you agree.'] } }));
-    await user.click(screen.getByRole('button', { name: 'Sign my release' }));
+    await user.click(screen.getByRole('button', { name: 'Sign My Release' }));
     expect(await screen.findByText('Tick the box to say you agree.')).toBeInTheDocument();
 
     api.post.mockImplementationOnce(() => Promise.resolve({ data: { version: 2, signed_at: '2026-12-18T14:05:00', document_sha256: SHA } }));
     await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));
-    await user.click(screen.getByRole('button', { name: 'Sign my release' }));
+    await user.click(screen.getByRole('button', { name: 'Sign My Release' }));
     expect(await screen.findByText('Signed.')).toBeInTheDocument();
     expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign', { ticket: 'sealed', document_sha256: SHA, agree: true });
     expect(screen.getByText(/You signed version 2 on 18 December 2026, 14:05/)).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('signing from the job link', () => {
     api.post.mockImplementationOnce(() => Promise.resolve({ data: { version: 2, signed_at: '2026-12-18T14:05:00', document_sha256: SHA, ai_copies: true } }));
     await user.click(box);
     await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));
-    await user.click(screen.getByRole('button', { name: 'Sign my release' }));
+    await user.click(screen.getByRole('button', { name: 'Sign My Release' }));
     expect(await screen.findByText('You said yes to AI copies of your face or voice.')).toBeInTheDocument();
     expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign', { ticket: 'sealed', document_sha256: SHA, agree: true, ai_copies: true });
   });
@@ -122,7 +122,7 @@ describe('signing from the job link', () => {
     await user.click(screen.getByLabelText('I’ve read this, and I agree to it.'));
     await user.click(screen.getByRole('button', { name: 'Sign' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The licence changed while you were reading.');
-    await user.click(screen.getByRole('button', { name: 'Start again' }));
+    await user.click(screen.getByRole('button', { name: 'Start Again' }));
     expect(screen.getByLabelText('Your email address')).toBeInTheDocument();
   });
 });
@@ -134,7 +134,7 @@ describe('getting the code by text', () => {
     texts = false;
     open();
     await screen.findByLabelText('Your email address');
-    expect(screen.queryByRole('button', { name: 'Text me the code instead' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Text Me the Code Instead' })).not.toBeInTheDocument();
   });
 
   it('texts the code, and can fall back to email', async () => {
@@ -142,10 +142,10 @@ describe('getting the code by text', () => {
     api.post.mockResolvedValue({ data: {} });
     open();
     await user.type(screen.getByLabelText('Your email address'), 'achieng@example.com');
-    await user.click(await screen.findByRole('button', { name: 'Text me the code instead' }));
+    await user.click(await screen.findByRole('button', { name: 'Text Me the Code Instead' }));
     expect(api.post).toHaveBeenCalledWith('/link/tok/sign/code', { email: 'achieng@example.com', by: 'sms' });
     expect(await screen.findByLabelText('The code we texted you')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'No text? Email it to me' }));
+    await user.click(screen.getByRole('button', { name: 'No Text? Email It to Me' }));
     expect(await screen.findByLabelText('The code sent to achieng@example.com')).toBeInTheDocument();
     expect(api.post).toHaveBeenLastCalledWith('/link/tok/sign/code', { email: 'achieng@example.com', by: 'email' });
     texts = false;

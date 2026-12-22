@@ -2,6 +2,7 @@
  * The pieces every Mkreativity page is built from, as in the approved
  * prototype (handoff/prototype/src/Screens.jsx). Styles come from ui.js.
  */
+import { labelCase } from '@okjt/ui';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Container, Eyebrow, SiteLayout, SiteProvider } from '@okjt/site';
@@ -31,7 +32,7 @@ export function PanelTitle({ children, className = '' }) {
 }
 
 export function Btn({ variant = 'light', className = '', children, ...rest }) {
-  return <button type="button" className={`${BTN} okjt-pill-${variant} ${className}`} {...rest}>{children}</button>;
+  return <button type="button" className={`${BTN} okjt-pill-${variant} ${className}`} {...rest}>{typeof children === 'string' ? labelCase(children) : children}</button>;
 }
 
 /* A field on a phone page: the prototype's code box, with its label and any error (as="textarea" for a longer answer). */

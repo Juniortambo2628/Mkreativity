@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, Plus } from 'lucide-react';
+import { CalendarClock, Pencil, Phone, Plus, Save, Trash2 } from 'lucide-react';
 import {
-  AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSelect, AdminTextarea, EditableFieldset,
-  DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
+  AdminInput, AdminModal, AdminRecordTable, AdminSelect, AdminTextarea, EditableFieldset, EmptyState,
+  useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection,
 } from '@okjt/dashboard';
 import api from '../../services/api';
-import { SaveButton } from '../../components/AdminParts';
+import { JobPage, SaveButton } from '../../components/AdminParts';
 import { day, partLabel, time } from '../../format';
 
 /** Who everyone on the job calls on the day: someone on the job, with their phone. Never on the public link. */
-function ContactOnSet() {
+function useContactOnSet() {
   const { data: people = [] } = useQuery({ queryKey: ['people'], queryFn: () => api.get('/people').then((res) => res.data) });
   const { data } = useQuery({ queryKey: ['call-sheet-contact'], queryFn: () => api.get('/call-sheet/contact').then((res) => res.data) });
   const [chosen, setChosen] = useState('');
@@ -20,23 +20,22 @@ function ContactOnSet() {
     success: 'Saved', invalidate: [['call-sheet-contact']],
     onSuccess: () => setError(null), onError: (err) => setError(err.response?.data?.errors?.person_id?.[0] || null),
   });
-  return (
-    <AdminSectionCard className="mb-4" title="Contact on set" description="Who everyone on the job calls on the day. Their name and phone show on the shoot day page, for the people on the job only.">
+  return {
+    pending: save.pending,
+    save: () => save.run(chosen),
+    form: (
       <form onSubmit={(e) => { e.preventDefault(); save.run(chosen); }}>
-        <EditableFieldset className="flex flex-wrap items-end gap-3 p-5">
-          <div className="min-w-[16rem] flex-1">
-            <AdminSelect id="contact-on-set" label="Contact on set" value={chosen} onChange={(e) => setChosen(e.target.value)} error={error}>
-              <option value="">Nobody yet</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id} disabled={!p.phone}>{p.name} · {p.role || partLabel(p.part)}{p.phone ? '' : ' (no phone yet)'}</option>
-              ))}
-            </AdminSelect>
-          </div>
-          <SaveButton pending={save.pending} />
+        <EditableFieldset className="max-w-xl">
+          <AdminSelect id="contact-on-set" label="Contact on set" value={chosen} onChange={(e) => setChosen(e.target.value)} error={error}>
+            <option value="">Nobody yet</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id} disabled={!p.phone}>{p.name} · {p.role || partLabel(p.part)}{p.phone ? '' : ' (no phone yet)'}</option>
+            ))}
+          </AdminSelect>
         </EditableFieldset>
       </form>
-    </AdminSectionCard>
-  );
+    ),
+  };
 }
 
 /** The call sheet: what happens when and where, in time order. Everyone with the job link sees it. */
@@ -58,34 +57,47 @@ export default function CallSheet() {
   const set = (k) => (e) => setEditing({ ...editing, [k]: e.target.value });
   const err = (k) => errors[k]?.[0];
 
-  return (
-    <AdminPageLayout
-      fill
-      hero={<AdminPageHero title="Call sheet" breadcrumb="Call sheet" description="What happens when, and where. Everyone with the job link sees it." />}
-      search="Search the call sheet"
-      actions={[{ id: 'add-call', label: 'Add to the call sheet', icon: Plus, onClick: () => open({ starts_at: '', ends_at: '', title: '', location: '', notes: '' }) }]}
-    >
-      <ContactOnSet />
-      <AdminListPanel>
-        {shown.length === 0 ? (
-          <EmptyState icon={CalendarClock} loading={isLoading} searchQuery={searchQuery} message="Nothing on the call sheet yet." />
-        ) : (
-          <ul className="divide-y divide-line">
-            {shown.map((item) => (
-              <li key={item.id} className="flex items-start justify-between gap-4 px-5 py-4">
-                <button type="button" onClick={() => open(item)} className="min-w-0 text-left">
-                  <span className="block text-sm text-soft">{day(item.starts_at)} · {time(item.starts_at)}{item.ends_at ? `–${time(item.ends_at)}` : ''}</span>
-                  <span className="mt-1 block font-semibold text-ink">{item.title}</span>
-                  {(item.location || item.notes) && <span className="mt-1 block truncate text-sm text-soft">{[item.location, item.notes].filter(Boolean).join(' · ')}</span>}
-                </button>
-                <DeleteButton onClick={() => remove.run(item.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </AdminListPanel>
+  const contact = useContactOnSet();
+  const [section, setSection] = useSection(['day', 'contact']);
+  const times = (item) => `${time(item.starts_at)}${item.ends_at ? `–${time(item.ends_at)}` : ''}`;
+  const severalDays = new Set(items.map((item) => day(item.starts_at))).size > 1;
+  const pick = useRowSelection(section === 'day' ? shown : [], (item) => ({
+    label: item.title,
+    actions: [
+      { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(item) },
+      { id: 'remove', label: 'Take Off', icon: Trash2, variant: 'danger', onClick: () => remove.run(item.id) },
+    ],
+  }));
 
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit the call sheet' : 'Add to the call sheet'}>
+  return (
+    <JobPage
+      title="Call Sheet"
+      description="What happens when, and where. Everyone with the job’s link sees it."
+      search={section === 'day' ? 'Search the call sheet' : undefined}
+      actions={section === 'day'
+        ? [{ id: 'add-call', label: 'Add to the Call Sheet', icon: Plus, variant: 'secondary', onClick: () => open({ starts_at: '', ends_at: '', title: '', location: '', notes: '' }) }]
+        : [{ id: 'save-contact', label: 'Save the Contact', icon: Save, variant: 'secondary', onClick: contact.save, disabled: contact.pending }]}
+      selection={pick.selection}
+      onSection={setSection}
+      sections={[
+        {
+          id: 'day', label: 'The Day', icon: CalendarClock, count: items.length, flush: true, description: 'In time order, in Kenyan time.',
+          render: () => (
+            <AdminRecordTable label="Call sheet" rows={shown} detailTitle={(item) => item.title} {...pick.table}
+              columns={[
+                { id: 'title', label: 'What', primary: true },
+                { id: 'time', label: 'Time', width: '8rem', phone: true, render: times },
+                { id: 'location', label: 'Where', width: '11rem' },
+                { id: 'date', label: 'Day', width: '10rem', detailOnly: !severalDays, render: (item) => day(item.starts_at) },
+                { id: 'notes', label: 'Notes', detailOnly: true },
+              ]}
+              empty={<EmptyState icon={CalendarClock} loading={isLoading} searchQuery={searchQuery} message="Nothing on the call sheet yet." />} />
+          ),
+        },
+        { id: 'contact', label: 'Contact on Set', icon: Phone, description: 'Who everyone on the job calls on the day. Their name and phone show on the shoot day page, for the people on the job only.', render: () => contact.form },
+      ]}
+    >
+      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit the Call Sheet' : 'Add to the Call Sheet'}>
         {editing && (
           <form onSubmit={(e) => { e.preventDefault(); save.run({ ...editing, ends_at: editing.ends_at || null }); }} className="space-y-4">
             <AdminInput id="call-title" label="What" placeholder="Hair and make-up" value={editing.title} onChange={set('title')} error={err('title')} required />
@@ -99,6 +111,6 @@ export default function CallSheet() {
           </form>
         )}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }

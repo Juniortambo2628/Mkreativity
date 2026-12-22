@@ -1,16 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BellRing, FilePen, FileSignature, History, ShieldCheck } from 'lucide-react';
-import {
-  AdminCard, AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSummaryCards, EmptyState, useAdminAction,
-} from '@okjt/dashboard';
+import { BellRing, FilePen, FileSignature, History, RefreshCw, ShieldCheck, Users } from 'lucide-react';
+import { AdminInput, AdminModal, AdminRecordTable, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { Pill } from '../../components/Parts.jsx';
-import { OutlineButton, SaveButton } from '../../components/AdminParts';
+import { Facts, JobPage, Note, TEXT_LINK } from '../../components/AdminParts';
 import { day, dayTime, partLabel } from '../../format';
-
-const short = (sha) => (sha ? `${sha.slice(0, 12)}…` : '');
 
 /**
  * The job's licence: freeze the plan as a version, see who has signed it
@@ -19,6 +15,11 @@ const short = (sha) => (sha ? `${sha.slice(0, 12)}…` : '');
  */
 export default function Signing() {
   const { data, isLoading } = useQuery({ queryKey: ['licence'], queryFn: () => api.get('/licence').then((res) => res.data) });
+  // Its sections depend on the licence: once it's here the page starts afresh, on the one the address asks for.
+  return <SigningPage key={data ? 'ready' : 'loading'} data={data} isLoading={isLoading} />;
+}
+
+function SigningPage({ data, isLoading }) {
   const [proofId, setProofId] = useState(null);
   const current = data?.current;
   const people = data?.people || [];
@@ -45,106 +46,109 @@ export default function Signing() {
     invalidate: [['licence']],
   });
 
+  const renewal = data?.renewal;
+  const renew = useRenewal(renewal);
+  const canRenew = !!data?.can_make && renewal?.percent != null && renewal?.all_signed;
+  const earlier = data?.versions?.slice(1) || [];
+  const [section, setSection] = useSection(['people', ...(current ? ['version'] : []), ...(renewal ? ['renewal'] : []), ...(earlier.length ? ['earlier'] : [])]);
+  const pick = useRowSelection(section === 'people' && data?.can_make ? people : [], (p) => ({
+    label: p.name,
+    actions: [{ id: 'proof', label: 'Open the Proof Record', icon: ShieldCheck, variant: 'secondary', hidden: !p.signature, onClick: () => setProofId(p.signature.id) }],
+  }));
+  const standing = (p) => (p.signature ? ['ok', 'Signed'] : !p.in_version ? ['neutral', 'Added later'] : !p.has_email ? ['risk', 'No email'] : ['wait', 'Waiting']);
+
+  // What stands between the plan and the next version, above everything else.
+  const notice = data?.waiting_on && (current || data.extras_open > 0) ? (
+    <Note>
+      {current ? `The plan has changed since version ${current.number}, but a new version can’t be made yet. ` : ''}{data.waiting_on}
+      {data.extras_open > 0 && <> <Link to="/dashboard/extras" className={TEXT_LINK}>Open the extras</Link></>}
+    </Note>
+  ) : current?.out_of_date && <Note>The plan has changed since version {current.number}. Make a new version so everyone signs what’s agreed now.</Note>;
+
   return (
-    <AdminPageLayout
-      hero={<AdminPageHero title="Signing" breadcrumb="Signing" description="Freeze the plan as a version of the licence. Everyone on the job then signs their part from the job’s link, with a code sent to their email." />}
-      summary={<AdminSummaryCards cards={[
-        { label: 'Version', value: current ? current.number : 'None yet', icon: FileSignature },
-        { label: 'Signed', value: current ? `${signed} of ${signers.length}` : '–', icon: ShieldCheck },
+    <JobPage
+      title="Signing"
+      description="Freeze the plan as a version of the licence. Everyone signs their part from the job’s link."
+      stats={[
+        { label: 'Version', value: current ? current.number : 'None yet' },
+        { label: 'Signed', value: current ? `${signed} of ${signers.length}` : '–' },
         { label: 'Made', value: current ? day(current.made_at) : '–' },
-      ]} />}
-      actions={data?.can_make ? [{ id: 'make-version', label: current ? 'Make a new version' : 'Make version 1', icon: FilePen, onClick: () => make.run() }] : []}
-    >
-      <div className="space-y-4">
-        {data?.waiting_on && (current || data.extras_open > 0) ? (
-          <AdminCard>
+      ]}
+      actions={section === 'renewal' && canRenew
+        ? [{ id: 'renew', label: 'Renew Usage Licence', icon: RefreshCw, variant: 'secondary', onClick: renew.submit, disabled: renew.pending || !renew.ends }]
+        : [
+          { id: 'remind', label: 'Remind Who Hasn’t Signed', icon: BellRing, hidden: !data?.can_make || !current || waiting === 0, disabled: remind.pending, onClick: () => remind.run() },
+          { id: 'make-version', label: current ? 'Make a New Version' : 'Make Version 1', icon: FilePen, variant: 'secondary', hidden: !data?.can_make, disabled: make.pending, onClick: () => make.run() },
+        ]}
+      selection={pick.selection}
+      onSection={setSection}
+      sections={[
+        {
+          id: 'people', label: 'Who Signs', icon: Users, count: current ? people.length : undefined, flush: true,
+          description: current ? (waiting ? `${waiting === 1 ? '1 person still has' : `${waiting} people still have`} to sign. A reminder emails them the job’s link.` : 'Pick someone who has signed to open their proof record.') : undefined,
+          render: () => (<>
+            {notice}
+            <AdminRecordTable label="Who signs" rows={current ? people : []} detailTitle={(p) => p.name} {...(data?.can_make ? pick.table : {})}
+              columns={[
+                { id: 'name', label: 'Name', primary: true },
+                { id: 'part', label: 'Part', width: '8rem', render: (p) => partLabel(p.part) },
+                { id: 'status', label: 'Status', width: '9rem', phone: true, render: (p) => <Badge tone={standing(p)[0]}>{standing(p)[1]}</Badge> },
+                { id: 'signed', label: 'Signed On', width: '10rem', render: (p) => p.signature && day(p.signature.signed_at) },
+                { id: 'role', label: 'What They Do', detailOnly: true },
+                { id: 'ai', label: 'AI Copies', detailOnly: true, render: (p) => p.signature?.ai_copies != null && (p.signature.ai_copies ? 'Yes' : 'No') },
+                { id: 'reminded', label: 'Reminded', detailOnly: true, render: (p) => p.reminded_at && day(p.reminded_at) },
+                { id: 'why', label: 'What’s Needed', detailOnly: true, render: (p) => !p.signature && (!p.in_version ? 'They joined after this version: make a new one for them to sign.' : !p.has_email && 'An email on People and Fees, to sign with.') },
+              ]}
+              empty={<EmptyState icon={FileSignature} loading={isLoading} message="No version yet. When the brief, the usage and the people are ready, make version 1 and send everyone the job’s link." />} />
+          </>),
+        },
+        ...(current ? [{
+          id: 'version', label: 'The Version', icon: FileSignature, description: 'Anyone about to run the work can check it by its licence number.',
+          render: () => (<>
+            <Facts rows={[
+              ['Licence Number', <>{current.licence_number} · <Link to={`/verify/${current.licence_number}`} className={TEXT_LINK}>See what they see</Link></>],
+              ['Version', current.number],
+              ['Made', `${dayTime(current.made_at)}${current.made_by ? ` by ${current.made_by}` : ''}`],
+              ['Fingerprint', <code key="f" className="break-all text-xs">{current.sha256}</code>],
+            ]} />
+            {current.placeholder_wording && <p className="mt-4 text-sm text-soft">The licence wording is a draft until the legal review. Each version still records the plan everyone agrees to: the work, the usage and each person’s fee.</p>}
+          </>),
+        }] : []),
+        ...(renewal ? [{
+          id: 'renewal', label: 'Renewal', icon: RefreshCw, description: `Version ${current.number} of the licence ends on ${day(renewal.ends_on)}.`,
+          render: () => (<>
             <p className="text-sm text-soft">
-              {current ? `The plan has changed since version ${current.number}, but a new version can’t be made yet. ` : ''}{data.waiting_on}
-              {data.extras_open > 0 && <> <Link to="/dashboard/extras" className="font-medium text-accent-strong hover:underline">Open the extras</Link></>}
-            </p>
-          </AdminCard>
-        ) : current?.out_of_date && (
-          <AdminCard>
-            <p className="text-sm text-soft">The plan has changed since version {current.number}. Make a new version so everyone signs what’s agreed now.</p>
-          </AdminCard>
-        )}
-
-        {!current ? (
-          <AdminListPanel>
-            <EmptyState icon={FileSignature} loading={isLoading} message="No version yet. When the brief, the usage and the people are ready, make version 1 and send everyone the job’s link." />
-          </AdminListPanel>
-        ) : (
-          <AdminSectionCard
-            title={`Version ${current.number}`}
-            description={`Made ${current.made_by ? `by ${current.made_by} ` : ''}on ${dayTime(current.made_at)}. Fingerprint ${short(current.sha256)}`}
-          >
-            <p className="border-b border-line px-5 py-3 text-sm text-soft">
-              Licence number <span className="font-semibold text-ink">{current.licence_number}</span>. Anyone about to run the work can check it.{' '}
-              <Link to={`/verify/${current.licence_number}`} className="text-accent underline underline-offset-4">See what they see</Link>
-            </p>
-            {current.placeholder_wording && (
-              <p className="border-b border-line px-5 py-3 text-sm text-soft">The licence wording is a draft until the legal review. Each version still records the plan everyone agrees to: the work, the usage and each person’s fee.</p>
-            )}
-            <ul className="divide-y divide-line">
-              {people.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <span className="min-w-0 text-sm">
-                    <span className="font-semibold text-ink">{p.name}</span>
-                    <span className="text-soft"> · {partLabel(p.part)}{p.role ? `, ${p.role}` : ''}</span>
-                  </span>
-                  {p.signature ? (<span className="flex flex-wrap items-center gap-2">
-                    {p.signature.ai_copies != null && <Pill>{p.signature.ai_copies ? 'AI copies: yes' : 'AI copies: no'}</Pill>}
-                    {data.can_make
-                      ? <button type="button" onClick={() => setProofId(p.signature.id)} className="rounded-full focus-visible:outline-2" aria-label={`Proof record for ${p.name}`}><Pill tone="ok">Signed {day(p.signature.signed_at)}</Pill></button>
-                      : <Pill tone="ok">Signed {day(p.signature.signed_at)}</Pill>}
-                  </span>) : !p.in_version ? <Pill>Added after this version</Pill>
-                    : !p.has_email ? <Pill tone="risk">No email to sign with</Pill>
-                      : <Pill tone="wait">{p.reminded_at ? `Waiting · reminded ${day(p.reminded_at)}` : 'Waiting'}</Pill>}
-                </li>
-              ))}
-            </ul>
-            {data.can_make && waiting > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-                <p className="text-sm text-soft">{waiting === 1 ? '1 person still has' : `${waiting} people still have`} to sign. A reminder emails them the job’s link.</p>
-                <OutlineButton icon={BellRing} onClick={() => remind.run()} disabled={remind.pending}>Remind who hasn’t signed</OutlineButton>
-              </div>
-            )}
-          </AdminSectionCard>
-        )}
-
-        {data?.renewal && (
-          <AdminSectionCard title="Renewal" description={`Version ${current.number} of the licence ends on ${day(data.renewal.ends_on)}.`}>
-            <p className="px-5 py-4 text-sm text-soft">
-              {data.renewal.reminded_at
-                ? `Everyone on the job was reminded on ${day(data.renewal.reminded_at)}.`
-                : `Everyone on the job is reminded on ${day(data.renewal.remind_on)}, 30 days before.`}
+              {renewal.reminded_at
+                ? `Everyone on the job was reminded on ${day(renewal.reminded_at)}.`
+                : `Everyone on the job is reminded on ${day(renewal.remind_on)}, 30 days before.`}
               {' '}
-              {data.renewal.percent != null
-                ? `Renewing pays each person ${data.renewal.percent}% of their whole fee again, as agreed.`
+              {renewal.percent != null
+                ? `Renewing pays each person ${renewal.percent}% of their whole fee, as agreed.`
                 : 'No renewal fee was agreed: set one on the brief, then make a new version.'}
             </p>
-            {data.can_make && data.renewal.percent != null && <Renew renewal={data.renewal} />}
-          </AdminSectionCard>
-        )}
-
-        {data?.versions?.length > 1 && (
-          <AdminSectionCard title="Earlier versions" description="Signatures on earlier versions stay on record.">
-            <ul className="divide-y divide-line">
-              {data.versions.slice(1).map((v) => (
-                <li key={v.number} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
-                  <span className="inline-flex items-center gap-2 text-ink"><History className="h-4 w-4 text-soft" aria-hidden="true" />Version {v.number}<span className="text-soft">· {day(v.made_at)} · {short(v.sha256)}</span></span>
-                  <span className="text-soft">{v.signatures === 1 ? '1 signature' : `${v.signatures} signatures`}</span>
-                </li>
-              ))}
-            </ul>
-          </AdminSectionCard>
-        )}
-      </div>
-
-      <AdminModal isOpen={!!proofId} onClose={() => setProofId(null)} title="Proof record">
+            {data.can_make && renewal.percent != null && (renewal.all_signed
+              ? renew.form
+              : <p className="mt-4 text-sm text-soft">You can renew it here once everyone has signed this version.</p>)}
+          </>),
+        }] : []),
+        ...(earlier.length ? [{
+          id: 'earlier', label: 'Earlier Versions', icon: History, count: earlier.length, flush: true, description: 'Signatures on earlier versions stay on record.',
+          render: () => (
+            <AdminRecordTable label="Earlier versions" rows={earlier} rowId={(v) => v.number} detailTitle={(v) => `Version ${v.number}`}
+              columns={[
+                { id: 'number', label: 'Version', primary: true, render: (v) => `Version ${v.number}` },
+                { id: 'made', label: 'Made', width: '10rem', render: (v) => day(v.made_at) },
+                { id: 'signatures', label: 'Signatures', width: '8rem', align: 'right', phone: true, render: (v) => v.signatures },
+                { id: 'sha256', label: 'Fingerprint', detailOnly: true, render: (v) => <code className="break-all text-xs">{v.sha256}</code> },
+              ]} />
+          ),
+        }] : []),
+      ]}
+    >
+      <AdminModal isOpen={!!proofId} onClose={() => setProofId(null)} title="Proof Record" size="2xl">
         {proofId && <Proof id={proofId} />}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }
 
@@ -164,17 +168,11 @@ function Proof({ id }) {
   ];
   return (
     <div>
-      <dl className="divide-y divide-line">
-        {rows.map(([k, v]) => (
-          <div key={k} className="grid gap-1 py-2.5 text-sm sm:grid-cols-[12rem_1fr] sm:gap-4">
-            <dt className="text-soft">{k}</dt><dd className="min-w-0 text-ink">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts rows={rows} />
       <p className="mt-4 text-sm">
         {p.intact
-          ? <Pill tone="ok">The stored document matches its fingerprint</Pill>
-          : <Pill tone="risk">The stored document doesn’t match its fingerprint</Pill>}
+          ? <Badge tone="ok">The stored document matches its fingerprint</Badge>
+          : <Badge tone="risk">The stored document doesn’t match its fingerprint</Badge>}
       </p>
       <p className="mt-3 break-all text-xs text-muted">Browser: {p.user_agent || 'Not given'}</p>
     </div>
@@ -182,32 +180,30 @@ function Proof({ id }) {
 }
 
 /**
- * Renew the licence in one step: a new end date. The usage runs on from the
- * day after it ends, each person is owed their renewal fee from that day,
- * and a new version is made for everyone to sign. Offered once everyone has
- * signed the current one.
+ * Renewing the licence in one step: a new end date. The usage runs on from
+ * the day after it ends, each person is owed their renewal fee from that
+ * day, and a new version is made for everyone to sign. Offered once everyone
+ * has signed the current one.
  */
-function Renew({ renewal }) {
+function useRenewal(renewal) {
   const [ends, setEnds] = useState('');
   const [error, setError] = useState(null);
   const renew = useAdminAction(() => api.post('/licence/renew', { ends_on: ends }), {
-    confirm: `Renew the licence from ${day(renewal.starts_on)} to ${day(ends)}? Each person is owed ${renewal.percent}% of their fee again, by ${day(renewal.starts_on)}, and everyone signs the new version.`,
+    confirm: `Renew the licence from ${day(renewal?.starts_on)} to ${day(ends)}? Each person is owed ${renewal?.percent}% of their fee, by ${day(renewal?.starts_on)}, and everyone signs the new version.`,
     success: () => `Renewed until ${day(ends)}. Send everyone the job’s link to sign the new version.`,
     invalidate: [['licence'], ['people'], ['payments'], ['brief']],
     onSuccess: () => { setEnds(''); setError(null); },
     onError: (err) => setError(err.response?.data?.errors?.ends_on?.[0] || null),
   });
-  if (!renewal.all_signed) {
-    return <p className="border-t border-line px-5 py-4 text-sm text-soft">You can renew it here once everyone has signed this version.</p>;
-  }
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ends) renew.run(); }} className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
-      <div className="min-w-[14rem] flex-1">
+  const submit = () => { if (ends) renew.run(); };
+  return {
+    ends, submit, pending: renew.pending,
+    form: renewal && (
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="mt-4 max-w-sm">
         <AdminInput id="renew-ends-on" type="date" label="Renew it until" min={renewal.starts_on} value={ends}
           onChange={(e) => setEnds(e.target.value)} error={error} />
-      </div>
-      <SaveButton pending={renew.pending}>Renew</SaveButton>
-      <p className="w-full text-xs text-soft">The renewal starts on {day(renewal.starts_on)}, the day after this version ends.</p>
-    </form>
-  );
+        <p className="mt-1.5 text-sm text-soft">The renewal starts on {day(renewal.starts_on)}, the day after this version ends.</p>
+      </form>
+    ),
+  };
 }

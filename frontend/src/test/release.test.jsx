@@ -43,11 +43,16 @@ describe('the release', () => {
 
   it('says what is recorded of each person', async () => {
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><People /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'More about Achieng O.' }));
     expect(await screen.findByText('Photos and their name')).toBeInTheDocument();
-    expect(screen.getByText('Video and voice')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Close'));
+    fireEvent.click(await screen.findByRole('button', { name: 'More about Juma M.' }));
+    expect(await screen.findByText('Video and voice')).toBeInTheDocument();
     expect(screen.queryByText(/AI copies/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add someone' }));
+    fireEvent.click(screen.getByText('Close'));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Someone' }));
     await screen.findByLabelText('Photos');
     const dialog = document.body;
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Wanjiru K.' } });

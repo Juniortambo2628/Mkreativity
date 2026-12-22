@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
-import { Check, Eye, EyeOff, Plus, Users, X } from 'lucide-react';
-import {
-  AdminCard, AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSelect, AdminSummaryCards,
-  DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
-} from '@okjt/dashboard';
+import { Check, Eye, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, EmptyState, useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection } from '@okjt/dashboard';
+import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { CheckboxGroup, OutlineButton, QuietButton, SaveButton } from '../../components/AdminParts';
+import { CheckboxGroup, JobPage, Note, SaveButton } from '../../components/AdminParts';
 import { MEDIA, releaseSummary } from '../../licence';
 import { useFeeAccess } from '../../feeAccess';
 import { PARTS, day, kes, partLabel, taxOn } from '../../format';
@@ -58,73 +56,86 @@ export default function People() {
   const err = (k) => errors[k]?.[0];
   const sum = (k) => people.reduce((n, p) => n + (p[k] || 0), 0);
 
+  const requests = access?.requests || [];
+  const [section, setSection] = useSection(['people', ...(requests.length ? ['requests'] : [])]);
+  const person = useRowSelection(section === 'people' ? shown : [], (p) => ({
+    label: p.name,
+    actions: [
+      { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(p) },
+      { id: 'remove', label: 'Take Off the Job', icon: Trash2, variant: 'danger', onClick: () => remove.run(p.id) },
+    ],
+  }));
+  const request = useRowSelection(section === 'requests' ? requests : [], (r) => ({
+    label: r.user?.name || 'Someone',
+    actions: [
+      { id: 'allow', label: 'Allow', icon: Check, variant: 'secondary', hidden: r.status === 'approved', disabled: decide.pending, onClick: () => decide.run({ id: r.id, status: 'approved' }) },
+      { id: 'decline', label: r.status === 'approved' ? 'Take Back' : 'Decline', icon: X, hidden: r.status === 'declined', disabled: decide.pending, onClick: () => decide.run({ id: r.id, status: 'declined' }) },
+    ],
+  }));
+  const money = (id, label) => ({ id, label, width: '8.5rem', align: 'right', render: (p) => kes(p[id]) });
+
   return (
-    <AdminPageLayout
-      fill
-      hero={<AdminPageHero title="People and fees" breadcrumb="People and fees" description="Everyone on the job, their part and what they're paid. The day rate and the usage fee are always shown apart." />}
-      summary={<AdminSummaryCards cards={[
-        { label: 'People', value: people.length, icon: Users },
-        { label: 'Day rates', value: seesFees ? kes(sum('day_rate')) : 'Hidden', icon: seesFees ? undefined : EyeOff },
-        { label: 'Usage fees', value: seesFees ? kes(sum('usage_fee')) : 'Hidden', icon: seesFees ? undefined : EyeOff },
-      ]} />}
-      search="Search people"
-      actions={[{ id: 'add-person', label: 'Add someone', icon: Plus, onClick: () => open({ ...NEW }) }]}
+    <JobPage
+      title="People and Fees"
+      description="Everyone on the job, their part and what they’re paid."
+      stats={[
+        { label: 'People', value: people.length },
+        { label: 'Day Rates', value: seesFees ? kes(sum('day_rate')) : 'Hidden' },
+        { label: 'Usage Fees', value: seesFees ? kes(sum('usage_fee')) : 'Hidden' },
+      ]}
+      search={section === 'people' ? 'Search people' : undefined}
+      actions={[
+        { id: 'add-person', label: 'Add Someone', icon: Plus, variant: 'secondary', onClick: () => open({ ...NEW }) },
+        // Asking changes nothing on the job, so viewers have it on their bar.
+        { id: 'ask-fees', label: 'Ask to See the Fees', icon: Eye, variant: 'secondary', readOnly: true, hidden: !access || seesFees || access.status === 'pending', disabled: ask.isPending, onClick: () => ask.mutate() },
+      ]}
+      selection={person.selection || request.selection}
+      onSection={setSection}
+      sections={[
+        {
+          id: 'people', label: 'On the Job', icon: Users, count: people.length, flush: true, description: 'The day rate and the usage fee are always shown apart.',
+          render: () => (<>
+            {access && !seesFees && (
+              <Note>
+                {access.status === 'pending'
+                  ? 'You’ve asked to see the fees. The job’s owner will decide.'
+                  : access.status === 'declined'
+                    ? 'The job’s owner hasn’t allowed you to see the fees. You can ask again.'
+                    : 'Fees are shown to the people the job’s owner allows. Ask, and they’ll decide.'}
+              </Note>
+            )}
+            <AdminRecordTable label="People on the job" rows={shown} detailTitle={(p) => p.name} {...person.table}
+              columns={[
+                { id: 'name', label: 'Name', primary: true },
+                { id: 'part', label: 'Part', width: '7rem', phone: true, render: (p) => partLabel(p.part) },
+                ...(seesFees ? [money('day_rate', 'Day Rate'), money('usage_fee', 'Usage Fee')] : [{ id: 'role', label: 'What They Do', width: '12rem' }]),
+                ...(seesFees ? [
+                  { id: 'role', label: 'What They Do', detailOnly: true },
+                  { id: 'renewal_fees', label: 'Renewals', detailOnly: true, render: (p) => p.renewal_fees > 0 && kes(p.renewal_fees) },
+                  { id: 'tax_percent', label: 'Tax', detailOnly: true, render: (p) => p.tax_percent > 0 && `${p.tax_percent}%` },
+                ] : []),
+                { id: 'pay_by', label: 'Paid By', detailOnly: true, render: (p) => p.pay_by && day(p.pay_by) },
+                { id: 'email', label: 'Email', detailOnly: true },
+                { id: 'phone', label: 'Phone', detailOnly: true },
+                { id: 'media', label: 'What’s Recorded', detailOnly: true, render: (p) => releaseSummary(p) },
+              ]}
+              empty={<EmptyState icon={Users} loading={isLoading} searchQuery={searchQuery} message="Nobody on the job yet." />} />
+          </>),
+        },
+        ...(requests.length ? [{
+          id: 'requests', label: 'Asking to See the Fees', icon: Eye, badge: requests.filter((r) => r.status === 'pending').length, flush: true,
+          description: 'People who can only view this job see the fees once you allow it. You can take it back at any time.',
+          render: () => (
+            <AdminRecordTable label="Asking to see the fees" rows={requests} details={false} {...request.table}
+              columns={[
+                { id: 'user', label: 'Name', primary: true, render: (r) => r.user?.name },
+                { id: 'status', label: 'Status', width: '12rem', phone: true, render: (r) => <Badge tone={r.status === 'pending' ? 'wait' : r.status === 'approved' ? 'ok' : 'neutral'}>{r.status === 'pending' ? 'Asked' : r.status === 'approved' ? 'Can see them' : 'Not allowed'}</Badge> },
+              ]} />
+          ),
+        }] : []),
+      ]}
     >
-      {access && !seesFees && (
-        <AdminCard className="mb-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-soft">
-              {access.status === 'pending'
-                ? 'You’ve asked to see the fees. The job’s owner will decide.'
-                : access.status === 'declined'
-                  ? 'The job’s owner hasn’t allowed you to see the fees. You can ask again.'
-                  : 'Fees are shown to the people the job’s owner allows. Ask, and they’ll decide.'}
-            </p>
-            {access.status !== 'pending' && <OutlineButton icon={Eye} onClick={() => ask.mutate()} disabled={ask.isPending}>Ask to see the fees</OutlineButton>}
-          </div>
-        </AdminCard>
-      )}
-
-      {access?.requests?.length > 0 && (
-        <AdminSectionCard className="mb-4" title="Asking to see the fees" description="People who can only view this job see the fees once you allow it. You can take it back at any time.">
-          <ul className="divide-y divide-line">
-            {access.requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <span className="min-w-0 text-sm">
-                  <span className="font-semibold text-ink">{r.user?.name}</span>
-                  <span className="text-soft"> · {r.status === 'pending' ? 'Asked to see the fees' : r.status === 'approved' ? 'Can see the fees' : 'Not allowed'}</span>
-                </span>
-                <span className="flex gap-2">
-                  {r.status !== 'approved' && <OutlineButton icon={Check} onClick={() => decide.run({ id: r.id, status: 'approved' })} disabled={decide.pending}>Allow</OutlineButton>}
-                  {r.status !== 'declined' && <QuietButton icon={X} onClick={() => decide.run({ id: r.id, status: 'declined' })} disabled={decide.pending}>{r.status === 'approved' ? 'Take back' : 'Decline'}</QuietButton>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </AdminSectionCard>
-      )}
-
-      <AdminListPanel>
-        {shown.length === 0 ? (
-          <EmptyState icon={Users} loading={isLoading} searchQuery={searchQuery} message="Nobody on the job yet." />
-        ) : (
-          <ul className="divide-y divide-line">
-            {shown.map((p) => (
-              <li key={p.id} className="flex items-start justify-between gap-4 px-5 py-4">
-                <button type="button" onClick={() => open(p)} className="min-w-0 text-left">
-                  <span className="block font-semibold text-ink">{p.name}</span>
-                  <span className="mt-1 block text-sm text-soft">{partLabel(p.part)}{p.role ? ` · ${p.role}` : ''}</span>
-                  {releaseSummary(p) && <span className="mt-1 block text-sm text-soft">{releaseSummary(p)}</span>}
-                  <span className="mt-1 block text-sm text-soft">{seesFees ? `Day rate ${kes(p.day_rate)} · Usage fee ${kes(p.usage_fee)}${p.renewal_fees ? ` · Renewals ${kes(p.renewal_fees)}` : ''}${p.tax_percent ? ` · ${p.tax_percent}% tax` : ''}` : 'Fees hidden'}{p.pay_by ? ` · Paid by ${day(p.pay_by)}` : ''}</span>
-                </button>
-                <DeleteButton onClick={() => remove.run(p.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </AdminListPanel>
-
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add someone to the job'}>
+      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add Someone to the Job'}>
         {editing && (
           <form onSubmit={(e) => { e.preventDefault(); save.run({ ...editing, known: undefined, day_rate: Number(editing.day_rate) || 0, usage_fee: Number(editing.usage_fee) || 0, tax_percent: editing.tax_percent === '' ? 0 : editing.tax_percent, pay_by: editing.pay_by || null }); }} className="space-y-4">
             {adding && known.length > 0 && (
@@ -161,6 +172,6 @@ export default function People() {
           </form>
         )}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }

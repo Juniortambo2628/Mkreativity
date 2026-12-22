@@ -33,9 +33,9 @@ describe('the licence check', () => {
     show('/verify');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Check itbefore you run it.');
     expect(screen.getByText('Example · Licence MKR-27-0412')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check it' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Check It' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('The licence number'), { target: { value: 'mkr-53bf5-1b347' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Check it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check It' }));
     return waitFor(() => expect(api.get).toHaveBeenCalledWith('/licences/MKR-53BF5-1B347'));
   });
 
@@ -69,18 +69,18 @@ describe('the licence check', () => {
     answer = null;
     show('/verify/MKR-00000-00000');
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('No licencewith that number.'));
-    expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeEnabled();
   });
 
   it('lets anyone report misuse to the job’s owners', async () => {
     answer = { data: LICENCE };
     show('/verify/MKR-53BF5-1B347');
     fireEvent.click(await screen.findByRole('button', { name: 'Report misuse' }));
-    expect(screen.getByRole('button', { name: 'Send the report' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send the Report' })).toBeDisabled();
     expect(screen.getByText('Only the job’s owners see it, so they can answer you. Reports are deleted after a year.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Where you saw it'), { target: { value: 'https://example.com/billboard' } });
     fireEvent.change(screen.getByLabelText('What you noticed (optional)'), { target: { value: 'Example: a billboard' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send the report' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send the Report' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Thank you. The job’s owners have it'));
     expect(api.post).toHaveBeenCalledWith('/licences/MKR-53BF5-1B347/reports', { where: 'https://example.com/billboard', note: 'Example: a billboard', email: '' });
   });

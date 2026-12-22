@@ -21,14 +21,14 @@ describe('home page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('From the booking to the billboard, the timeline, the lookbook and the reel.');
     expect(screen.getByText(/crosses your T’s and dots your I’s/)).toBeInTheDocument();
     expect(screen.getAllByText('Everyone signs').length).toBeGreaterThan(0);
-    expect(screen.getByText('What the research found')).toBeInTheDocument();
+    expect(screen.getByText(/^What the research found$/i)).toBeInTheDocument();
     expect(screen.queryByText(/Kevin/)).not.toBeInTheDocument();
   });
 
   it('leads to the real app, not the prototype', () => {
     show(<Home />);
     expect(hrefs(/Start a job/i)).toContain('/sign-up');
-    expect(hrefs(/See it on a phone/)).toEqual(['/demo/sign', '/demo/sign']);
+    expect(hrefs(/See it on a phone/i)).toEqual(['/demo/sign', '/demo/sign']);
     expect(hrefs(/^Sign In$/)).toContain('/sign-in');
     expect(hrefs(/For Advocates/)).toEqual(['/advocates']);
     expect(screen.queryByText('Prototype screens')).not.toBeInTheDocument();
@@ -69,6 +69,6 @@ describe('not open yet', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Not open yet.');
     expect(screen.getByText(/still being checked by an advocate/)).toBeInTheDocument();
     expect(hrefs(/Start a job/i).every((h) => h === '/sign-up')).toBe(true);
-    expect(hrefs(/See it on a phone/)).toEqual(['/demo/sign']);
+    expect(hrefs(/See it on a phone/i)).toEqual(['/demo/sign']);
   });
 });
