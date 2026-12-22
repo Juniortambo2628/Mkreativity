@@ -32,6 +32,20 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   headings are in Title Case. No shadows on cards. A renewal is called
   "Renew Usage Licence". The top bar starts with Home, and the footer's
   maker's mark is the OKJTech logo (Kevin, 22 December 2026).
+* The job's dashboard (Kevin, 22 December 2026): every page uses `JobPage`
+  (`AdminParts.jsx`): a short top with its figures, then one card that fits
+  the screen (only its body scrolls), its sections in the links beside it
+  (a row at the top on a phone). What someone can do is on the floating bar,
+  never in a card, a row or a form: pick a row and the bar shows its
+  actions (`useRowSelection`), and page forms save from it (dialogs keep
+  their own Save). Tables (`AdminRecordTable`) never scroll sideways: only
+  the columns people need, the rest behind each row's details icon. A page
+  whose sections depend on loaded data waits for it before it picks one
+  (`Signing.jsx`), so a link to a section works.
+* Two buttons only, the hero's: cream filled ("Start a Job") and clear
+  outline ("See It on a Phone"); a delete is the outline with a red icon.
+  Badges are the outline with a small vertical line for the status (the
+  kit's `Badge`). Field labels stay in sentence case.
 * The landing pages in the top bar, How it works (`/how-it-works`),
   Models, Creators and Organisers and brands (`/organisers`), are one page
   (`pages/Landing.jsx`) built from the home page's pieces, with their words

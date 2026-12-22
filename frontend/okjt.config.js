@@ -11,6 +11,8 @@
  */
 export default {
   theme: {
+    // Every button and badge in one of the hero's two designs, filled or outlined (Kevin, 22 December 2026).
+    controls: 'pill',
     colors: {
       ink: '#faf5e8',
       inkDeep: '#0b0906',

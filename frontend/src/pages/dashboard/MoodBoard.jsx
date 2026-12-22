@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Eye, Image, Link2, Plus } from 'lucide-react';
-import {
-  AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSummaryCards,
-  DeleteButton, EmptyState, useAdminAction,
-} from '@okjt/dashboard';
+import { ExternalLink, Eye, Image, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AdminInput, AdminModal, AdminRecordTable, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { Pill } from '../../components/Parts.jsx';
-import { AuthPhoto, SaveButton } from '../../components/AdminParts';
+import { AuthPhoto, JobPage, SaveButton } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 
 const NEW = { caption: '', link: '' };
@@ -40,59 +37,68 @@ export default function MoodBoard() {
   const err = (k) => errors[k]?.[0];
   const current = people.filter((p) => p.up_to_date).length;
 
+  const [section, setSection] = useSection(['board', 'seen']);
+  const nameOf = (m) => m.caption || (m.link ? new URL(m.link).hostname : 'No caption');
+  const pick = useRowSelection(section === 'board' ? items : [], (m) => ({
+    label: nameOf(m),
+    actions: [
+      { id: 'open', label: 'Open the Link', icon: ExternalLink, readOnly: true, hidden: !m.link, onClick: () => window.open(m.link, '_blank', 'noopener,noreferrer') },
+      { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(m) },
+      { id: 'remove', label: 'Take Off', icon: Trash2, variant: 'danger', onClick: () => remove.run(m.id) },
+    ],
+  }));
+
   return (
-    <AdminPageLayout
-      hero={<AdminPageHero title="Mood board" breadcrumb="Mood board" description="Photos and links that show the look of the work. Everyone with the job’s link sees them, and each model, creator and crew member marks the board as seen from their own job page." />}
-      summary={<AdminSummaryCards cards={[
-        { label: 'Photos', value: data ? items.filter((m) => m.has_photo).length : '–', icon: Image },
-        { label: 'Links', value: data ? items.filter((m) => !m.has_photo).length : '–', icon: Link2 },
-        { label: 'Seen it as it is now', value: data ? `${current} of ${people.length}` : '–', icon: Eye },
-      ]} />}
-      actions={data?.can_edit ? [{ id: 'add-mood', label: 'Add a photo or link', icon: Plus, onClick: () => open({ ...NEW }) }] : []}
-    >
-      <div className="space-y-6">
-        <AdminListPanel>
-          {items.length === 0 ? (
+    <JobPage
+      title="Mood Board"
+      description="Photos and links that show the look of the work."
+      stats={[
+        { label: 'Photos', value: data ? items.filter((m) => m.has_photo).length : '–' },
+        { label: 'Links', value: data ? items.filter((m) => !m.has_photo).length : '–' },
+        { label: 'Seen It as It Is Now', value: data ? `${current} of ${people.length}` : '–' },
+      ]}
+      actions={data?.can_edit ? [{ id: 'add-mood', label: 'Add a Photo or Link', icon: Plus, variant: 'secondary', onClick: () => open({ ...NEW }) }] : []}
+      selection={pick.selection}
+      onSection={setSection}
+      sections={[
+        {
+          id: 'board', label: 'The Board', icon: Image, count: items.length, description: 'Everyone with the job’s link sees it. Pick a photo or link to change it.',
+          render: () => (items.length === 0 ? (
             <EmptyState icon={Image} loading={isLoading} message="Nothing on the board yet. Add the photos and links that show the look: the light, the styling, the feel." />
           ) : (
-            <ul className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4">
-              {items.map((m) => (
-                <li key={m.id} className="min-w-0">
-                  <button type="button" onClick={() => data.can_edit && open(m)} disabled={!data.can_edit} className="block w-full text-left">
-                    {m.has_photo
-                      ? <AuthPhoto path={`/mood/${m.id}/photo?v=${m.photo_version}`} alt={m.caption || 'From the mood board'} className="aspect-[4/5] w-full rounded-xl object-cover" />
-                      : <span className="flex aspect-[4/5] w-full items-center justify-center rounded-xl border border-line text-soft"><Link2 className="h-6 w-6" aria-hidden="true" /></span>}
-                    <span className="mt-2 block truncate text-sm text-ink">{m.caption || (m.link ? new URL(m.link).hostname : 'No caption')}</span>
-                  </button>
-                  <span className="mt-1 flex items-center justify-between gap-2">
-                    {m.link ? <a href={m.link} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent-strong hover:underline">Open the link</a> : <span />}
-                    {data.can_edit && <DeleteButton onClick={() => remove.run(m.id)} />}
-                  </span>
-                </li>
-              ))}
+            <ul className="grid grid-cols-2 gap-4 @xl:grid-cols-3 @3xl:grid-cols-4">
+              {items.map((m) => {
+                const picked = pick.row?.id === m.id;
+                return (
+                  <li key={m.id} className="min-w-0">
+                    <button type="button" aria-pressed={picked} onClick={() => pick.table.onSelect(picked ? null : m.id)} className="block w-full rounded-2xl text-left">
+                      {m.has_photo
+                        ? <AuthPhoto path={`/mood/${m.id}/photo?v=${m.photo_version}`} alt={m.caption || 'From the mood board'} className={`aspect-[4/5] w-full rounded-2xl object-cover ${picked ? 'ring-2 ring-accent' : ''}`} />
+                        : <span className={`flex aspect-[4/5] w-full items-center justify-center rounded-2xl border border-line text-soft ${picked ? 'ring-2 ring-accent' : ''}`}><Link2 className="h-6 w-6" aria-hidden="true" /></span>}
+                      <span className="mt-2 block truncate text-sm text-ink">{nameOf(m)}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
-          )}
-        </AdminListPanel>
-
-        <AdminSectionCard title="Who has seen it" description="Models, creators and crew mark the board as seen from their own job page. When you add something, they’re asked to look again.">
-          {people.length === 0 ? (
-            <p className="text-sm text-soft">No models, creators or crew on the job yet. Once they’re on People and fees, you’ll see here who has looked.</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {people.map((p) => (
-                <li key={`${p.name}${p.part}`} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <span className="min-w-0 text-ink">{p.name}<span className="text-soft"> · {partLabel(p.part)}</span></span>
-                  <Pill tone={p.up_to_date ? 'ok' : p.seen_at ? 'wait' : 'info'}>
-                    {p.up_to_date ? `Seen, ${day(p.seen_at)}` : p.seen_at ? 'Changed since they looked' : 'Not yet'}
-                  </Pill>
-                </li>
-              ))}
-            </ul>
-          )}
-        </AdminSectionCard>
-      </div>
-
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'On the mood board' : 'Add a photo or link'}>
+          )),
+        },
+        {
+          id: 'seen', label: 'Who Has Seen It', icon: Eye, count: people.length, flush: true, description: 'They mark it as seen from their own job page. When you add something, they’re asked to look again.',
+          render: () => (
+            <AdminRecordTable label="Who has seen the mood board" rows={people} rowId={(p) => `${p.name}${p.part}`} details={false}
+              columns={[
+                { id: 'name', label: 'Name', primary: true },
+                { id: 'part', label: 'Part', width: '8rem', render: (p) => partLabel(p.part) },
+                { id: 'status', label: 'Status', width: '10rem', phone: true, render: (p) => <Badge tone={p.up_to_date ? 'ok' : p.seen_at ? 'wait' : 'neutral'}>{p.up_to_date ? 'Seen' : p.seen_at ? 'Look again' : 'Not yet'}</Badge> },
+                { id: 'seen_at', label: 'Last Looked', width: '10rem', render: (p) => p.seen_at && day(p.seen_at) },
+              ]}
+              empty={<EmptyState icon={Eye} message="No models, creators or crew on the job yet. Once they’re on People and Fees, you’ll see here who has looked." />} />
+          ),
+        },
+      ]}
+    >
+      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'On the Mood Board' : 'Add a Photo or Link'}>
         {editing && (
           <form onSubmit={(ev) => { ev.preventDefault(); save.run({ m: editing, f: file }); }} className="space-y-4">
             {!editing.id && (
@@ -105,6 +111,6 @@ export default function MoodBoard() {
           </form>
         )}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }

@@ -1,18 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NotebookPen, Plus } from 'lucide-react';
-import {
-  AdminInput, AdminListPanel, AdminModal, AdminPageHero, AdminPageLayout, AdminTextarea,
-  DeleteButton, EmptyState, useAdminAction, useFilteredItems, useSearch,
-} from '@okjt/dashboard';
+import { NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AdminInput, AdminModal, AdminRecordTable, AdminTextarea, EmptyState, useAdminAction, useFilteredItems, useRowSelection, useSearch } from '@okjt/dashboard';
 import api from '../../services/api';
-import { SaveButton } from '../../components/AdminParts';
+import { JobPage, SaveButton } from '../../components/AdminParts';
 
-/**
- * The starter module: a list with search, add and edit in a dialog, delete
- * with a confirmation. Saving goes through useAdminAction (confirm, pending,
- * toast, refresh; hidden for viewers). Copy this page for your own modules.
- */
+/** Notes on the job: decisions, reminders and anything worth writing down. */
 export default function Notes() {
   const { data: notes = [], isLoading } = useQuery({ queryKey: ['notes'], queryFn: () => api.get('/notes').then((res) => res.data) });
   const { searchQuery } = useSearch();
@@ -27,32 +20,34 @@ export default function Notes() {
     confirm: 'Delete this note?', success: 'Note deleted', invalidate: [['notes']],
   });
 
-  return (
-    <AdminPageLayout
-      fill
-      hero={<AdminPageHero title="Notes" breadcrumb="Notes" description="Decisions, reminders and anything worth writing down." />}
-      search="Search notes"
-      actions={[{ id: 'add-note', label: 'Add note', icon: Plus, onClick: () => setEditing({ title: '', body: '' }) }]}
-    >
-      <AdminListPanel>
-        {shown.length === 0 ? (
-          <EmptyState icon={NotebookPen} loading={isLoading} searchQuery={searchQuery} message="No notes yet." />
-        ) : (
-          <ul className="divide-y divide-line">
-            {shown.map((note) => (
-              <li key={note.id} className="flex items-start justify-between gap-4 px-5 py-4">
-                <button type="button" onClick={() => setEditing(note)} className="min-w-0 text-left">
-                  <span className="block font-semibold text-ink">{note.title}</span>
-                  {note.body && <span className="mt-1 block truncate text-sm text-soft">{note.body}</span>}
-                </button>
-                <DeleteButton onClick={() => remove.run(note.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </AdminListPanel>
+  const pick = useRowSelection(shown, (note) => ({
+    label: note.title,
+    actions: [
+      { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => setEditing(note) },
+      { id: 'delete', label: 'Delete', icon: Trash2, variant: 'danger', onClick: () => remove.run(note.id) },
+    ],
+  }));
 
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit note' : 'Add note'}>
+  return (
+    <JobPage
+      title="Notes"
+      description="Decisions, reminders and anything worth writing down."
+      search="Search notes"
+      actions={[{ id: 'add-note', label: 'Add a Note', icon: Plus, variant: 'secondary', onClick: () => setEditing({ title: '', body: '' }) }]}
+      selection={pick.selection}
+      sections={[{
+        id: 'notes', label: 'Notes', icon: NotebookPen, count: notes.length, flush: true,
+        render: () => (
+          <AdminRecordTable label="Notes" rows={shown} detailTitle={(note) => note.title} {...pick.table}
+            columns={[
+              { id: 'title', label: 'Title', primary: true },
+              { id: 'body', label: 'Note', render: (note) => note.body, detail: (note) => note.body && <span className="whitespace-pre-line">{note.body}</span> },
+            ]}
+            empty={<EmptyState icon={NotebookPen} loading={isLoading} searchQuery={searchQuery} message="No notes yet." />} />
+        ),
+      }]}
+    >
+      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit Note' : 'Add a Note'}>
         {editing && (
           <form onSubmit={(e) => { e.preventDefault(); save.run(editing); }} className="space-y-4">
             <AdminInput id="note-title" label="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} required />
@@ -63,6 +58,6 @@ export default function Notes() {
           </form>
         )}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }

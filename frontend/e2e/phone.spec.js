@@ -98,6 +98,21 @@ test.describe('a licence check', () => {
 
 test.describe('the job’s dashboard', () => {
   for (const path of DASHBOARD) test(path, async ({ page }) => { await signIn(page, auth().owner); await check(page, path); });
+
+  // On a laptop the job's pages fit the screen: only the card's body scrolls, and tables never go sideways.
+  test('fits a laptop’s screen', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'phones scroll the page');
+    test.slow();
+    await signIn(page, auth().owner);
+    for (const path of DASHBOARD.filter((p) => p.startsWith('/dashboard'))) {
+      await open(page, path);
+      const over = await page.evaluate(() => ({
+        down: document.documentElement.scrollHeight - window.innerHeight,
+        tables: [...document.querySelectorAll('table')].filter((t) => t.scrollWidth > t.parentElement.clientWidth + 1).length,
+      }));
+      expect(over, path).toEqual({ down: 0, tables: 0 });
+    }
+  });
 });
 
 /**

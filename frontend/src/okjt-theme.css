@@ -39,3 +39,29 @@
   --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
+
+.okjt-btn {
+  height: 2.5rem;
+  padding: 0 1.125rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.okjt-btn-sm { height: 2rem; padding: 0 0.875rem; font-size: 0.75rem; }
+.okjt-btn-icon { width: 2.5rem; padding: 0; }
+.okjt-btn-icon-sm { width: 2rem; height: 2rem; padding: 0; }
+.okjt-btn-fill {
+  background: var(--okjt-control-fill, var(--color-ink));
+  color: var(--okjt-control-on-fill, var(--color-paper));
+  border: 1px solid transparent;
+}
+.okjt-btn-fill:hover:not(:disabled) { background: color-mix(in srgb, var(--okjt-control-fill, var(--color-ink)) 88%, var(--color-accent)); }
+.okjt-btn-outline {
+  background: color-mix(in srgb, var(--color-contrast) 5%, transparent);
+  color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-contrast) 26%, transparent);
+}
+.okjt-btn-outline:hover:not(:disabled) { background: color-mix(in srgb, var(--color-contrast) 12%, transparent); }
+.admin-floating-toolbar { border-radius: 1.75rem; }
+.okjt-btn-danger svg { color: var(--okjt-badge-risk, #dc2626); }

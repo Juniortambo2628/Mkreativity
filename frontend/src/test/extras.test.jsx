@@ -32,15 +32,17 @@ describe('the extras check', () => {
   it('shows how each extra stands, who chose it and who cleared it', async () => {
     open();
     expect(await screen.findByText('A private beach house')).toBeInTheDocument();
-    expect(screen.getByText('Chosen by Coastal Linen (brand) · Cleared by Owner, 2 January 2027')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Proof (51 KB)' })).toBeInTheDocument();
-    expect(screen.getByText('Who chose it isn’t noted')).toBeInTheDocument();
-    expect(screen.getByText(/The licence can be signed once every extra is clear\. One is still open\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More about A private beach house' }));
+    expect(await screen.findByText('Coastal Linen (brand)')).toBeInTheDocument();
+    expect(screen.getByText('Owner, 2 January 2027')).toBeInTheDocument();
+    expect(screen.getByText('Permission.pdf (51 KB). Signed by the owner')).toBeInTheDocument();
+    expect(screen.getAllByText(/The licence can be signed once every extra is clear\. One is still open\./)[0]).toBeInTheDocument();
   });
 
   it('sends the proof file with the form', async () => {
     open();
-    fireEvent.click(await screen.findByText('Pwani Breeze'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pwani Breeze' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByLabelText('How it stands');
     const dialog = document.body;
     fireEvent.change(within(dialog).getByLabelText('How it stands'), { target: { value: 'clear' } });

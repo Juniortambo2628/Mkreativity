@@ -71,13 +71,13 @@ describe('the signed-in pages', () => {
     expect(screen.getByText('Part paid, rest by 10 January 2027')).toBeInTheDocument();
     expect(screen.getByText(/Renewal at 110%: KES 27,500 to you\./)).toBeInTheDocument();
     expect(screen.getByText('You signed version 2 on 20 December 2026.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open shoot day' })).toHaveAttribute('href', '/jobs/coastal-linen/day');
+    expect(screen.getByRole('link', { name: 'Open Shoot Day' })).toHaveAttribute('href', '/jobs/coastal-linen/day');
     expect(screen.queryByRole('button', { name: 'Open the dashboard' })).not.toBeInTheDocument();
     expect(screen.queryByText('Payments')).not.toBeInTheDocument();
 
     // Your M-Pesa number: yours to give, for the brand to pay you directly.
     fireEvent.change(screen.getByLabelText('Your M-Pesa number'), { target: { value: '+254 722 000 111' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save It' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/coastal-linen/mpesa', { number: '+254 722 000 111' }));
     await waitFor(() => expect(screen.getByLabelText('Your M-Pesa number')).toHaveValue('0722 000 111'));
   });

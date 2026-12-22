@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, CircleCheck, MapPin, Plus, Undo2, Users, X } from 'lucide-react';
-import {
-  AdminInput, AdminModal, AdminPageHero, AdminPageLayout, AdminSectionCard, AdminSelect, AdminSummaryCards, AdminTextarea,
-  DeleteButton, EmptyState, useAdminAction,
-} from '@okjt/dashboard';
+import { Check, MapPin, Pencil, Plus, Trash2, Undo2, Users, X } from 'lucide-react';
+import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { Pill } from '../../components/Parts.jsx';
-import { AuthPhoto, OutlineButton, QuietButton, SaveButton } from '../../components/AdminParts';
+import { AuthPhoto, JobPage, OutLink, SaveButton } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 import { OPTION_KINDS, OPTION_STATUS, TALENT_PARTS, optionKind } from '../../preproduction';
 
@@ -43,62 +40,56 @@ export default function Shortlists() {
   const remove = useAdminAction((id) => api.delete(`/shortlists/${id}`), { confirm: 'Take this off the shortlist?', success: 'Taken off', invalidate: [['shortlists']] });
   const set = (k) => (ev) => setEditing({ ...editing, [k]: ev.target.value });
   const err = (k) => errors[k]?.[0];
-  const count = (kind, status) => options.filter((o) => o.kind === kind && (!status || o.status === status)).length;
   const can = data?.can_edit;
+  const [kind, setKind] = useSection(OPTION_KINDS.map((k) => k.value));
+  const rows = options.filter((o) => o.kind === kind);
+  const waiting = (k) => options.filter((o) => o.kind === k && o.status === 'option').length;
+
+  const pick = useRowSelection(rows, (o) => ({
+    label: o.name,
+    actions: [
+      { id: 'choose', label: 'Choose', icon: Check, variant: 'secondary', hidden: o.status !== 'option', onClick: () => decide.run({ id: o.id, status: 'chosen' }) },
+      { id: 'drop', label: 'Drop', icon: X, hidden: o.status !== 'option', onClick: () => decide.run({ id: o.id, status: 'dropped' }) },
+      { id: 'use', label: optionKind(o.kind).use, icon: Plus, variant: 'secondary', hidden: o.status !== 'chosen' || !!o.used_at, onClick: () => use.run(o.id) },
+      { id: 'undo', label: 'Undo', icon: Undo2, hidden: o.status === 'option', onClick: () => decide.run({ id: o.id, status: 'option' }) },
+      { id: 'edit', label: 'Edit', icon: Pencil, onClick: () => open(o) },
+      { id: 'remove', label: 'Take Off', icon: Trash2, variant: 'danger', onClick: () => remove.run(o.id) },
+    ],
+  }));
+  const columns = [
+    { id: 'name', label: kind === 'location' ? 'Place' : 'Name', primary: true },
+    ...(kind === 'talent' ? [{ id: 'part', label: 'As', width: '7rem', render: (o) => o.part && partLabel(o.part) }] : []),
+    { id: 'status', label: 'Status', width: '9.5rem', phone: true, render: (o) => <Badge tone={OPTION_STATUS[o.status].tone}>{o.used_at ? optionKind(o.kind).used : OPTION_STATUS[o.status].label}</Badge> },
+    { id: 'detail', label: 'Notes', render: (o) => o.detail },
+    { id: 'photo', label: 'Photo', detailOnly: true, render: (o) => o.has_photo && <AuthPhoto path={`/shortlists/${o.id}/photo?v=${o.photo_version}`} alt={o.name} className="max-h-72 w-full max-w-sm rounded-2xl object-cover" /> },
+    { id: 'link', label: 'Link', detailOnly: true, render: (o) => o.link && <OutLink href={o.link} /> },
+    { id: 'added', label: 'Added', detailOnly: true, render: (o) => `${day(o.created_at)}${o.added_by ? ` by ${o.added_by}` : ''}` },
+    { id: 'decided', label: 'Decided', detailOnly: true, render: (o) => o.status !== 'option' && `${OPTION_STATUS[o.status].label} by ${o.decided_by || 'someone no longer on the job'}, ${day(o.decided_at)}${o.decision_note ? `: ${o.decision_note}` : ''}` },
+  ];
+  const one = optionKind(kind).one;
 
   return (
-    <AdminPageLayout
-      hero={<AdminPageHero title="Shortlists" breadcrumb="Shortlists" description="The places and people you’re considering, with photos and links, in one place. Choose or drop each one; the job keeps who decided and when. A chosen place goes on the brief, and a chosen person joins the job." />}
-      summary={<AdminSummaryCards cards={[
-        { label: 'Places to decide', value: data ? count('location', 'option') : '–', icon: MapPin },
-        { label: 'People to decide', value: data ? count('talent', 'option') : '–', icon: Users },
-        { label: 'Chosen', value: data ? options.filter((o) => o.status === 'chosen').length : '–', icon: CircleCheck },
-      ]} />}
-      actions={can ? OPTION_KINDS.map((k) => ({ id: `add-${k.value}`, label: `Add a ${k.one}`, icon: Plus, onClick: () => open({ kind: k.value }) })) : []}
+    <JobPage
+      title="Shortlists"
+      description="The places and people you’re considering. The job keeps who decided, and when."
+      stats={[
+        { label: 'Places to Decide', value: data ? waiting('location') : '–' },
+        { label: 'People to Decide', value: data ? waiting('talent') : '–' },
+        { label: 'Chosen', value: data ? options.filter((o) => o.status === 'chosen').length : '–' },
+      ]}
+      actions={can ? [{ id: `add-${kind}`, label: kind === 'location' ? 'Add a Place' : 'Add a Person', icon: Plus, variant: 'secondary', onClick: () => open({ kind }) }] : []}
+      selection={can ? pick.selection : null}
+      onSection={setKind}
+      sections={OPTION_KINDS.map((k) => ({
+        id: k.value, label: k.label, icon: k.value === 'location' ? MapPin : Users, count: options.filter((o) => o.kind === k.value).length, flush: true,
+        description: k.value === 'location' ? 'A chosen place can go straight on the brief.' : 'A chosen person can join the job straight away.',
+        render: () => (
+          <AdminRecordTable label={k.label} rows={rows} columns={columns} detailTitle={(o) => o.name} {...(can ? pick.table : {})}
+            empty={<EmptyState icon={k.value === 'location' ? MapPin : Users} loading={isLoading} message={`No ${k.label.toLowerCase()} yet. Add each ${one} you’re thinking of, with a photo or a link.`} />} />
+        ),
+      }))}
     >
-      <div className="space-y-6">
-        {OPTION_KINDS.map((k) => {
-          const list = options.filter((o) => o.kind === k.value);
-          return (
-            <AdminSectionCard key={k.value} title={k.label}>
-              {list.length === 0 ? (
-                <EmptyState icon={k.value === 'location' ? MapPin : Users} loading={isLoading}
-                  message={k.value === 'location' ? 'No places yet. Add each place you’re thinking of, with a photo or a link.' : 'No people yet. Add each model, creator or crew member you’re thinking of.'} />
-              ) : (
-                <ul className="divide-y divide-line">
-                  {list.map((o) => (
-                    <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:gap-4">
-                      {o.has_photo && <AuthPhoto path={`/shortlists/${o.id}/photo?v=${o.photo_version}`} alt={o.name} className="h-20 w-20 shrink-0 rounded-xl object-cover" />}
-                      <button type="button" onClick={() => can && open(o)} disabled={!can} className="min-w-0 flex-1 text-left">
-                        <span className="block font-semibold text-ink">{o.name}</span>
-                        <span className="mt-1 block text-sm text-soft">{[o.part && partLabel(o.part), o.detail].filter(Boolean).join(' · ') || 'No notes'}</span>
-                        <span className="mt-1 block text-sm text-soft">
-                          {o.status === 'option' ? `Added${o.added_by ? ` by ${o.added_by}` : ''}, ${day(o.created_at)}` : `${OPTION_STATUS[o.status].label} by ${o.decided_by || 'someone no longer on the job'}, ${day(o.decided_at)}`}
-                          {o.decision_note ? `: ${o.decision_note}` : ''}
-                        </span>
-                        {o.link && <a href={o.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-block text-sm font-medium text-accent-strong hover:underline">Open the link</a>}
-                      </button>
-                      <span className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                        <Pill tone={OPTION_STATUS[o.status].tone}>{OPTION_STATUS[o.status].label}</Pill>
-                        {can && o.status === 'option' && <>
-                          <OutlineButton icon={Check} onClick={() => decide.run({ id: o.id, status: 'chosen' })}>Choose</OutlineButton>
-                          <QuietButton icon={X} onClick={() => decide.run({ id: o.id, status: 'dropped' })}>Drop</QuietButton>
-                        </>}
-                        {can && o.status === 'chosen' && !o.used_at && <OutlineButton icon={Plus} onClick={() => use.run(o.id)}>{optionKind(o.kind).use}</OutlineButton>}
-                        {o.used_at && <Pill tone="info">{optionKind(o.kind).used}</Pill>}
-                        {can && o.status !== 'option' && <QuietButton icon={Undo2} onClick={() => decide.run({ id: o.id, status: 'option' })}>Undo</QuietButton>}
-                        {can && <DeleteButton onClick={() => remove.run(o.id)} />}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </AdminSectionCard>
-          );
-        })}
-      </div>
-
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : `Add a ${optionKind(editing?.kind || 'location').one}`}>
+      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : editing?.kind === 'talent' ? 'Add a Person' : 'Add a Place'}>
         {editing && (
           <form onSubmit={(ev) => { ev.preventDefault(); save.run({ o: editing, f: file }); }} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -127,6 +118,6 @@ export default function Shortlists() {
           </form>
         )}
       </AdminModal>
-    </AdminPageLayout>
+    </JobPage>
   );
 }
