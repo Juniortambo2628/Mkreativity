@@ -61,8 +61,34 @@ export default function JobSign() {
   const general = errorOf(err) && !errorOf(err, 'email') && !errorOf(err, 'code') && !errorOf(err, 'agree') ? errorOf(err) : null;
   const status = err?.response?.status;
 
+  const signing = stage === 'read' && (opened.signed_at ? (
+      <Frost>
+        <PanelTitle className="mb-2">You’ve signed this.</PanelTitle>
+        <p className="text-sm leading-relaxed text-body">You signed this version on {dayTime(opened.signed_at)}. There’s nothing more to do.</p>
+      </Frost>
+    ) : (
+      <form onSubmit={sign} noValidate>
+        <Frost>
+          <PanelTitle className="mb-4">Sign</PanelTitle>
+          {asksAiCopies(doc) && (
+            <div className="mb-4">
+              <Tick id="sign-ai-copies" checked={aiCopies} onChange={(e) => setAiCopies(e.target.checked)}
+                label="Yes, AI copies of my face or voice may be made for this work." />
+              <p className="mt-2 text-xs leading-relaxed text-muted">Your choice. Leave it unticked and the answer is no; you can still sign.</p>
+            </div>
+          )}
+          <Tick id="sign-agree" checked={agree} onChange={(e) => setAgree(e.target.checked)} error={errorOf(err, 'agree')}
+            label="I’ve read this, and I agree to it." />
+          <Btn type="submit" className="mt-5 w-full !py-3.5" disabled={busy}>{doc.you.part === 'model' || doc.you.part === 'creator' ? 'Sign my release' : 'Sign'}</Btn>
+          <p className="mt-3 text-xs leading-relaxed text-muted">We keep a record of your signature: when, the device and address it came from, and the fingerprint above. You get an email with it.</p>
+        </Frost>
+      </form>
+    ));
+  // Everything agreed to stays on the page: the links jump to a part, they never hide one.
+  const parts = doc && stage === 'read' ? [...documentParts({ doc, sha: opened.document_sha256, answer: opened.signed_at ? opened.ai_copies : null }), { id: 'sign', label: opened.signed_at ? 'Signed' : 'Sign', content: signing }] : [];
+
   return (
-    <Phone image={P('hero')} eyebrow={eyebrow} title={title} brand={link?.brand} step="Signing">
+    <Phone image={P('hero')} eyebrow={eyebrow} title={title} brand={link?.brand} step="Signing" parts={parts}>
       <Frost><StepFlow steps={['Read', 'Check your fee', 'Sign']} cursor={cursor} /></Frost>
 
       {general && (
@@ -99,32 +125,6 @@ export default function JobSign() {
         </form>
       )}
 
-      {doc && stage !== 'done' && <Document doc={doc} sha={opened.document_sha256} answer={opened.signed_at ? opened.ai_copies : null} />}
-
-      {stage === 'read' && (opened.signed_at ? (
-        <Frost>
-          <PanelTitle className="mb-2">You’ve signed this.</PanelTitle>
-          <p className="text-sm leading-relaxed text-body">You signed this version on {dayTime(opened.signed_at)}. There’s nothing more to do.</p>
-        </Frost>
-      ) : (
-        <form onSubmit={sign} noValidate>
-          <Frost>
-            <PanelTitle className="mb-4">Sign</PanelTitle>
-            {asksAiCopies(doc) && (
-              <div className="mb-4">
-                <Tick id="sign-ai-copies" checked={aiCopies} onChange={(e) => setAiCopies(e.target.checked)}
-                  label="Yes, AI copies of my face or voice may be made for this work." />
-                <p className="mt-2 text-xs leading-relaxed text-muted">Your choice. Leave it unticked and the answer is no; you can still sign.</p>
-              </div>
-            )}
-            <Tick id="sign-agree" checked={agree} onChange={(e) => setAgree(e.target.checked)} error={errorOf(err, 'agree')}
-              label="I’ve read this, and I agree to it." />
-            <Btn type="submit" className="mt-5 w-full !py-3.5" disabled={busy}>{doc.you.part === 'model' || doc.you.part === 'creator' ? 'Sign my release' : 'Sign'}</Btn>
-            <p className="mt-3 text-xs leading-relaxed text-muted">We keep a record of your signature: when, the device and address it came from, and the fingerprint above. You get an email with it.</p>
-          </Frost>
-        </form>
-      ))}
-
       {stage === 'done' && (
         <Frost>
           <div className="flex gap-3">
@@ -143,15 +143,16 @@ export default function JobSign() {
   );
 }
 
-function Document({ doc, sha, answer }) {
+/** What someone signs, in parts: what they agree to, the extras, their fee and the wording. */
+function documentParts({ doc, sha, answer }) {
   const payer = PAYERS.includes(doc.you.part);
   const base = doc.you.day_rate + doc.you.usage_fee;
   const renewals = doc.you.renewal_fees || 0;
   const total = base + renewals;
   const tax = taxOn(total, doc.you.tax_percent);
   const parties = doc.parties.filter((p) => p.name !== doc.you.name || p.part !== doc.you.part);
-  return (
-    <>
+  return [
+    { id: 'agree', label: 'What you agree to', content: (
       <Frost>
         <PanelTitle className="mb-4">What you’re agreeing to</PanelTitle>
         <ul className="space-y-3 text-sm text-body">
@@ -159,7 +160,8 @@ function Document({ doc, sha, answer }) {
         </ul>
         {parties.length > 0 && <p className="mt-4 text-sm text-soft">The licence is with {list(parties.map((p) => p.name))}.</p>}
       </Frost>
-      {doc.extras?.length > 0 && (
+    ) },
+    ...(doc.extras?.length > 0 ? [{ id: 'extras', label: 'The extras', content: (
         <Frost>
           <PanelTitle className="mb-2">The extras</PanelTitle>
           <p className="mb-3 text-sm text-soft">The music, places and artwork in the work. Each one is cleared, with proof kept on the job.</p>
@@ -173,8 +175,8 @@ function Document({ doc, sha, answer }) {
             </div>
           ))}
         </Frost>
-      )}
-      {payer && !total ? (
+    ) }] : []),
+    { id: 'fee', label: payer && !total ? 'The fees' : 'Your fee', content: payer && !total ? (
         <Frost>
           <PanelTitle className="mb-2">The fees</PanelTitle>
           <p className="text-sm leading-relaxed text-body">Each person sees and signs their own fee. You pay each of them directly; Mkreativity never holds money.</p>
@@ -189,7 +191,8 @@ function Document({ doc, sha, answer }) {
           {doc.work.renewal_percent != null && <p className="mt-3 text-sm text-body">If the brand renews, you’re paid {kes(renewalFee(base, doc.work.renewal_percent))} again ({doc.work.renewal_percent}% of your whole fee).</p>}
           <p className="mt-3 text-xs text-muted">The brand pays you directly. Mkreativity never holds money.</p>
         </Frost>
-      )}
+      ) },
+    { id: 'wording', label: 'The wording', content: (
       <Frost>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <PanelTitle>The wording</PanelTitle>
@@ -199,6 +202,6 @@ function Document({ doc, sha, answer }) {
         <p className="mt-4 text-xs text-muted">Fingerprint (SHA-256) of exactly what you’re reading:</p>
         <p className="mt-1 break-all font-mono text-xs text-soft">{sha}</p>
       </Frost>
-    </>
-  );
+    ) },
+  ];
 }

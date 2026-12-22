@@ -33,20 +33,20 @@ export default function JobLink() {
   const who = headCount(job.people);
   const days = [...new Set(job.call_sheet.map((c) => day(c.starts_at)))];
 
-  return (
-    <Phone image={P('beach')} eyebrow={[b.kind, b.shoot_on && day(b.shoot_on), b.location].filter(Boolean).join(' · ') || 'Your job'} title={`${job.name}.`} brand={job.brand} step="Job link">
-      {b.brief && (
-        <Frost>
-          <PanelTitle className="mb-3">The brief</PanelTitle>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-body">{b.brief}</p>
-        </Frost>
-      )}
-      {job.mood?.length > 0 && (
-        <Frost>
-          <PanelTitle className="mb-3">The mood board</PanelTitle>
-          <MoodGrid items={job.mood} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
-        </Frost>
-      )}
+  const parts = [
+    b.brief && { id: 'brief', label: 'The brief', content: (
+      <Frost>
+        <PanelTitle className="mb-3">The brief</PanelTitle>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-body">{b.brief}</p>
+      </Frost>
+    ) },
+    job.mood?.length > 0 && { id: 'mood', label: 'The mood board', content: (
+      <Frost>
+        <PanelTitle className="mb-3">The mood board</PanelTitle>
+        <MoodGrid items={job.mood} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
+      </Frost>
+    ) },
+    { id: 'usage', label: 'Where it may run', content: (
       <Frost>
         <PanelTitle className="mb-3">Where the work may run</PanelTitle>
         {b.purpose && <Row k="What it’s for" v={b.purpose} />}
@@ -59,33 +59,35 @@ export default function JobLink() {
           </>
         ) : <p className="text-sm text-soft">Not agreed yet. It goes into the licence before anyone signs.</p>}
       </Frost>
-      {job.call_sheet.length > 0 && (
-        <Frost>
-          <PanelTitle className="mb-3">Call sheet{days.length === 1 ? ` · ${days[0]}` : ''}</PanelTitle>
-          {job.call_sheet.map((c) => (
-            <Row key={`${c.starts_at}${c.title}`}
-              k={`${days.length > 1 ? `${day(c.starts_at)}, ` : ''}${time(c.starts_at)}${c.ends_at ? `–${time(c.ends_at)}` : ''}`}
-              v={<>{c.title}{c.location && <span className="text-muted"> · {c.location}</span>}{c.notes && <span className="mt-1 block text-muted">{c.notes}</span>}</>} />
-          ))}
-        </Frost>
-      )}
-      {job.extras?.length > 0 && (
-        <Frost>
-          <PanelTitle className="mb-3">The extras</PanelTitle>
-          {job.extras.map((e) => (
-            <div key={`${e.kind}${e.name}`} className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm last:border-0">
-              <span className="min-w-0 text-ink">{e.name}<span className="text-muted"> · {extraKind(e.kind)}</span></span>
-              <Pill tone={EXTRA_STATUS[e.status]?.tone}>{EXTRA_STATUS[e.status]?.label}</Pill>
-            </div>
-          ))}
-        </Frost>
-      )}
-      {who && (
-        <Frost>
-          <PanelTitle className="mb-2">Who’s on the job</PanelTitle>
-          <p className="text-sm leading-relaxed text-body">{who}. Each person sees their own fee when they open their part.</p>
-        </Frost>
-      )}
+    ) },
+    job.call_sheet.length > 0 && { id: 'call-sheet', label: 'Call sheet', content: (
+      <Frost>
+        <PanelTitle className="mb-3">Call sheet{days.length === 1 ? ` · ${days[0]}` : ''}</PanelTitle>
+        {job.call_sheet.map((c) => (
+          <Row key={`${c.starts_at}${c.title}`}
+            k={`${days.length > 1 ? `${day(c.starts_at)}, ` : ''}${time(c.starts_at)}${c.ends_at ? `–${time(c.ends_at)}` : ''}`}
+            v={<>{c.title}{c.location && <span className="text-muted"> · {c.location}</span>}{c.notes && <span className="mt-1 block text-muted">{c.notes}</span>}</>} />
+        ))}
+      </Frost>
+    ) },
+    job.extras?.length > 0 && { id: 'extras', label: 'The extras', content: (
+      <Frost>
+        <PanelTitle className="mb-3">The extras</PanelTitle>
+        {job.extras.map((e) => (
+          <div key={`${e.kind}${e.name}`} className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm last:border-0">
+            <span className="min-w-0 text-ink">{e.name}<span className="text-muted"> · {extraKind(e.kind)}</span></span>
+            <Pill tone={EXTRA_STATUS[e.status]?.tone}>{EXTRA_STATUS[e.status]?.label}</Pill>
+          </div>
+        ))}
+      </Frost>
+    ) },
+    who && { id: 'people', label: 'Who’s on it', content: (
+      <Frost>
+        <PanelTitle className="mb-2">Who’s on the job</PanelTitle>
+        <p className="text-sm leading-relaxed text-body">{who}. Each person sees their own fee when they open their part.</p>
+      </Frost>
+    ) },
+    { id: 'sign', label: 'Sign', content: (
       <Frost>
         <PanelTitle className="mb-2">{job.signing?.version ? 'Are you on this job?' : 'Signing'}</PanelTitle>
         {job.signing?.version ? (
@@ -95,6 +97,8 @@ export default function JobLink() {
           </>
         ) : <p className="text-sm leading-relaxed text-body">The licence isn’t ready to sign yet. Whoever runs the job will tell you when it is.</p>}
       </Frost>
-    </Phone>
-  );
+    ) },
+  ].filter(Boolean);
+
+  return <Phone image={P('beach')} eyebrow={[b.kind, b.shoot_on && day(b.shoot_on), b.location].filter(Boolean).join(' · ') || 'Your job'} title={`${job.name}.`} brand={job.brand} step="Job link" parts={parts} />;
 }

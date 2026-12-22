@@ -53,9 +53,10 @@ describe('the release', () => {
     fireEvent.click(screen.getByText('Close'));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add Someone' }));
-    await screen.findByLabelText('Photos');
+    await screen.findByLabelText('Name');
     const dialog = document.body;
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Wanjiru K.' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /What’s Recorded/ }));
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Photos' }));
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Voice' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));

@@ -43,6 +43,7 @@ describe('the extras check', () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Pwani Breeze' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^2Clearing It/ }));
     await screen.findByLabelText('How it stands');
     const dialog = document.body;
     fireEvent.change(within(dialog).getByLabelText('How it stands'), { target: { value: 'clear' } });

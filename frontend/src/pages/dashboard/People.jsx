@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { Check, Eye, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
-import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, EmptyState, useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminRecordTable, AdminSelect, EmptyState, useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { CheckboxGroup, JobPage, Note, SaveButton } from '../../components/AdminParts';
+import { CheckboxGroup, FormDialog, JobPage, Note } from '../../components/AdminParts';
 import { MEDIA, releaseSummary } from '../../licence';
 import { useFeeAccess } from '../../feeAccess';
 import { PARTS, day, kes, partLabel, taxOn } from '../../format';
@@ -135,43 +135,56 @@ export default function People() {
         }] : []),
       ]}
     >
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add Someone to the Job'}>
-        {editing && (
-          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...editing, known: undefined, day_rate: Number(editing.day_rate) || 0, usage_fee: Number(editing.usage_fee) || 0, tax_percent: editing.tax_percent === '' ? 0 : editing.tax_percent, pay_by: editing.pay_by || null }); }} className="space-y-4">
-            {adding && known.length > 0 && (
-              <AdminSelect id="person-known" label="Someone you’ve worked with (optional)" value={editing.known || ''} onChange={(e) => pick(e.target.value)}>
-                <option value="">Someone new</option>
-                {known.map((k) => <option key={k.key} value={k.key}>{k.name} · {partLabel(k.part)}{k.last_job ? ` · ${k.last_job}` : ''}</option>)}
-              </AdminSelect>
-            )}
-            <AdminInput id="person-name" label="Name" value={editing.name} onChange={set('name')} error={err('name')} required />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <AdminSelect id="person-part" label="Their part" value={editing.part} onChange={set('part')} error={err('part')}>
-                {PARTS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-              </AdminSelect>
-              <AdminInput id="person-role" label="What they do (optional)" placeholder="Photographer" value={editing.role || ''} onChange={set('role')} error={err('role')} />
-              <AdminInput id="person-email" type="email" label="Email" value={editing.email || ''} onChange={set('email')} error={err('email')} />
-              <AdminInput id="person-phone" type="tel" label="Phone" placeholder="0712 345 678" value={editing.phone || ''} onChange={set('phone')} error={err('phone')} />
-              {seesFees && <>
-                <AdminInput id="person-day-rate" type="number" min="0" step="1" label="Day rate (KES)" value={editing.day_rate} onChange={set('day_rate')} error={err('day_rate')} />
-                <AdminInput id="person-usage-fee" type="number" min="0" step="1" label="Usage fee (KES)" value={editing.usage_fee} onChange={set('usage_fee')} error={err('usage_fee')} />
-                <AdminInput id="person-tax" type="number" min="0" max="50" step="1" label="Tax the brand deducts (%)" placeholder="0" value={editing.tax_percent ?? 0} onChange={set('tax_percent')} error={err('tax_percent')} />
-              </>}
-              <AdminInput id="person-pay-by" type="date" label="Paid by (optional)" value={editing.pay_by || ''} onChange={set('pay_by')} error={err('pay_by')} />
-            </div>
-            <div className="space-y-3 rounded-2xl border border-line p-4">
+      <FormDialog open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : 'Add Someone to the Job'} errors={errors} pending={save.pending}
+        onSubmit={() => save.run({ ...editing, known: undefined, day_rate: Number(editing.day_rate) || 0, usage_fee: Number(editing.usage_fee) || 0, tax_percent: editing.tax_percent === '' ? 0 : editing.tax_percent, pay_by: editing.pay_by || null })}
+        sections={!editing ? [] : [
+          {
+            id: 'who', label: 'Who They Are', hint: 'Name, part and contact', fields: ['name', 'part', 'role', 'email', 'phone'],
+            content: (<>
+              {adding && known.length > 0 && (
+                <AdminSelect id="person-known" label="Someone you’ve worked with (optional)" value={editing.known || ''} onChange={(e) => pick(e.target.value)}>
+                  <option value="">Someone new</option>
+                  {known.map((k) => <option key={k.key} value={k.key}>{k.name} · {partLabel(k.part)}{k.last_job ? ` · ${k.last_job}` : ''}</option>)}
+                </AdminSelect>
+              )}
+              <AdminInput id="person-name" label="Name" value={editing.name} onChange={set('name')} error={err('name')} required />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <AdminSelect id="person-part" label="Their part" value={editing.part} onChange={set('part')} error={err('part')}>
+                  {PARTS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </AdminSelect>
+                <AdminInput id="person-role" label="What they do (optional)" placeholder="Photographer" value={editing.role || ''} onChange={set('role')} error={err('role')} />
+                <AdminInput id="person-email" type="email" label="Email" value={editing.email || ''} onChange={set('email')} error={err('email')} />
+                <AdminInput id="person-phone" type="tel" label="Phone" placeholder="0712 345 678" value={editing.phone || ''} onChange={set('phone')} error={err('phone')} />
+              </div>
+            </>),
+          },
+          {
+            id: 'fee', label: seesFees ? 'Fee and Pay Day' : 'Pay Day', hint: seesFees ? 'What they’re paid, and by when' : 'When they’re paid by', fields: ['day_rate', 'usage_fee', 'tax_percent', 'pay_by'],
+            content: (<>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {seesFees && <>
+                  <AdminInput id="person-day-rate" type="number" min="0" step="1" label="Day rate (KES)" value={editing.day_rate} onChange={set('day_rate')} error={err('day_rate')} />
+                  <AdminInput id="person-usage-fee" type="number" min="0" step="1" label="Usage fee (KES)" value={editing.usage_fee} onChange={set('usage_fee')} error={err('usage_fee')} />
+                  <AdminInput id="person-tax" type="number" min="0" max="50" step="1" label="Tax the brand deducts (%)" placeholder="0" value={editing.tax_percent ?? 0} onChange={set('tax_percent')} error={err('tax_percent')} />
+                </>}
+                <AdminInput id="person-pay-by" type="date" label="Paid by (optional)" value={editing.pay_by || ''} onChange={set('pay_by')} error={err('pay_by')} />
+              </div>
+              {seesFees && (() => {
+                const total = (Number(editing.day_rate) || 0) + (Number(editing.usage_fee) || 0);
+                const tax = taxOn(total, editing.tax_percent);
+                return <p className="text-sm text-soft">Fee in total: <span className="font-semibold text-ink">{kes(total)}</span>{tax > 0 && <>, less {kes(tax)} tax: <span className="font-semibold text-ink">{kes(total - tax)}</span> reaches them</>}. The brand pays them directly; Mkreativity never holds the money.</p>;
+              })()}
+            </>),
+          },
+          {
+            id: 'release', label: 'What’s Recorded', hint: 'For their release', fields: ['media'],
+            content: (<>
               <CheckboxGroup legend="What’s recorded of them" options={MEDIA} value={editing.media || []} onChange={(media) => setEditing({ ...editing, media })} />
+              {err('media') && <p role="alert" className="text-sm text-[color:var(--okjt-badge-risk)]">{err('media')}</p>}
               <p className="text-sm text-soft">Their release names what it’s for, what’s recorded of them, where it runs and for how long. Models and creators need at least one before anyone signs.</p>
-            </div>
-            {seesFees && (() => {
-              const total = (Number(editing.day_rate) || 0) + (Number(editing.usage_fee) || 0);
-              const tax = taxOn(total, editing.tax_percent);
-              return <p className="text-sm text-soft">Fee in total: <span className="font-semibold text-ink">{kes(total)}</span>{tax > 0 && <>, less {kes(tax)} tax: <span className="font-semibold text-ink">{kes(total - tax)}</span> reaches them</>}. The brand pays them directly; Mkreativity never holds the money.</p>;
-            })()}
-            <div className="flex justify-end"><SaveButton pending={save.pending} /></div>
-          </form>
-        )}
-      </AdminModal>
+            </>),
+          },
+        ]} />
     </JobPage>
   );
 }

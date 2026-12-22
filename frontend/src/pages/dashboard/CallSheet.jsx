@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Pencil, Phone, Plus, Save, Trash2 } from 'lucide-react';
 import {
-  AdminInput, AdminModal, AdminRecordTable, AdminSelect, AdminTextarea, EditableFieldset, EmptyState,
+  AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EditableFieldset, EmptyState,
   useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection,
 } from '@okjt/dashboard';
 import api from '../../services/api';
-import { JobPage, SaveButton } from '../../components/AdminParts';
+import { FormDialog, JobPage } from '../../components/AdminParts';
 import { day, partLabel, time } from '../../format';
 
 /** Who everyone on the job calls on the day: someone on the job, with their phone. Never on the public link. */
@@ -97,20 +97,27 @@ export default function CallSheet() {
         { id: 'contact', label: 'Contact on Set', icon: Phone, description: 'Who everyone on the job calls on the day. Their name and phone show on the shoot day page, for the people on the job only.', render: () => contact.form },
       ]}
     >
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit the Call Sheet' : 'Add to the Call Sheet'}>
-        {editing && (
-          <form onSubmit={(e) => { e.preventDefault(); save.run({ ...editing, ends_at: editing.ends_at || null }); }} className="space-y-4">
-            <AdminInput id="call-title" label="What" placeholder="Hair and make-up" value={editing.title} onChange={set('title')} error={err('title')} required />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <AdminInput id="call-starts" type="datetime-local" label="Starts" value={editing.starts_at} onChange={set('starts_at')} error={err('starts_at')} required />
-              <AdminInput id="call-ends" type="datetime-local" label="Ends (optional)" value={editing.ends_at || ''} onChange={set('ends_at')} error={err('ends_at')} />
-            </div>
-            <AdminInput id="call-location" label="Where" placeholder="Villa 2" value={editing.location || ''} onChange={set('location')} error={err('location')} />
-            <AdminTextarea id="call-notes" label="Notes" rows={3} value={editing.notes || ''} onChange={set('notes')} error={err('notes')} />
-            <div className="flex justify-end"><SaveButton pending={save.pending} /></div>
-          </form>
-        )}
-      </AdminModal>
+      <FormDialog open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Edit the Call Sheet' : 'Add to the Call Sheet'} errors={errors} pending={save.pending}
+        onSubmit={() => save.run({ ...editing, ends_at: editing.ends_at || null })}
+        sections={!editing ? [] : [
+          {
+            id: 'when', label: 'What and When', hint: 'In Kenyan time', fields: ['title', 'starts_at', 'ends_at'],
+            content: (<>
+              <AdminInput id="call-title" label="What" placeholder="Hair and make-up" value={editing.title} onChange={set('title')} error={err('title')} required />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <AdminInput id="call-starts" type="datetime-local" label="Starts" value={editing.starts_at} onChange={set('starts_at')} error={err('starts_at')} required />
+                <AdminInput id="call-ends" type="datetime-local" label="Ends (optional)" value={editing.ends_at || ''} onChange={set('ends_at')} error={err('ends_at')} />
+              </div>
+            </>),
+          },
+          {
+            id: 'where', label: 'Where and Notes', hint: 'Both optional', fields: ['location', 'notes'],
+            content: (<>
+              <AdminInput id="call-location" label="Where" placeholder="Villa 2" value={editing.location || ''} onChange={set('location')} error={err('location')} />
+              <AdminTextarea id="call-notes" label="Notes" rows={4} value={editing.notes || ''} onChange={set('notes')} error={err('notes')} />
+            </>),
+          },
+        ]} />
     </JobPage>
   );
 }

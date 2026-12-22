@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ActivityPanel, AdminPageHero, AdminPageLayout, AdminSummaryCards } from '@okjt/dashboard';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ActivityPanel, AdminPageHero, AdminPageLayout, AdminSummaryCards, TwoPaneDialog } from '@okjt/dashboard';
 import { Button } from '@okjt/ui';
 import api from '../services/api';
 
@@ -67,8 +68,8 @@ export function OutLink({ href, children = 'Open the link' }) {
 }
 
 /** The save button of a dialog. A page's own form saves from the floating bar. */
-export function SaveButton({ pending, children = 'Save' }) {
-  return <Button type="submit" variant="secondary" loading={pending}>{children}</Button>;
+export function SaveButton({ pending, children = 'Save', form }) {
+  return <Button type="submit" form={form} variant="secondary" loading={pending}>{children}</Button>;
 }
 
 /** A group of checkboxes, labelled like the kit's fields. */
@@ -117,4 +118,39 @@ export function AuthPhoto({ path, alt, className = '' }) {
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [path]);
   return src ? <img src={src} alt={alt} className={className} /> : <span className={`block bg-tone-100 ${className}`} aria-hidden="true" />;
+}
+
+/**
+ * A form in a dialog, a section at a time: the sections on the left (a row
+ * at the top on a phone), the fields on the right. The page holds the
+ * values, so what's typed in one section stays while you look at another.
+ * If the server turns something down, the section it's in opens and says so.
+ *
+ * @param {Array} sections  [{ id, label, hint?, fields: [names], content }]
+ * @param {object} errors   the server's errors by field
+ */
+export function FormDialog({ open, title, subtitle, sections, errors = {}, onClose, onSubmit, pending, submitLabel = 'Save' }) {
+  const id = useId();
+  const [active, setActive] = useState(null);
+  const latest = useRef(onClose);
+  latest.current = onClose;
+  // One function for as long as the dialog is open: the kit's dialog takes the focus again whenever it changes.
+  const close = useCallback(() => latest.current(), []);
+  const wrong = (s) => s.fields.some((f) => Object.keys(errors).some((k) => k === f || k.startsWith(`${f}.`)));
+  useEffect(() => { if (open) setActive(null); }, [open]);
+  useEffect(() => { const first = sections.find(wrong); if (first) setActive(first.id); }, [errors]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!open) return null;
+  const index = Math.max(0, sections.findIndex((s) => s.id === active));
+  const next = sections[index + 1];
+  return createPortal(
+    <TwoPaneDialog open title={title} subtitle={subtitle} active={sections[index].id} onSelect={setActive} onClose={close}
+      sections={sections.map((s) => ({ id: s.id, label: s.label, hint: wrong(s) ? 'Something to fix' : s.hint }))}
+      footer={<>
+        {next && <Button onClick={() => setActive(next.id)}>{`Next: ${next.label}`}</Button>}
+        <SaveButton pending={pending} form={id}>{submitLabel}</SaveButton>
+      </>}>
+      <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="space-y-4">{sections[index].content}</form>
+    </TwoPaneDialog>,
+    document.body,
+  );
 }

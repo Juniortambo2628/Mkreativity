@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, MapPin, Pencil, Plus, Trash2, Undo2, Users, X } from 'lucide-react';
-import { AdminInput, AdminModal, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { AuthPhoto, JobPage, OutLink, SaveButton } from '../../components/AdminParts';
+import { AuthPhoto, FormDialog, JobPage, OutLink } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 import { OPTION_KINDS, OPTION_STATUS, TALENT_PARTS, optionKind } from '../../preproduction';
 
@@ -89,35 +89,33 @@ export default function Shortlists() {
         ),
       }))}
     >
-      <AdminModal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : editing?.kind === 'talent' ? 'Add a Person' : 'Add a Place'}>
-        {editing && (
-          <form onSubmit={(ev) => { ev.preventDefault(); save.run({ o: editing, f: file }); }} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className={editing.kind === 'talent' ? '' : 'sm:col-span-2'}>
-                <AdminInput id="option-name" label={editing.kind === 'location' ? 'The place' : 'Their name'} placeholder={editing.kind === 'location' ? 'A beach house in Diani' : 'Achieng O.'}
-                  value={editing.name} onChange={set('name')} error={err('name')} required />
-              </div>
+      <FormDialog open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name : editing?.kind === 'talent' ? 'Add a Person' : 'Add a Place'} errors={errors} pending={save.pending}
+        onSubmit={() => save.run({ o: editing, f: file })}
+        sections={!editing ? [] : [
+          {
+            id: 'option', label: editing.kind === 'talent' ? 'The Person' : 'The Place', hint: 'Name and notes', fields: ['name', 'part', 'detail'],
+            content: (<>
+              <AdminInput id="option-name" label={editing.kind === 'location' ? 'The place' : 'Their name'} placeholder={editing.kind === 'location' ? 'A beach house in Diani' : 'Achieng O.'}
+                value={editing.name} onChange={set('name')} error={err('name')} required />
               {editing.kind === 'talent' && (
                 <AdminSelect id="option-part" label="As" value={editing.part} onChange={set('part')} error={err('part')}>
                   {TALENT_PARTS.map((p) => <option key={p} value={p}>{partLabel(p)}</option>)}
                 </AdminSelect>
               )}
-              <div className="sm:col-span-2">
-                <AdminTextarea id="option-detail" label="Notes (optional)" rows={2} placeholder={editing.kind === 'location' ? 'Good evening light; the owner wants KES 30,000 a day' : 'Free on the 3rd; did the winter lookbook'}
-                  value={editing.detail} onChange={set('detail')} error={err('detail')} />
-              </div>
-              <div className="sm:col-span-2">
-                <AdminInput id="option-link" type="url" label="A link (optional)" placeholder="https://" value={editing.link} onChange={set('link')} error={err('link')} />
-              </div>
-              <div className="sm:col-span-2">
-                <AdminInput id="option-photo" type="file" accept=".jpg,.jpeg,.png,.webp" label={editing.has_photo ? 'A new photo, to replace this one' : 'A photo (optional): JPG, PNG or WebP, up to 5 MB'}
-                  onChange={(ev) => setFile(ev.target.files?.[0] || null)} error={err('photo')} />
-              </div>
-            </div>
-            <div className="flex justify-end"><SaveButton pending={save.pending} /></div>
-          </form>
-        )}
-      </AdminModal>
+              <AdminTextarea id="option-detail" label="Notes (optional)" rows={3} placeholder={editing.kind === 'location' ? 'Good evening light; the owner wants KES 30,000 a day' : 'Free on the 3rd; did the winter lookbook'}
+                value={editing.detail} onChange={set('detail')} error={err('detail')} />
+            </>),
+          },
+          {
+            id: 'look', label: 'Photo and Link', hint: 'Both optional', fields: ['link', 'photo'],
+            content: (<>
+              <AdminInput id="option-photo" type="file" accept=".jpg,.jpeg,.png,.webp" label={editing.has_photo ? 'A new photo, to replace this one' : 'A photo (optional): JPG, PNG or WebP, up to 5 MB'}
+                onChange={(ev) => setFile(ev.target.files?.[0] || null)} error={err('photo')} />
+              {file && <p className="text-sm text-soft">Chosen: {file.name}</p>}
+              <AdminInput id="option-link" type="url" label="A link (optional)" placeholder="https://" value={editing.link} onChange={set('link')} error={err('link')} />
+            </>),
+          },
+        ]} />
     </JobPage>
   );
 }

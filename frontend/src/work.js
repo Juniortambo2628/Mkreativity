@@ -22,12 +22,17 @@ export function workTag(job) {
   return ['ok', job.you && !job.role ? 'Signed' : 'Everyone signed'];
 }
 
-/** The line under a job's title: what and where, the licence, and your part in it. */
-export function workLine(job) {
-  const what = [job.kind, job.location && `in ${job.location}`].filter(Boolean).join(' ');
-  const licence = job.version && job.ends_on ? `licence until ${day(job.ends_on)}` : 'the licence isn’t ready to sign yet';
-  const part = job.you ? `you’re the ${PARTS.find((p) => p.value === job.you.part)?.one || job.you.part}` : null;
-  return [what, licence, part].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase());
+/** What a job's summary says, as rows: only what is known. */
+export function workRows(job) {
+  const role = { owner: 'You own it', editor: 'You edit it', viewer: 'You can view it' }[job.role];
+  const part = job.you && `You’re the ${PARTS.find((p) => p.value === job.you.part)?.one || job.you.part}`;
+  return [
+    ['Where', job.location],
+    ['Shoot day', job.shoot_on && day(job.shoot_on)],
+    ['Licence', !job.version ? 'Not ready to sign yet' : `Version ${job.version}${job.ends_on ? `, until ${day(job.ends_on)}` : ''}`],
+    ['Signed', job.signed ? `${job.signed.count} of ${job.signed.of}` : job.you?.signed_at ? `You signed on ${day(job.you.signed_at)}` : job.you?.to_sign && 'Waiting for your signature'],
+    ['Your part', [role, part].filter(Boolean).join('. ')],
+  ].filter(([, v]) => v);
 }
 
 /** The line at the top of Your work. */
