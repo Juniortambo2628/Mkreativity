@@ -1,7 +1,9 @@
-import { Eyebrow, PillLink, SiteLayout } from '@okjt/site';
-import { CardDeck, CardRail, ExpandCard, TallPairs } from '../motion.jsx';
+import { useState } from 'react';
+import { Container, Eyebrow, PillLink, SiteLayout } from '@okjt/site';
+import { CardDeck, CardRail, ExpandCard, SectionTitle, TallPairs } from '../motion.jsx';
 import { TITLE_XL, LEAD } from '../ui.js';
 import { CursorLight, LandingHero } from '../components/Parts.jsx';
+import { TourCards, TourDialog } from '../components/Tour.jsx';
 import { LANDING, photo } from '../landing.js';
 
 /* The two buttons a landing page offers: the first light, the second glass. */
@@ -16,6 +18,7 @@ function Actions({ links }) {
  */
 export default function Landing({ path }) {
   const page = LANDING[path];
+  const [tour, setTour] = useState(null);
   const pics = (list) => list.map((c) => ({ ...c, image: photo(c.image) }));
   return (
     <SiteLayout overlay>
@@ -34,6 +37,11 @@ export default function Landing({ path }) {
 
       {page.parts && <CardDeck eyebrow="Where the answers live · one licence" line="Your face · your work · your music · your pay ·" cards={page.parts} />}
 
+      <Container as="section" className="pb-24 pt-20">
+        <SectionTitle eyebrow="No account needed" className="mb-10">{page.tour.title}</SectionTitle>
+        <TourCards topics={page.tour.topics} onOpen={setTour} />
+      </Container>
+
       <ExpandCard image={photo(page.image)}>
         <div>
           <Eyebrow>{page.end.eyebrow}</Eyebrow>
@@ -41,6 +49,7 @@ export default function Landing({ path }) {
           <div className="mt-8 flex flex-wrap gap-3"><Actions links={page.end.actions} /></div>
         </div>
       </ExpandCard>
+      <TourDialog topic={tour} topics={page.tour.topics} onClose={() => setTour(null)} />
     </SiteLayout>
   );
 }

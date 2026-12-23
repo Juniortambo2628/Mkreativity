@@ -27,7 +27,19 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   research found", from the Buni Research Tracker, not Kevin's own story.
   Kevin's second (21 December 2026): on a phone the hero's title, words,
   buttons and numbers fit the first screen (`HERO_BOX`, `HERO_LEAD` in
-  `ui.js`), and the top bar's logo is smaller.
+  `ui.js`), and the top bar's logo is smaller. His third (22 December 2026):
+  its cards open dialogs (the kit's `DetailDialog`; `more` on `HugeCard`).
+  The four research cards open their context, findings and sources
+  (`src/research.js`): only what the Buni Research Tracker says, each source
+  named and linked, with a note where a page was only read in part, and
+  nobody in a dispute named in our words. The others open the tour.
+* The tour (`components/Tour.jsx`): the app's functions on a phone you can
+  tap, for people without an account. Each screen says "Example", uses
+  invented details and shows only what the app does today; a change to a
+  page it shows is a change to its screen. The home page's cards open it at
+  their part; the landing pages have it as numbered folder cards (the kit's
+  `FolderCard`), with only the topics their readers need (`tour` in
+  `landing.js`).
 * No capitals anywhere: badges, buttons, menu links, eyebrows and small
   headings are in Title Case. No shadows on cards. A renewal is called
   "Renew Usage Licence". The top bar starts with Home, and the footer's

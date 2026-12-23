@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Eyebrow, Chip } from '@okjt/site';
-import { TITLE_XL, CARD, CARD_W, CARD_PHOTO, CARD_SHADE, CARD_META, CARD_TITLE, CARD_TEXT, CARD_PAD, CARD_TOP, GUTTER } from './ui.js';
+import { TITLE_XL, CARD, CARD_W, CARD_PHOTO, CARD_SHADE, CARD_META, CARD_TITLE, CARD_TEXT, CARD_PAD, CARD_TOP, GUTTER, BTN } from './ui.js';
 import { motion, useScroll, useTransform, useSpring, useReducedMotion, useInView, animate, useMotionValue } from 'framer-motion';
 
 /* Still mode: screenshots (?shot=1) and people who ask for less motion get the final state. */
@@ -135,8 +135,8 @@ function useProgress(ref, offset = ['start start', 'end end']) {
   return useScroll({ target: ref, offset }).scrollYProgress;
 }
 
-/* The one huge card. Every section below uses it. */
-export function HugeCard({ image, n, meta = [], title, titleClass = CARD_TITLE, text, children, photoStyle, className = '', as: T = 'p', top, style }) {
+/* The one huge card. Every section below uses it. `more` ({ label, about, onClick }) opens a dialog about it. */
+export function HugeCard({ image, n, meta = [], title, titleClass = CARD_TITLE, text, children, photoStyle, className = '', as: T = 'p', top, style, more }) {
   return (
     <div className={`${CARD} ${className}`} style={style}>
       <motion.div className={`${CARD_PHOTO} inset-[-6%]`} style={{ backgroundImage: `url(${image})`, ...photoStyle }} />
@@ -146,6 +146,7 @@ export function HugeCard({ image, n, meta = [], title, titleClass = CARD_TITLE, 
         <T className={titleClass}>{title}</T>
         {text && <p className={CARD_TEXT}>{text}</p>}
         {children}
+        {more && <button type="button" aria-haspopup="dialog" aria-label={`${more.label}: ${more.about}`} onClick={more.onClick} className={`${BTN} okjt-pill-glass mt-5`}>{more.label}</button>}
       </div>
     </div>
   );
@@ -171,7 +172,7 @@ export function CardDeck({ line, cards, eyebrow }) {
   const tx = useTransform(p, [0, 1], ['8%', '-62%']);
   const [active, setActive] = useState(0);
   useEffect(() => rot.on('change', (v) => setActive(Math.round(v))), [rot]);
-  const card = (c, i) => <HugeCard image={c.image} n={i + 1} meta={[c.tag]} title={c.title} text={c.text} />;
+  const card = (c, i) => <HugeCard image={c.image} n={i + 1} meta={[c.tag]} title={c.title} text={c.text} more={c.more} />;
   if (still) {
     return (
       <div className="py-24">
@@ -201,7 +202,9 @@ function DeckLayer({ i, rot, children }) {
   const tr = useTransform(ang, (a) => `translateX(${Math.sin((a * Math.PI) / 180) * 42}vw) translateZ(${(Math.cos((a * Math.PI) / 180) - 1) * 30}vw) rotateY(${a}deg)`);
   const op = useTransform(ang, (a) => (Math.abs(a) > 100 ? 0 : 1 - Math.max(0, Math.abs(a) - 50) / 50));
   const z = useTransform(ang, (a) => 100 - Math.round(Math.abs(a)));
-  return <motion.div style={{ transform: tr, opacity: op, zIndex: z }} className={`absolute ${CARD_W} [backface-visibility:hidden]`}>{children}</motion.div>;
+  // A card turned away can't be tabbed to.
+  const seen = useTransform(ang, (a) => (Math.abs(a) > 100 ? 'hidden' : 'visible'));
+  return <motion.div style={{ transform: tr, opacity: op, zIndex: z, visibility: seen }} className={`absolute ${CARD_W} [backface-visibility:hidden]`}>{children}</motion.div>;
 }
 
 /* Huge cards that slide sideways as you scroll down: the reference. */
@@ -224,7 +227,7 @@ export function CardRail({ title, items }) {
       </div>
       {items.map((it, i) => (
         <div key={it.title} className={`${CARD_W} shrink-0`}>
-          <HugeCard image={it.image} n={i + 1} meta={[it.who, it.when]} title={it.title} text={it.text} photoStyle={still ? {} : { backgroundPositionX: bx }} />
+          <HugeCard image={it.image} n={i + 1} meta={[it.who, it.when]} title={it.title} text={it.text} more={it.more} photoStyle={still ? {} : { backgroundPositionX: bx }} />
         </div>
       ))}
       <div className="w-[6vw] shrink-0" />
@@ -339,7 +342,7 @@ function StackCard({ c, i, n, p, onJump }) {
   return (
     <div className="sticky" style={{ top: `calc(9vh + ${i * STRIP}px)`, bottom: `calc(${(n - i) * STRIP + 8}px - (${h}))`, marginBottom: i === n - 1 ? 0 : '14vh' }}>
       <motion.div style={still ? {} : { scale }} className="relative origin-top">
-        <HugeCard image={c.image} n={i + 1} meta={[c.title, c.who]} title={c.title} text={c.text} className="!h-[var(--stack-h)]" style={{ '--stack-h': h }}>
+        <HugeCard image={c.image} n={i + 1} meta={[c.title, c.who]} title={c.title} text={c.text} more={c.more} className="!h-[var(--stack-h)]" style={{ '--stack-h': h }}>
           <div className="mt-5 flex max-w-xl flex-wrap gap-2">{c.kinds.map((k) => <Chip key={k}>{k}</Chip>)}</div>
         </HugeCard>
         <button type="button" onClick={onJump} aria-label={`Go to ${c.title}`} className="absolute inset-x-0 top-0 z-10 cursor-pointer rounded-t-[1.75rem] hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" style={{ height: STRIP }} />
@@ -366,7 +369,7 @@ function PairCard({ c, i }) {
   const y = useTransform(p, [0, 1], ['-6%', '6%']);
   return (
     <div ref={ref}>
-      <HugeCard image={c.image} n={i + 1} meta={[c.tag]} title={<>{c.a}<br /><span className="text-accent">{c.b}</span></>} photoStyle={still ? {} : { y }}>
+      <HugeCard image={c.image} n={i + 1} meta={[c.tag]} title={<>{c.a}<br /><span className="text-accent">{c.b}</span></>} more={c.more} photoStyle={still ? {} : { y }}>
         <div className="frost mt-6 max-w-md rounded-2xl p-4 text-sm leading-relaxed text-ink/90">
           <span className="mr-2"><Chip>On the job</Chip></span>{c.fix}
         </div>

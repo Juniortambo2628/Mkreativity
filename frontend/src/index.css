@@ -443,3 +443,8 @@ button[class*="--okjt-auth-glow"] {
 @media (max-width: 39.99rem) {
   body:has(> div > .admin-floating-toolbar):not(:has(.admin-page-layout)) footer { padding-bottom: 6rem; }
 }
+/* The phone in a dialog fits beside its words, so the button to try is in view. */
+.okjt-detail [role="group"] { aspect-ratio: auto; height: min(33rem, calc(100dvh - 20rem)); box-shadow: none; }
+@media (min-width: 40rem) { .okjt-detail [role="group"] { height: min(33rem, calc(100dvh - 22.5rem)); } }
+/* A button that can't be used yet, or has done its job. */
+.okjt-pill:disabled { opacity: 0.55; cursor: default; }

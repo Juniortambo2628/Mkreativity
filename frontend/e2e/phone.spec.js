@@ -146,6 +146,30 @@ test.describe('the phone menu', () => {
   }
 });
 
+test.describe('the dialogs on the public pages', () => {
+  const inside = async (page, name) => {
+    for (const tab of await page.getByRole('tab').all()) {
+      await tab.click();
+      expect(await contrast(page), `${name}, ${await tab.innerText()}: words that don’t stand out`).toEqual([]);
+      expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
+    }
+  };
+  test('the research', async ({ page }) => {
+    await open(page, '/');
+    await page.getByRole('button', { name: /^Read the Research: Can we use/ }).click();
+    await inside(page, 'research');
+  });
+  test('the tour, with what a tap does in view', async ({ page }) => {
+    await open(page, '/how-it-works');
+    await page.getByRole('button', { name: /Set up the Job/ }).click();
+    await inside(page, 'tour');
+    await page.getByRole('tab', { name: 'People and Fees' }).click();
+    await page.getByRole('button', { name: 'See Achieng’s Fee' }).click();
+    await expect(page.getByText('Achieng sees this too, and nobody else’s.')).toBeInViewport();
+    await expect(page.getByText('KES 23,750')).toBeInViewport();
+  });
+});
+
 test.describe('asking to delete your details', () => {
   test('the request reaches the people who run Mkreativity', async ({ page }) => {
     const email = `example.${Date.now()}@example.com`;
