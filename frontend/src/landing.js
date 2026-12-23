@@ -4,7 +4,8 @@ import { PARTS, STEPS } from './story.js';
 /*
  * The landing pages in the top bar: how it works, and one for each kind of
  * person on a job. Each is the home page's hero, the questions people ask
- * (TallPairs), how a job runs from their side (CardRail) and a closing card.
+ * (TallPairs), how a job runs from their side (CardRail), the parts of the app to try on a
+ * phone (`tour`, TourCards) and a closing card.
  * Everything said here is what the app does today.
  */
 const START = { to: '/sign-up', label: 'Start a job' };
@@ -29,6 +30,7 @@ export const LANDING = {
         { a: 'Can anyone check it?', b: 'With the licence number.', tag: 'Check', image: 'billboard', fix: 'A media house or billboard owner enters the MKR- number at /verify and sees whether the work may run, without anyone’s details.' },
       ],
     },
+    tour: { title: 'Try each part yourself.', topics: ['brief', 'people', 'before', 'extras', 'sign', 'day', 'pay', 'renew'] },
     end: { eyebrow: 'Got a shoot coming up?', title: 'Start it with', accent: 'one link.', actions: [START, PHONE] },
   },
 
@@ -57,6 +59,7 @@ export const LANDING = {
         { title: 'Tax time', who: 'You', when: 'Each year', text: 'Download your earnings with the tax withheld and each certificate, set out for your return.', image: 'hero' },
       ],
     },
+    tour: { title: 'See it before you sign up.', topics: ['sign', 'day', 'pay', 'renew'] },
     end: { eyebrow: 'Got a link from a brand?', title: 'Open it,', accent: 'then sign.', actions: [{ to: '/jobs', label: 'Your work' }, PHONE] },
   },
 
@@ -85,6 +88,7 @@ export const LANDING = {
         { title: 'Renewal', who: 'Both sides', when: '30 days out', text: 'The brand renews at the agreed fee, or the content comes down.', image: 'billboard' },
       ],
     },
+    tour: { title: 'See it before you sign up.', topics: ['sign', 'extras', 'pay', 'renew'] },
     end: { eyebrow: 'Got a brand deal on the table?', title: 'Read it,', accent: 'then sign.', actions: [PHONE, { to: '/check', label: 'Check a brand contract' }] },
   },
 
@@ -114,6 +118,7 @@ export const LANDING = {
         { title: 'Renewal', who: 'Both sides', when: '30 days out', text: 'Renew in one step at the agreed fee, or take the work down.', image: 'billboard' },
       ],
     },
+    tour: { title: 'Run a job before you start one.', topics: ['brief', 'people', 'before', 'extras', 'sign', 'pay', 'renew', 'check'] },
     end: { eyebrow: 'Got a shoot coming up?', title: 'Start it with', accent: 'one link.', actions: [START, PHONE] },
   },
 };

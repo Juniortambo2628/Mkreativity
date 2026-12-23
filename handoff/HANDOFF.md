@@ -5,6 +5,25 @@ Paste everything below the line into a new Claude Code session with
 and this file) should already be in the repo at `handoff/`. If it isn't, ask
 Kevin for `mkreativity-handoff.zip`.
 
+**Where it stands now (23 December 2026).** The app is live, and has grown
+past this brief and the prototype. What it does today, and the decisions
+behind it, are in `CLAUDE.md`; where that differs from this file or the
+prototype, `CLAUDE.md` wins. The prototype still sets the home page's layout,
+motion and look.
+
+| Part | In the prototype | In the app now |
+|---|---|---|
+| Home page | Story and cards | The same, with "What the research found", and cards that open the research and a tour of the app on a phone |
+| Public pages | Home, licence check | Also How it works, Models, Creators, Organisers and brands, each with the tour |
+| A job | One screen | Your work, one job and the shoot day; the job's link; a dashboard for the brief, people and fees, call sheet, shortlists, mood board, extras, signing, payments and notes |
+| Signing | An example | One-time codes, licence versions, proof records, reminders, renewing in one step |
+| Payments | An example | Records of what the brand paid, tax, pay-by reminders, a yearly earnings statement |
+| Licence check | An example | Real licence numbers, and reporting misuse |
+| Personal data | Not covered | Requests to delete, and automatic deletion on a schedule |
+| Plans | Not covered | Built, and switched off until pricing is decided |
+| Look | Capitals, coloured tags | Title Case, two buttons, outline tags with a small line, no card shadows |
+| Waiting on the legal review | Shown as examples | Licence wording, who issues documents, Lu, event QR consent, the contract check's advice, pricing |
+
 ---
 
 You're picking up **Mkreativity**, a product by Kevin (OKJTechnologies), in
