@@ -51,7 +51,8 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider api={api}>
           <SiteProvider site={site}>
-            <Toaster position="top-right" />
+            {/* On a phone, messages leave the corner free: a dialog's close button is there (index.css). */}
+            <Toaster position="top-right" containerStyle={{ right: 'var(--toast-right)' }} />
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<Home />} />
