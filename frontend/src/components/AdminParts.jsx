@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useState } from 'react';
 import { ActivityPanel, AdminPageHero, AdminPageLayout, AdminSummaryCards, TwoPaneDialog } from '@okjt/dashboard';
 import { Button } from '@okjt/ui';
 import api from '../services/api';
@@ -132,25 +131,20 @@ export function AuthPhoto({ path, alt, className = '' }) {
 export function FormDialog({ open, title, subtitle, sections, errors = {}, onClose, onSubmit, pending, submitLabel = 'Save' }) {
   const id = useId();
   const [active, setActive] = useState(null);
-  const latest = useRef(onClose);
-  latest.current = onClose;
-  // One function for as long as the dialog is open: the kit's dialog takes the focus again whenever it changes.
-  const close = useCallback(() => latest.current(), []);
   const wrong = (s) => s.fields.some((f) => Object.keys(errors).some((k) => k === f || k.startsWith(`${f}.`)));
   useEffect(() => { if (open) setActive(null); }, [open]);
   useEffect(() => { const first = sections.find(wrong); if (first) setActive(first.id); }, [errors]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
   const index = Math.max(0, sections.findIndex((s) => s.id === active));
   const next = sections[index + 1];
-  return createPortal(
-    <TwoPaneDialog open title={title} subtitle={subtitle} active={sections[index].id} onSelect={setActive} onClose={close}
+  return (
+    <TwoPaneDialog open title={title} subtitle={subtitle} active={sections[index].id} onSelect={setActive} onClose={onClose}
       sections={sections.map((s) => ({ id: s.id, label: s.label, hint: wrong(s) ? 'Something to fix' : s.hint }))}
       footer={<>
         {next && <Button onClick={() => setActive(next.id)}>{`Next: ${next.label}`}</Button>}
         <SaveButton pending={pending} form={id}>{submitLabel}</SaveButton>
       </>}>
       <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="space-y-4">{sections[index].content}</form>
-    </TwoPaneDialog>,
-    document.body,
+    </TwoPaneDialog>
   );
 }
