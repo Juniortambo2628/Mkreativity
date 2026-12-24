@@ -5,8 +5,8 @@ import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Every page on a phone: it loads without errors, nothing scrolls sideways,
- * no heading breaks inside a word, and words stand out from what's behind
- * them (axe's colour contrast, WCAG AA). Still mode (?shot=1), so motion
+ * no heading breaks inside a word, and axe finds nothing against WCAG A and
+ * AA (names, labels, contrast, zoom). Still mode (?shot=1), so motion
  * doesn't move things mid-check.
  */
 const auth = () => JSON.parse(readFileSync(resolve(import.meta.dirname, '.auth.json'), 'utf8'));
@@ -52,9 +52,14 @@ const brokenWords = (page) => page.evaluate(() => {
 
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-async function contrast(page) {
-  const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-  return violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message ?? v.help}`));
+/** What axe finds against WCAG A and AA: names for screen readers, labels, contrast, zoom, structure. */
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+// TODO: remove with the next kit release. The kit's account button shows an initial its name leaves out.
+const KIT = ['label-content-name-mismatch, #header-account'];
+async function accessibility(page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  return violations.flatMap((v) => v.nodes.map((n) => `${v.id}, ${n.target.join(' ')}: ${n.any[0]?.message ?? v.help}`))
+    .filter((found) => !KIT.some((known) => found.startsWith(`${known}:`)));
 }
 
 async function check(page, path) {
@@ -62,7 +67,7 @@ async function check(page, path) {
   expect(errors, 'page errors').toEqual([]);
   expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
   expect(await brokenWords(page), 'headings broken inside a word').toEqual([]);
-  expect(await contrast(page), 'words that don’t stand out').toEqual([]);
+  expect(await accessibility(page), 'what axe finds').toEqual([]);
 }
 
 test.describe('public pages', () => {
@@ -150,7 +155,7 @@ test.describe('the dialogs on the public pages', () => {
   const inside = async (page, name) => {
     for (const tab of await page.getByRole('tab').all()) {
       await tab.click();
-      expect(await contrast(page), `${name}, ${await tab.innerText()}: words that don’t stand out`).toEqual([]);
+      expect(await accessibility(page), `${name}, ${await tab.innerText()}: what axe finds`).toEqual([]);
       expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
     }
   };
@@ -175,7 +180,7 @@ test.describe('the search', () => {
     await page.getByRole('button', { name: 'Search', exact: true }).filter({ visible: true }).first().click();
     await page.getByRole('combobox').fill(words);
     await expect(page.getByRole('option').first()).toBeVisible();
-    expect(await contrast(page), 'words that don’t stand out').toEqual([]);
+    expect(await accessibility(page), 'what axe finds').toEqual([]);
     expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
   };
   test('on the site opens what it found', async ({ page }) => {
@@ -217,7 +222,7 @@ test.describe('asking to delete your details', () => {
     await page.getByLabel('Email').fill(email);
     await page.getByRole('button', { name: 'Delete my details' }).click();
     await expect(page.getByRole('status')).toContainText('within 14 days');
-    expect(await contrast(page), 'words that don’t stand out').toEqual([]);
+    expect(await accessibility(page), 'what axe finds').toEqual([]);
 
     await signIn(page, auth().owner);
     await page.goto('/privacy/requests');
