@@ -1,3 +1,7 @@
+# "/" goes to Laravel (index.php), not to the app's index.html as a plain file,
+# so the home page gets the same security headers as every other page.
+DirectoryIndex index.php
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
