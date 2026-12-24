@@ -65,6 +65,8 @@ export const dashboard = {
   modules: MODULES,
   roles: ROLES,
   roleLabel,
+  // The filled action keeps its words on a phone.
+  componentDefaults: { FloatingToolbar: { mainLabel: true } },
   shell: {
     // The sidebar is deep brown like the rest of the site, so the light logo
     // (white letters). Links are cream; the open page is gold on dark brown,

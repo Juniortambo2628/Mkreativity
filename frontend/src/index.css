@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "./okjt-theme.css";
+/* The dashboard as dark blurred glass, with its toolbar, button, badge and
+   dialog colours: lifted from here into the kit, so its defaults are ours. */
+@import "@okjt/dashboard/glass.css";
 @font-face { font-family: Geist; src: url(./static/fonts/Geist-Regular.woff2); font-weight: 100 400; }
 @font-face { font-family: Geist; src: url(./static/fonts/Geist-Medium.woff2); font-weight: 500; }
 @font-face { font-family: Geist; src: url(./static/fonts/Geist-SemiBold.woff2); font-weight: 600; }
@@ -26,15 +29,6 @@
   --okjt-auth-card: var(--color-paper);
   /* Shadows on the public pages: black, not the (light) ink. */
   --okjt-shadow: #000000;
-  /* The dashboard's floating bar: dark glass, so its buttons are the hero's
-     two (cream filled, clear outline). */
-  --okjt-toolbar-bg: rgb(20 15 9 / 0.92);
-  --okjt-toolbar-border: rgb(255 250 235 / 0.16);
-  --okjt-control-fill: #f3ead5;
-  --okjt-control-on-fill: #1d160d;
-  /* The line in a badge, light enough for the dark cards. */
-  --okjt-badge-risk: #f0876d;
-  --okjt-badge-info: #8fb8e0;
 }
 
 html {
@@ -321,25 +315,11 @@ button[class*="--okjt-auth-glow"] {
 }
 
 /* ---- The dashboard (DashboardShell sets .admin-theme on <html>) ---- */
-/* The kit's two-sided dialog dims the page with the ink, which is light here. */
-.admin-theme [class~="bg-ink/40"] { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
-.admin-theme [role="dialog"][class~="bg-surface"][class~="shadow-xl"] { background: #1c170f; box-shadow: none; }
+/* The page behind a long form is blurred, as behind the kit's other dialogs. */
+.admin-theme [class*="--okjt-dialog-backdrop"] { backdrop-filter: blur(4px); }
 /* The two-sided rows sit on a photo: the names not chosen stay easy to read. */
 .okjt-showcase [role="tab"][aria-selected="false"] { color: var(--color-body); }
 .okjt-showcase [role="tab"] .text-faint { color: var(--color-soft); }
-/* The section links show their names only: the card itself says the rest. */
-/* The kit's own two buttons under them ("Version history", "Invite collaborators") in Title Case. */
-.admin-theme [data-side-panel] .okjt-btn { text-transform: capitalize; }
-.admin-theme [data-side-panel] :is([aria-current], li button) { align-items: center; }
-.admin-theme [data-side-panel] li button span.flex + span.block { display: none; }
-/* Phones: the figures stay on one row, and the main button keeps its words. */
-@media (max-width: 39.99rem) {
-  .admin-theme [data-summary='stats'] { flex-wrap: nowrap; }
-  .admin-theme [data-summary='stats'] > * { padding-inline: 0.75rem; }
-  .admin-theme [data-summary='stats'] > :first-child { padding-left: 0; }
-  .admin-theme [data-summary='stats'] > * > span:first-child { font-size: 1.125rem; }
-  .admin-floating-toolbar .okjt-btn-fill > span.hidden { display: inline; }
-}
 .admin-theme :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -374,13 +354,6 @@ button[class*="--okjt-auth-glow"] {
   color: var(--color-body);
 }
 .frost-strong { background: linear-gradient(160deg, rgb(20 15 9 / 0.72), rgb(12 9 6 / 0.62)); }
-/* Dashboard surfaces become frosted glass (not OKJTech's cream). */
-.admin-theme :is([class~="bg-surface"], [class~="bg-surface/50"], [class~="bg-surface/80"], [class~="bg-surface/90"], [class~="bg-surface/95"]) {
-  --color-surface: rgb(28 23 15 / 0.55);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
-  border-color: rgb(255 250 235 / 0.12) !important;
-}
 .buni-bg { position: fixed; inset: 0; z-index: -5; background-size: cover; background-position: center; }
 .buni-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(7 5 4 / 0.55), rgb(7 5 4 / 0.88)); }
 
@@ -443,8 +416,5 @@ button[class*="--okjt-auth-glow"] {
 @media (max-width: 39.99rem) {
   body:has(> div > .admin-floating-toolbar):not(:has(.admin-page-layout)) footer { padding-bottom: 6rem; }
 }
-/* The phone in a dialog fits beside its words, so the button to try is in view. */
-.okjt-detail [role="group"] { aspect-ratio: auto; height: min(33rem, calc(100dvh - 20rem)); box-shadow: none; }
-@media (min-width: 40rem) { .okjt-detail [role="group"] { height: min(29rem, calc(100dvh - 18rem)); } }
 /* A button that can't be used yet, or has done its job. */
 .okjt-pill:disabled { opacity: 0.55; cursor: default; }

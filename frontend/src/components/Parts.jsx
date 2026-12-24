@@ -13,9 +13,7 @@ import { TITLE_XL, TITLE_APP, HERO_BOX, HERO_LEAD, RADIUS, PANEL_TITLE, BTN, STA
 
 /* A status tag: the kit's badge (outline, a small line for the status), dark enough to read over a photo. */
 export function Pill({ tone = 'info', children }) {
-  // The kit reads "1 of 4 signed" as starting at "of", and gives it a capital.
-  const text = typeof children === 'string' ? <>{labelCase(children).replace(/^(\d+) Of /, '$1 of ')}</> : children;
-  return <Badge tone={tone} className="shrink-0 !bg-[#140f09]/80 backdrop-blur">{text}</Badge>;
+  return <Badge tone={tone} className="shrink-0 !bg-[#140f09]/80 backdrop-blur">{children}</Badge>;
 }
 
 export function Frost({ className = '', children }) {
@@ -139,7 +137,7 @@ export function Actions({ actions, className = '' }) {
   );
 }
 export function PhoneActions({ actions }) {
-  return <AdminFloatingToolbar wrapperClassName="sm:hidden" actions={actions.map(({ main, ...a }) => ({ ...a, variant: main ? 'secondary' : undefined }))} />;
+  return <AdminFloatingToolbar mainLabel wrapperClassName="sm:hidden" actions={actions.map(({ main, ...a }) => ({ ...a, variant: main ? 'secondary' : undefined }))} />;
 }
 
 /* The card on the right of a two-sided row (ShowcaseTabs): a photo with the name and status, what's inside, and the actions. */

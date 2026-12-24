@@ -82,7 +82,9 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * Photos go through `P('key')` (`frontend/src/photos.js`), so full-size
   versions swap in without code changes.
 * The deep brown and gold theme (`frontend/okjt.config.js`) is Mkreativity's
-  own palette, approved with the prototype. Keep it.
+  own palette, approved with the prototype. Keep it. The dashboard's dark glass
+  is the kit's `@okjt/dashboard/glass.css`, lifted from here: its defaults
+  are Mkreativity's colours, so change one here only by setting its variable.
 * The shared pieces (status tags, glass panels, rows, page tops, phone
   pages) are in `frontend/src/components/Parts.jsx`; the dashboard's
   (save, outline and quiet buttons, checkboxes) in `AdminParts.jsx`. Use
