@@ -315,8 +315,6 @@ button[class*="--okjt-auth-glow"] {
 }
 
 /* ---- The dashboard (DashboardShell sets .admin-theme on <html>) ---- */
-/* The page behind a long form is blurred, as behind the kit's other dialogs. */
-.admin-theme [class*="--okjt-dialog-backdrop"] { backdrop-filter: blur(4px); }
 /* The two-sided rows sit on a photo: the names not chosen stay easy to read. */
 .okjt-showcase [role="tab"][aria-selected="false"] { color: var(--color-body); }
 .okjt-showcase [role="tab"] .text-faint { color: var(--color-soft); }
