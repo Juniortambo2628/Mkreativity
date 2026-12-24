@@ -27,8 +27,14 @@
   --okjt-auth-placeholder: #7a6a4c;
   /* Behind the "or" between the sign-in buttons: the card (bg-paper). */
   --okjt-auth-card: var(--color-paper);
+  /* How far messages stay from the right edge (App.jsx). */
+  --toast-right: 72px;
   /* Shadows on the public pages: black, not the (light) ink. */
   --okjt-shadow: #000000;
+}
+
+@media (min-width: 40rem) {
+  :root { --toast-right: 16px; }
 }
 
 html {

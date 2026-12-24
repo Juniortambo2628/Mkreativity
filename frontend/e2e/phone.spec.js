@@ -170,6 +170,22 @@ test.describe('the dialogs on the public pages', () => {
   });
 });
 
+test('a message never covers a dialog’s close button', async ({ page }) => {
+  await signIn(page, auth().owner);
+  await open(page, '/dashboard/extras');
+  await page.route('**/api/**', (route) => (route.request().method() === 'POST'
+    ? route.fulfill({ status: 500, json: { message: 'Something went wrong. Please try again in a minute.' } })
+    : route.continue()));
+  await page.getByRole('button', { name: 'Add an Extra' }).filter({ visible: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name', { exact: true }).fill('Example track');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Something went wrong. Please try again in a minute.').first()).toBeVisible();
+  await page.waitForTimeout(500);
+  await dialog.getByRole('button', { name: 'Close' }).click({ timeout: 1500 });
+  await expect(dialog).toBeHidden();
+});
+
 test.describe('asking to delete your details', () => {
   test('the request reaches the people who run Mkreativity', async ({ page }) => {
     const email = `example.${Date.now()}@example.com`;
