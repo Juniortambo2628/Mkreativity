@@ -123,6 +123,7 @@ export function AuthPhoto({ path, alt, className = '' }) {
  * A form in a dialog, a section at a time: the sections on the left (a row
  * at the top on a phone), the fields on the right. The page holds the
  * values, so what's typed in one section stays while you look at another.
+ * The kit's dialog has the arrows from one section to the next.
  * If the server turns something down, the section it's in opens and says so.
  *
  * @param {Array} sections  [{ id, label, hint?, fields: [names], content }]
@@ -136,14 +137,10 @@ export function FormDialog({ open, title, subtitle, sections, errors = {}, onClo
   useEffect(() => { const first = sections.find(wrong); if (first) setActive(first.id); }, [errors]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
   const index = Math.max(0, sections.findIndex((s) => s.id === active));
-  const next = sections[index + 1];
   return (
     <TwoPaneDialog open title={title} subtitle={subtitle} active={sections[index].id} onSelect={setActive} onClose={onClose}
       sections={sections.map((s) => ({ id: s.id, label: s.label, hint: wrong(s) ? 'Something to fix' : s.hint }))}
-      footer={<>
-        {next && <Button onClick={() => setActive(next.id)}>{`Next: ${next.label}`}</Button>}
-        <SaveButton pending={pending} form={id}>{submitLabel}</SaveButton>
-      </>}>
+      footer={<SaveButton pending={pending} form={id}>{submitLabel}</SaveButton>}>
       <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="space-y-4">{sections[index].content}</form>
     </TwoPaneDialog>
   );
