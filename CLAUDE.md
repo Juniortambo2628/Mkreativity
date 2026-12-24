@@ -76,6 +76,12 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   (`pages/Landing.jsx`) built from the home page's pieces, with their words
   in `src/landing.js`. They say only what the app does today. The licence's
   parts and how a job runs are shared with the home page (`src/story.js`).
+* The searches (Kevin, 24 December 2026; the kit's). The top bar's
+  (`src/siteSearch.js`) finds the pages, the landing pages' questions, the
+  tour and the research; a link such as `/how-it-works#try-pay` or
+  `/#research-music` opens that dialog (`useLinkedDialog`). The dashboard's
+  finds its pages by name and `keywords` (`dashboard.config.js`): a new page
+  needs its own. It doesn't search people, fees or other records.
 * One style per shared role, in `frontend/src/ui.js` (titles, huge cards,
   card meta/title/text, panel titles, tags, buttons, stat numbers, radius,
   gutter). No one-off styles.

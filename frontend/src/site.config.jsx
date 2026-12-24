@@ -1,6 +1,7 @@
 import { FileSignature, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@okjt/dashboard';
 import { P, ALT } from './photos.js';
+import { SUGGESTIONS, useSearchItems } from './siteSearch.js';
 
 /**
  * Mkreativity's public pages (@okjt/site): the words, links and pictures the
@@ -22,6 +23,8 @@ export const site = {
     { to: '/verify', label: 'Check a Licence' },
   ],
   linkHover: 'dot',
+  // The top bar's search (Ctrl or ⌘ K, or "/"): the pages under `seo`, the questions, the tour and the research.
+  search: { useItems: useSearchItems, suggestions: SUGGESTIONS, placeholder: 'Search Mkreativity', help: { to: '/how-it-works', label: 'See How It Works' } },
 
   useAccount: () => ({ signedIn: useAuth().isAuthenticated }),
   accountLinks: {

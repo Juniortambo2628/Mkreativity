@@ -6,6 +6,7 @@ import { CursorLight, StatRow } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import { PARTS, STEPS } from '../story.js';
 import { RESEARCH } from '../research.js';
+import { useLinkedDialog } from '../useLinkedDialog.js';
 import ResearchDialog from '../components/ResearchDialog.jsx';
 import { TourDialog } from '../components/Tour.jsx';
 
@@ -19,7 +20,7 @@ const rolling = [{ phrase: 'billboard.' }, { phrase: 'timeline.' }, { phrase: 'l
 export default function Home() {
   const roll = useRolling(rolling, { interval: 2400 });
   const [tour, setTour] = useState(null);
-  const [study, setStudy] = useState(null);
+  const [study, setStudy, closeStudy] = useLinkedDialog('research', RESEARCH.map((r) => r.id));
   const tried = (cards) => cards.map((c) => ({ ...c, more: { label: 'Try It on a Phone', about: c.title, onClick: () => setTour(c.tour) } }));
   return (
     <SiteLayout overlay>
@@ -85,7 +86,7 @@ export default function Home() {
         </div>
       </ExpandCard>
 
-      <ResearchDialog topic={study} onClose={() => setStudy(null)} />
+      <ResearchDialog topic={study} onClose={closeStudy} />
       <TourDialog topic={tour} onClose={() => setTour(null)} />
     </SiteLayout>
   );
