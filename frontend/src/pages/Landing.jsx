@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { Container, Eyebrow, PillLink, SiteLayout } from '@okjt/site';
 import { CardDeck, CardRail, ExpandCard, SectionTitle, TallPairs } from '../motion.jsx';
 import { TITLE_XL, LEAD } from '../ui.js';
 import { CursorLight, LandingHero } from '../components/Parts.jsx';
 import { TourCards, TourDialog } from '../components/Tour.jsx';
 import { LANDING, photo } from '../landing.js';
+import { useLinkedDialog } from '../useLinkedDialog.js';
 
 /* The two buttons a landing page offers: the first light, the second glass. */
 function Actions({ links }) {
@@ -18,7 +18,7 @@ function Actions({ links }) {
  */
 export default function Landing({ path }) {
   const page = LANDING[path];
-  const [tour, setTour] = useState(null);
+  const [tour, setTour, closeTour] = useLinkedDialog('try', page.tour.topics);
   const pics = (list) => list.map((c) => ({ ...c, image: photo(c.image) }));
   return (
     <SiteLayout overlay>
@@ -31,7 +31,7 @@ export default function Landing({ path }) {
           <Eyebrow>{page.pairs.eyebrow}</Eyebrow>
           <p className={`mt-4 ${LEAD} text-ink`}>{page.pairs.lead}</p>
         </>}
-        cards={pics(page.pairs.cards)} />
+        cards={pics(page.pairs.cards).map((c, i) => ({ ...c, id: `question-${i + 1}` }))} />
 
       <CardRail title={page.rail.title} items={pics(page.rail.items)} />
 
@@ -49,7 +49,7 @@ export default function Landing({ path }) {
           <div className="mt-8 flex flex-wrap gap-3"><Actions links={page.end.actions} /></div>
         </div>
       </ExpandCard>
-      <TourDialog topic={tour} topics={page.tour.topics} onClose={() => setTour(null)} />
+      <TourDialog topic={tour} topics={page.tour.topics} onClose={closeTour} />
     </SiteLayout>
   );
 }

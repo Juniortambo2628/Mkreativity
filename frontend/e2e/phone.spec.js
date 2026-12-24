@@ -170,6 +170,29 @@ test.describe('the dialogs on the public pages', () => {
   });
 });
 
+test.describe('the search', () => {
+  const searchFor = async (page, words) => {
+    await page.getByRole('button', { name: 'Search', exact: true }).filter({ visible: true }).first().click();
+    await page.getByRole('combobox').fill(words);
+    await expect(page.getByRole('option').first()).toBeVisible();
+    expect(await contrast(page), 'words that don’t stand out').toEqual([]);
+    expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
+  };
+  test('on the site opens what it found', async ({ page }) => {
+    await open(page, '/verify');
+    await searchFor(page, 'getting paid');
+    await page.getByRole('option', { name: /^Getting paid/ }).click();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: /^Getting paid/i })).toBeVisible();
+  });
+  test('in the dashboard finds a page by what it holds', async ({ page }) => {
+    await signIn(page, auth().owner);
+    await open(page, '/dashboard');
+    await searchFor(page, 'music');
+    await page.getByRole('option', { name: /^Extras/ }).click();
+    await expect(page).toHaveURL(/\/dashboard\/extras/);
+  });
+});
+
 test('a message never covers a dialog’s close button', async ({ page }) => {
   await signIn(page, auth().owner);
   await open(page, '/dashboard/extras');

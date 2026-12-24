@@ -368,7 +368,7 @@ function PairCard({ c, i }) {
   const p = useProgress(ref, ['start end', 'end start']);
   const y = useTransform(p, [0, 1], ['-6%', '6%']);
   return (
-    <div ref={ref}>
+    <div ref={ref} id={c.id} className="scroll-mt-24">
       <HugeCard image={c.image} n={i + 1} meta={[c.tag]} title={<>{c.a}<br /><span className="text-accent">{c.b}</span></>} more={c.more} photoStyle={still ? {} : { y }}>
         <div className="frost mt-6 max-w-md rounded-2xl p-4 text-sm leading-relaxed text-ink/90">
           <span className="mr-2"><Chip>On the job</Chip></span>{c.fix}

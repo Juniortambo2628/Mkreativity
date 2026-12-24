@@ -142,7 +142,7 @@ function Check() {
   );
 }
 
-const TOPICS = {
+export const TOPICS = {
   brief: { label: 'Set up the job', icon: FolderOpen, image: 'rooftop', short: 'The brief, the dates and where the work may run, behind one link.', text: ['Write the job once: what it’s for, where the work may run and until when.', 'Everyone opens the same link. Names, contacts and fees stay inside the job.'], tap: 'Copy Job Link' },
   people: { label: 'People and fees', icon: Users, image: 'hero', short: 'Who’s on the job, and what each person is paid.', text: ['Add each person with their part, their day rate, their usage fee and the tax the brand takes off.', 'The sum is done for you, and each person sees only their own.'], tap: 'See Achieng’s Fee' },
   before: { label: 'Before the shoot', icon: Images, image: 'beach', short: 'Shortlist places and people, and share the mood board.', text: ['Keep the places and people you’re considering in one list, then choose.', 'The mood board is on the job’s link, and you can see who has looked at it.'], tap: 'Choose the Beach House' },
