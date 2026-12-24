@@ -1,9 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@okjt/dashboard';
 import { SiteProvider } from '@okjt/site';
+import { MessageHost } from '@okjt/ui';
 import api from './services/api';
 import { site } from './site.config';
 import RequireAuth from './components/RequireAuth';
@@ -51,8 +51,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider api={api}>
           <SiteProvider site={site}>
-            {/* On a phone, messages leave the corner free: a dialog's close button is there (index.css). */}
-            <Toaster position="top-right" containerStyle={{ right: 'var(--toast-right)' }} />
+            <MessageHost />
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<Home />} />
