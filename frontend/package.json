@@ -9,7 +9,7 @@
     "predev": "okjt-theme",
     "dev": "vite",
     "prebuild": "okjt-theme",
-    "build": "vite build",
+    "build": "vite build && node scripts/write-seo.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test"

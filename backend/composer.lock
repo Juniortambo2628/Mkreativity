@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6d5771620e9f7c3f4421cbe34e5bfd66",
+    "content-hash": "95572de9a9cf084187c1dc4ae3a4629d",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2848,16 +2848,16 @@
         },
         {
             "name": "okjt/laravel-kit",
-            "version": "v0.48.0",
+            "version": "v0.50.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Juniortambo2628/okjt-laravel-kit.git",
-                "reference": "464a3c4e899dfb32240e2dae9c5843ff9cf42dfe"
+                "reference": "7b8958bea2b64ed44d594d70a46607c4b7e6e576"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Juniortambo2628/okjt-laravel-kit/zipball/464a3c4e899dfb32240e2dae9c5843ff9cf42dfe",
-                "reference": "464a3c4e899dfb32240e2dae9c5843ff9cf42dfe",
+                "url": "https://api.github.com/repos/Juniortambo2628/okjt-laravel-kit/zipball/7b8958bea2b64ed44d594d70a46607c4b7e6e576",
+                "reference": "7b8958bea2b64ed44d594d70a46607c4b7e6e576",
                 "shasum": ""
             },
             "require": {
@@ -2904,9 +2904,9 @@
             "description": "The server half of the OKJT kit: workspaces and roles, version history, and the middleware that enforces them, for Laravel 12 APIs.",
             "support": {
                 "issues": "https://github.com/Juniortambo2628/okjt-laravel-kit/issues",
-                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.48.0"
+                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.50.0"
             },
-            "time": "2026-12-09T07:16:55+00:00"
+            "time": "2026-12-25T01:49:43+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",
