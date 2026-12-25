@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Container, DetailDialog, Eyebrow, ShowcaseTabs } from '@okjt/site';
+import { Container, DetailDialog, Eyebrow } from '@okjt/site';
 import { CalendarClock, Clapperboard, Fingerprint, FolderOpen, LayoutDashboard, ListChecks, LogOut, Palette, Plus, Presentation, ReceiptText, WalletCards } from 'lucide-react';
 import { useAuth } from '@okjt/dashboard';
 import api from '../services/api';
-import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, PhoneActions, Pill, Row, Section, ShowcaseCard } from '../components/Parts.jsx';
-import { SHOWCASE } from '../ui.js';
+import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, PhoneActions, Pill, Row, Section, ShowcaseCard, ShowcaseRow } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import { day, kes } from '../format';
 import { openWorkspace, useWorkspaces } from '../workspace';
@@ -70,12 +69,11 @@ export default function Work() {
         </Section>
       ) : jobs.length > 0 && (
         <Container as="section" className="pb-20">
-          <ShowcaseTabs
+          <ShowcaseRow
             label="Your jobs"
             heading={<Eyebrow>On the go</Eyebrow>}
             value={job.slug}
             onChange={setChosen}
-            panelClassName={SHOWCASE}
             items={jobs.map((j, i) => ({
               id: j.slug, name: j.name, note: workTag(j)[1], icon: Clapperboard,
               render: () => {

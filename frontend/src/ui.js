@@ -35,5 +35,5 @@ export const BTN = 'okjt-pill inline-flex items-center justify-center gap-2 roun
 // Big numbers under a title (the home page hero's row).
 export const STAT_NUM = 'font-display text-3xl font-extralight text-ink sm:text-5xl';
 export const STAT_LABEL = 'mt-1 text-xs text-soft';
-// The card on the right of a two-sided row (ShowcaseTabs): one height, so switching doesn't move the page.
-export const SHOWCASE = 'frost justify-between !rounded-[1.75rem] border border-line lg:min-h-[36rem]';
+// The card on the right of a two-sided row (ShowcaseRow): one height, and never taller than the screen.
+export const SHOWCASE = 'frost justify-between !rounded-[1.75rem] border border-line lg:min-h-[min(36rem,calc(100svh-8rem))]';
