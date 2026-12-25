@@ -54,12 +54,9 @@ const sideways = (page) => page.evaluate(() => document.documentElement.scrollWi
 
 /** What axe finds against WCAG A and AA: names for screen readers, labels, contrast, zoom, structure. */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-// TODO: remove with the next kit release. The kit's account button shows an initial its name leaves out.
-const KIT = ['label-content-name-mismatch, #header-account'];
 async function accessibility(page) {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  return violations.flatMap((v) => v.nodes.map((n) => `${v.id}, ${n.target.join(' ')}: ${n.any[0]?.message ?? v.help}`))
-    .filter((found) => !KIT.some((known) => found.startsWith(`${known}:`)));
+  return violations.flatMap((v) => v.nodes.map((n) => `${v.id}, ${n.target.join(' ')}: ${n.any[0]?.message ?? v.help}`));
 }
 
 async function check(page, path) {

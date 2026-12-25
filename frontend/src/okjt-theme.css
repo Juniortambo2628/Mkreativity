@@ -24,6 +24,7 @@
   --color-fill-hover: #4a3e29;
   --color-on-accent: #1d160d;
   --color-on-ink: #f3d9a0;
+  --color-accent-on-fill: var(--color-accent-soft);
   --color-panel: #040302;
   --color-tone-50: #1e1a11;
   --color-tone-100: #2a2418;
