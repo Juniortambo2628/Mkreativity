@@ -13,7 +13,7 @@ const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
  * Mkreativity at a glance (/admin), for the people who run it
  * (superadmins): jobs, licences and signatures, renewals coming up,
  * requests to delete someone's details and when they're due, reports of
- * misuse and texts. Counts, job names and dates only.
+ * misuse, texts and WhatsApp. Counts, job names and dates only.
  */
 export default function AdminOverview() {
   const { user } = useAuth();
@@ -77,9 +77,10 @@ export default function AdminOverview() {
             </Frost>
 
             <Frost>
-              <PanelTitle className="mb-3">Reports and texts</PanelTitle>
+              <PanelTitle className="mb-3">Reports and messages</PanelTitle>
               <Row k="Misuse" v={`${n(o.reports_this_month, 'report', 'reports')} from the licence check this month. Each goes to the job’s owners.`} />
               <Row k="Texts" v={o.texts.ready ? `On. ${n(o.texts.sent_this_month, 'signing code', 'signing codes')} texted this month.` : 'Off. Signing codes go by email until texts are set up and switched on.'} />
+              <Row k="WhatsApp" v={o.whatsapp?.ready ? `On. ${n(o.whatsapp.sent_this_month, 'reminder', 'reminders')} sent this month.` : 'Off. Reminders go by email until WhatsApp is set up and switched on.'} />
             </Frost>
           </div>
         </Section>

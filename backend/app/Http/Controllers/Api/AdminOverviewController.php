@@ -10,6 +10,7 @@ use App\Models\MisuseReport;
 use App\Models\RenewalReminder;
 use App\Models\Signature;
 use App\Signing\EmailCode;
+use App\Support\WhatsAppReminder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Okjt\Kit\Messaging\MessageLog;
@@ -80,6 +81,10 @@ class AdminOverviewController extends Controller
                 'due' => $open->map(fn (ErasureRequest $r) => ['received_at' => $r->created_at, 'due_at' => $r->due_at, 'overdue' => $r->isOverdue()])->values(),
             ],
             'reports_this_month' => MisuseReport::where('created_at', '>=', $month)->count(),
+            'whatsapp' => [
+                'ready' => app(WhatsAppReminder::class)->isReady(),
+                'sent_this_month' => MessageLog::where('channel', 'whatsapp')->where('status', MessageLog::SENT)->where('created_at', '>=', $month)->count(),
+            ],
             'texts' => [
                 'ready' => app(EmailCode::class)->textsReady(),
                 'sent_this_month' => MessageLog::where('channel', 'sms')->where('status', MessageLog::SENT)->where('created_at', '>=', $month)->count(),

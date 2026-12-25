@@ -22,7 +22,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $fillable = ['name', 'email', 'password', 'role'];
 
-    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'kra_pin'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'kra_pin', 'whatsapp_number', 'whatsapp_agreed_at'];
 
     protected function casts(): array
     {
@@ -31,6 +31,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'is_superadmin' => 'boolean',
             'kra_pin' => 'encrypted',
+            'whatsapp_number' => 'encrypted',
+            'whatsapp_agreed_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'last_active_at' => 'datetime',
             'invite_accepted_at' => 'datetime',

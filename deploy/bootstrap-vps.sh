@@ -248,6 +248,11 @@ URL="$SCHEME://$DOMAIN"
   echo "OKJT_ADMIN_NAME=Admin"
   echo "OKJT_ADMIN_EMAIL=${ADMIN_EMAIL:-admin@$DOMAIN}"
   echo "OKJT_ADMIN_PASSWORD=$ADMIN_PASSWORD"
+  # Messages, once Kevin has set them up (SETUP.md): kept from an earlier .env.
+  for name in OKJT_SMS_ENV OKJT_SMS_USERNAME OKJT_SMS_API_KEY OKJT_SMS_SENDER_ID OKJT_WHATSAPP_TOKEN OKJT_WHATSAPP_PHONE_NUMBER_ID; do
+    value="$(old "$name")"
+    [[ -z "$value" ]] || echo "$name='$value'"
+  done
 } > "$SHARED/.env.new"
 chown "$HUSER:$HUSER" "$SHARED/.env.new" 2>/dev/null || true
 chmod 600 "$SHARED/.env.new"

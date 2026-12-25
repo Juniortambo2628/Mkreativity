@@ -22,7 +22,7 @@ const JOB = {
 };
 const LIST = { first_name: 'Achieng', can_start: false, stats: { earned_this_year: 10000, active: 1, renewals_due: 0, to_sign: 1 }, jobs: [{ ...CARD, you: { ...CARD.you, signed_at: null, to_sign: true } }] };
 
-vi.mock('../services/api', () => ({ default: { get: vi.fn((url) => Promise.resolve({ data: url === '/work' ? LIST : JOB })), put: vi.fn((url) => Promise.resolve({ data: url.includes('kra-pin') ? { kra_pin: 'A123456789B' } : { mpesa: '0722 000 111' }, message: 'Saved.' })) } }));
+vi.mock('../services/api', () => ({ default: { get: vi.fn((url) => Promise.resolve({ data: url === '/work' ? { ...LIST } : JOB })), put: vi.fn((url, body) => Promise.resolve({ data: url.includes('whatsapp') ? { number: body.number } : url.includes('kra-pin') ? { kra_pin: 'A123456789B' } : { mpesa: '0722 000 111' }, message: 'Saved.' })) } }));
 import api from '../services/api';
 vi.mock('@okjt/dashboard', async (real) => ({ ...(await real()), useAuth: () => ({ user: { name: 'Achieng O.' }, logout: () => {} }) }));
 
@@ -72,6 +72,27 @@ describe('the signed-in pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save It' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/kra-pin', { kra_pin: 'A123456789B' }));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  });
+
+  it('offers reminders on WhatsApp only once they are open, with your own number and your yes', async () => {
+    const { unmount } = open('/jobs', '/jobs', <Work />);
+    await screen.findByText('KES 10,000');
+    expect(screen.queryByRole('button', { name: 'WhatsApp Reminders' })).not.toBeInTheDocument();
+    unmount();
+
+    LIST.whatsapp = { ready: true, number: null };
+    open('/jobs', '/jobs', <Work />);
+    fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp Reminders' }));
+    fireEvent.change(await screen.findByLabelText('Your WhatsApp number'), { target: { value: '0722 000 111' } });
+    expect(screen.getByRole('button', { name: 'Save It' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Turn Them Off' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    LIST.whatsapp = { ready: true, number: '0722 000 111' };
+    fireEvent.click(screen.getByRole('button', { name: 'Save It' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/whatsapp', { number: '0722 000 111', agree: true }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn Them Off' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/work/whatsapp', { number: null }));
+    delete LIST.whatsapp;
   });
 
   it('opens the chosen job', async () => {

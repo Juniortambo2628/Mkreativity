@@ -77,6 +77,7 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::get('/work', [WorkController::class, 'index']);
     Route::get('/work/earnings', [WorkController::class, 'earnings'])->middleware('throttle:20,1');
     Route::put('/work/kra-pin', [WorkController::class, 'kraPin'])->middleware('throttle:10,1');
+    Route::put('/work/whatsapp', [WorkController::class, 'whatsapp'])->middleware('throttle:10,1');
     Route::get('/work/{slug}', [WorkController::class, 'show']);
     Route::post('/work/{slug}/mood-seen', [WorkController::class, 'moodSeen'])->middleware('throttle:20,1');
     Route::put('/work/{slug}/mpesa', [WorkController::class, 'mpesa'])->middleware('throttle:10,1');

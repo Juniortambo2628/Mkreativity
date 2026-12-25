@@ -9,7 +9,9 @@ use App\Models\RenewalReminder;
 use App\Models\User;
 use App\Notifications\RenewalReminderNotification;
 use App\Signing\Terms;
+use App\Support\WhatsAppReminder;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Okjt\Kit\Notifications\NotifiesWorkspace;
@@ -21,7 +23,8 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  * the plan's. Each person paid on the job hears what renewing pays them;
  * the brand and agency hear what to decide; the job's owners and editors
  * also get the total. Once per end date: a renewed licence (a new end date)
- * is reminded again in its turn.
+ * is reminded again in its turn. Whoever asked for it hears on WhatsApp as
+ * well, with no fees (App\Support\WhatsAppReminder).
  */
 class RemindRenewals extends Command
 {
@@ -58,6 +61,8 @@ class RemindRenewals extends Command
 
     private function remind(Job $job, LicenceVersion $version, string $ends): int
     {
+        $whatsapp = app(WhatsAppReminder::class);
+        $about = [$job->name, Carbon::parse($ends)->format('j F Y')];
         $percent = $version->terms['work']['renewal_percent'] ?? null;
         $people = collect($version->terms['people']);
         $current = JobPerson::withoutGlobalScopes()->where('job_id', $job->id)->whereNotNull('email')->get()->keyBy('id');
@@ -72,6 +77,7 @@ class RemindRenewals extends Command
                 continue;
             }
             Notification::route('mail', $to->email)->notify(new RenewalReminderNotification('person', $job->name, $ends, $percent, $fee));
+            $whatsapp->toPerson($to, $job, 'mkr_renewal', $about);
             $emails++;
         }
 
@@ -79,6 +85,7 @@ class RemindRenewals extends Command
         foreach ($people->whereIn('part', Terms::PARTIES) as $p) {
             if ($to = $current->get($p['ref'])) {
                 Notification::route('mail', $to->email)->notify(new RenewalReminderNotification('brand', $job->name, $ends, $percent));
+                $whatsapp->toPerson($to, $job, 'mkr_team_renewal', $about);
                 $emails++;
             }
         }
@@ -87,12 +94,13 @@ class RemindRenewals extends Command
             ->whereIn('role', [config('okjt.roles.owner'), 'editor'])->pluck('user_id');
         foreach (User::whereIn('id', $team)->get() as $user) {
             $user->notify(new RenewalReminderNotification('brand', $job->name, $ends, $percent, $percent === null ? null : $total, $link));
+            $whatsapp->toUser($user, $job, 'mkr_team_renewal', $about);
             $emails++;
         }
 
         RenewalReminder::create(['job_id' => $job->id, 'licence_version_id' => $version->id, 'ends_on' => $ends, 'emails' => $emails, 'sent_at' => now()]);
         CurrentWorkspace::run($job, fn () => $this->notifyAdmin(
-            'RenewalReminded', 'Renewal reminder sent', 'The licence ends on '.\Illuminate\Support\Carbon::parse($ends)->format('j F Y').'. Everyone on the job has been reminded.', 'calendar-clock', ['link' => '/dashboard/signing'],
+            'RenewalReminded', 'Renewal reminder sent', 'The licence ends on '.$about[1].'. Everyone on the job has been reminded.', 'calendar-clock', ['link' => '/dashboard/signing'],
         ));
 
         return $emails;

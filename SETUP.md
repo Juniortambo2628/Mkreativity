@@ -175,6 +175,35 @@ again with `-SmtpHost`. Any other new setting belongs in `bootstrap-vps.sh`,
 so it survives the next run. Never replace `APP_KEY` alone: rotate it
 through `APP_PREVIOUS_KEYS`.
 
+## Reminders on WhatsApp
+
+Built and switched off. People are only offered it once all of this is done;
+until then every reminder goes by email, as now.
+
+1. **A number for Mkreativity.** A Kenyan line that isn't on WhatsApp now
+   (Meta takes it over), added to the OKJTechnologies WhatsApp account in Meta
+   Business settings, with the display name Mkreativity. Verify it with the
+   code Meta sends, then register it. Never use a client's number.
+2. **A payment method** on that WhatsApp account. Meta charges for each
+   message.
+3. **The six messages.** This prints their words, footer and button to submit
+   for approval (category Utility):
+   ```bash
+   php artisan whatsapp:templates
+   ```
+4. **A token.** In Business settings → System users, make one for that account
+   with `whatsapp_business_messaging`. Never paste it in a chat or an issue.
+5. **The two settings.** Add them to `PROD_ENV` and to
+   `private/mkreativity/shared/.env` on the server, then run the deploy again:
+   ```
+   OKJT_WHATSAPP_TOKEN=…
+   OKJT_WHATSAPP_PHONE_NUMBER_ID=…
+   ```
+   A later run of the setup keeps them.
+6. **Once Meta has approved all six,** turn on "Reminders on WhatsApp" in the
+   console. "At a Glance" then says it's on, and people see "WhatsApp
+   Reminders" on Your work.
+
 ## If the PowerShell script can't run
 
 Do the same by hand. As root on the server (until the pull request is merged,
