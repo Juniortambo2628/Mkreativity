@@ -82,6 +82,26 @@ test.describe('someone on the job', () => {
   for (const [i, name] of ['your work', 'one job', 'shoot day'].entries()) {
     test(name, async ({ page }) => { const a = auth(); await signIn(page, a.signer); await check(page, SIGNER(a)[i]); });
   }
+
+  // On a laptop the card beside the parts keeps one height and fits a short screen, its arrows included; what's inside scrolls.
+  test('the job’s card fits a short laptop screen', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'phones scroll the page');
+    const a = auth();
+    await signIn(page, a.signer);
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await open(page, `/jobs/${a.slug}`);
+    const heights = new Set();
+    for (const tab of await page.getByRole('tab').all()) {
+      await tab.click();
+      const card = await page.locator('.okjt-showcase > div').last().evaluate((el) => ({ height: Math.round(el.getBoundingClientRect().height), under: parseFloat(getComputedStyle(el).top) }));
+      heights.add(card.height);
+      expect(card.under + card.height, 'its foot, once scrolled under the top bar').toBeLessThanOrEqual(600);
+      expect(await accessibility(page), `${await tab.innerText()}: what axe finds`).toEqual([]);
+    }
+    expect(heights.size, 'one height for every part').toBe(1);
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
+  });
 });
 
 test.describe('a licence check', () => {

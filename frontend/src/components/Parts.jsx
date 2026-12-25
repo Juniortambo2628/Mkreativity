@@ -3,13 +3,14 @@
  * prototype (handoff/prototype/src/Screens.jsx). Styles come from ui.js.
  */
 import { Badge, labelCase } from '@okjt/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { Container, Eyebrow, SiteLayout, SiteProvider } from '@okjt/site';
+import { Container, Eyebrow, ShowcaseTabs, SiteLayout, SiteProvider } from '@okjt/site';
+import { ShowcaseCard as KitShowcaseCard } from '@okjt/site/studio';
 import { AdminFloatingToolbar, useAuth } from '@okjt/dashboard';
 import { site } from '../site.config';
 import { BlurWords, CountUp, HugeCard, LiveHero, Reveal, useStill } from '../motion.jsx';
-import { TITLE_XL, TITLE_APP, HERO_BOX, HERO_LEAD, RADIUS, PANEL_TITLE, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE, CARD_PHOTO, CARD_SHADE, CARD_META } from '../ui.js';
+import { TITLE_XL, TITLE_APP, HERO_BOX, HERO_LEAD, RADIUS, PANEL_TITLE, BTN, STAT_NUM, STAT_LABEL, PHONE_TITLE, SHOWCASE } from '../ui.js';
 
 /* A status tag: the kit's badge (outline, a small line for the status), dark enough to read over a photo. */
 export function Pill({ tone = 'info', children }) {
@@ -140,24 +141,23 @@ export function PhoneActions({ actions }) {
   return <AdminFloatingToolbar mainLabel wrapperClassName="sm:hidden" actions={actions.map(({ main, ...a }) => ({ ...a, variant: main ? 'secondary' : undefined }))} />;
 }
 
-/* The card on the right of a two-sided row (ShowcaseTabs): a photo with the name and status, what's inside, and the actions. */
-export function ShowcaseCard({ image, meta, title, tag, children, actions }) {
-  return (
-    <div className="space-y-5">
-      <div className={`relative h-48 overflow-hidden sm:h-56 ${RADIUS}`}>
-        <div className={`${CARD_PHOTO} inset-0`} style={{ backgroundImage: `url(${image})` }} aria-hidden="true" />
-        <div className={CARD_SHADE} aria-hidden="true" />
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/60 to-transparent" aria-hidden="true" />
-        <div className="absolute inset-x-5 top-5 flex items-center justify-between gap-3">
-          <p className={CARD_META}>{meta}</p>
-          {tag}
-        </div>
-        <h2 className={`absolute inset-x-5 bottom-5 ${PHONE_TITLE}`}>{title}</h2>
-      </div>
-      {children}
-      {actions && <Actions actions={actions} />}
-    </div>
-  );
+const LAPTOP = '(min-width: 64rem)';
+const watchLaptop = (changed) => {
+  const query = window.matchMedia(LAPTOP);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
+const useLaptop = () => useSyncExternalStore(watchLaptop, () => window.matchMedia(LAPTOP).matches);
+
+/* A two-sided row (the kit's ShowcaseTabs) and its card. On a laptop the card
+   is one height for every item and never taller than the screen: the photo and
+   the buttons stay, and what's between them scrolls. On a phone the page
+   scrolls, as the floating bar would cover the foot of a fitted card. */
+export function ShowcaseRow(props) {
+  return <ShowcaseTabs keep fit={useLaptop()} panelClassName={SHOWCASE} {...props} />;
+}
+export function ShowcaseCard({ actions, ...card }) {
+  return <KitShowcaseCard as="h2" fit={useLaptop()} {...card} actions={actions && <Actions actions={actions} />} />;
 }
 
 export function Section({ eyebrow, children, className = '' }) {

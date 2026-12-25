@@ -3,10 +3,9 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { Banknote, CalendarClock, FileSignature, Image, LayoutDashboard, Music, RefreshCw, ScrollText, Send, Users, Wallet } from 'lucide-react';
-import { Container, Eyebrow, PillLink, ShowcaseTabs } from '@okjt/site';
+import { Container, Eyebrow, PillLink } from '@okjt/site';
 import api, { apiUrl } from '../services/api';
-import { Actions, AppPage, Btn, Field, MoodGrid, PageTop, PhoneActions, Pill, Row, ShowcaseCard } from '../components/Parts.jsx';
-import { SHOWCASE } from '../ui.js';
+import { Actions, AppPage, Btn, Field, MoodGrid, PageTop, PhoneActions, Pill, Row, ShowcaseCard, ShowcaseRow } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import { day, kes, partLabel } from '../format';
 import { EXTRA_STATUS, extraKind, releaseLines, usageLines } from '../licence';
@@ -133,7 +132,7 @@ function JobParts({ job }) {
     const tab = list?.querySelector('[aria-selected="true"]');
     if (tab) list.scrollLeft = tab.offsetLeft - 16;
   }, [active]);
-  return <div ref={row}><ShowcaseTabs label="This job" heading={<Eyebrow>What the licence covers</Eyebrow>} items={parts} value={active} onChange={setActive} panelClassName={SHOWCASE} /></div>;
+  return <div ref={row}><ShowcaseRow label="This job" heading={<Eyebrow>What the licence covers</Eyebrow>} items={parts} value={active} onChange={setActive} /></div>;
 }
 
 function YourFee({ slug, you }) {

@@ -57,7 +57,9 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * Your work and one job (Kevin, 22 December 2026): a short top (`PageTop
   compact`), then a two-sided row, the kit's `ShowcaseTabs`: the jobs, or
   the job's parts, on the left and the chosen one on the right
-  (`ShowcaseCard`). `/jobs/{slug}#extras` opens a part, `#mpesa` the number
+  (`ShowcaseRow` and `ShowcaseCard` in `Parts.jsx`: on a laptop one height,
+  never taller than the screen, with the middle scrolling; a phone scrolls the
+  page). `/jobs/{slug}#extras` opens a part, `#mpesa` the number
   on your fee. Actions are buttons on a laptop (`Actions`) and the floating
   bar on a phone (`PhoneActions`), from one list. Starting a job, your
   earnings and your plan are `DetailDialog`s.
