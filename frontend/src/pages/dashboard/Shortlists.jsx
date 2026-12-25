@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, MapPin, Pencil, Plus, Trash2, Undo2, Users, X } from 'lucide-react';
-import { AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { AuthPhoto, FormDialog, JobPage, OutLink } from '../../components/AdminParts';
+import { AuthPhoto, FormDialog, JobPage, OutLink, usePickedRow } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 import { OPTION_KINDS, OPTION_STATUS, TALENT_PARTS, optionKind } from '../../preproduction';
 
@@ -45,7 +45,7 @@ export default function Shortlists() {
   const rows = options.filter((o) => o.kind === kind);
   const waiting = (k) => options.filter((o) => o.kind === k && o.status === 'option').length;
 
-  const pick = useRowSelection(rows, (o) => ({
+  const pick = usePickedRow(rows, (o) => ({
     label: o.name,
     actions: [
       { id: 'choose', label: 'Choose', icon: Check, variant: 'secondary', hidden: o.status !== 'option', onClick: () => decide.run({ id: o.id, status: 'chosen' }) },
@@ -84,7 +84,7 @@ export default function Shortlists() {
         id: k.value, label: k.label, icon: k.value === 'location' ? MapPin : Users, count: options.filter((o) => o.kind === k.value).length, flush: true,
         description: k.value === 'location' ? 'A chosen place can go straight on the brief.' : 'A chosen person can join the job straight away.',
         render: () => (
-          <AdminRecordTable label={k.label} rows={rows} columns={columns} detailTitle={(o) => o.name} {...(can ? pick.table : {})}
+          <AdminRecordTable label={k.label} rows={rows} columns={columns} detailTitle={(o) => o.name} {...(can ? pick.table : pick.shown)}
             empty={<EmptyState icon={k.value === 'location' ? MapPin : Users} loading={isLoading} message={`No ${k.label.toLowerCase()} yet. Add each ${one} you’re thinking of, with a photo or a link.`} />} />
         ),
       }))}

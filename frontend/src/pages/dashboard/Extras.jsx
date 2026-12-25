@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { CircleCheck, CircleHelp, ExternalLink, FileDown, Music, Pencil, Plus, Trash2 } from 'lucide-react';
-import { AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EmptyState, useAdminAction, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
 import { download } from '../../download';
-import { FormDialog, JobPage, OutLink } from '../../components/AdminParts';
+import { FormDialog, JobPage, OutLink, usePickedRow } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 import { EXTRA_KINDS, EXTRA_STATUS, extraKind } from '../../licence';
 
@@ -61,7 +61,7 @@ export default function Extras() {
   const lists = { all: extras, open: extras.filter((e) => e.status !== 'clear'), clear: extras.filter((e) => e.status === 'clear') };
   const [section, setSection] = useSection(Object.keys(lists));
 
-  const pick = useRowSelection(lists[section], (e) => ({
+  const pick = usePickedRow(lists[section], (e) => ({
     label: e.name,
     actions: [
       { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(e) },
@@ -81,7 +81,7 @@ export default function Extras() {
     { id: 'proof_link', label: 'Proof Link', detailOnly: true, render: (e) => e.proof?.link && <OutLink href={e.proof.link}>Open the proof link</OutLink> },
   ];
   const table = (rows, message) => (
-    <AdminRecordTable label="Extras" rows={rows} columns={columns} detailTitle={(e) => e.name} {...(data?.can_edit ? pick.table : {})}
+    <AdminRecordTable label="Extras" rows={rows} columns={columns} detailTitle={(e) => e.name} {...(data?.can_edit ? pick.table : pick.shown)}
       empty={<EmptyState icon={Music} loading={isLoading} message={message} />} />
   );
   const none = 'No extras yet. Add each song, place and artwork that shows in the work. If there are none, there’s nothing to clear.';

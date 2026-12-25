@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
-import { AdminInput, AdminModal, AdminRecordTable, AdminTextarea, EmptyState, useAdminAction, useFilteredItems, useRowSelection, useSearch } from '@okjt/dashboard';
+import { AdminInput, AdminModal, AdminRecordTable, AdminTextarea, EmptyState, useAdminAction, useFilteredItems, useSearch } from '@okjt/dashboard';
 import api from '../../services/api';
-import { JobPage, SaveButton } from '../../components/AdminParts';
+import { JobPage, SaveButton, usePickedRow } from '../../components/AdminParts';
 
 /** Notes on the job: decisions, reminders and anything worth writing down. */
 export default function Notes() {
@@ -20,7 +20,7 @@ export default function Notes() {
     confirm: 'Delete this note?', success: 'Note deleted', invalidate: [['notes']],
   });
 
-  const pick = useRowSelection(shown, (note) => ({
+  const pick = usePickedRow(shown, (note) => ({
     label: note.title,
     actions: [
       { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => setEditing(note) },

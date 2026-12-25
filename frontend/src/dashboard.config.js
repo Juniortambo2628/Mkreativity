@@ -1,6 +1,7 @@
 import { useActivityPanel, useCollaboration, NotificationsBell } from '@okjt/dashboard';
 import { Banknote, CalendarClock, FileSignature, FileText, Image, LayoutDashboard, ListChecks, Music, NotebookPen, Users } from 'lucide-react';
 import api from './services/api';
+import { findRecords } from './findRecords';
 import AccountMenu from './pages/dashboard/AccountMenu';
 
 /**
@@ -80,8 +81,9 @@ export const dashboard = {
     badgeClass: 'bg-accent text-ink-deep',
     logoClass: 'h-8 w-auto', // leaves room for the drawer's close button on a phone
     logo: { src: '/brand/logo-light.svg', alt: "Mkreativity", to: '/jobs' },
-    // The header's search (Ctrl or ⌘ K): the job's pages, by their names and `keywords`.
-    search: { placeholder: 'Search this job’s pages' },
+    // The header's search (Ctrl or ⌘ K): the job's pages, by their names and
+    // `keywords`, and its records (findRecords.js).
+    search: { find: findRecords, placeholder: 'Search this job' },
     nav: [
       { items: [{ path: '/dashboard', icon: LayoutDashboard, label: 'Overview', id: 'sidebar-overview', keywords: 'home numbers link share' }] },
       { title: 'The Job', items: [

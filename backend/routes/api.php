@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\RevisionController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SigningController;
 use App\Http\Controllers\Api\WorkController;
 use App\Http\Controllers\Api\ShortlistController;
@@ -101,6 +102,8 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::patch('/collaborators/{user}/role', [CollaborationController::class, 'updateRole']);
         Route::delete('/collaborators/{user}', [CollaborationController::class, 'remove']);
     });
+    // The dashboard's search: the open job's records, and your other jobs by name.
+    Route::get('/search', SearchController::class)->middleware('throttle:120,1,search');
     Route::get('/revisions', [RevisionController::class, 'index']);
     Route::post('/revisions/{revision}/restore', [RevisionController::class, 'restore']);
     Route::get('/notifications', [NotificationController::class, 'index']);

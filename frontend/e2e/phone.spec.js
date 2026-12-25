@@ -216,6 +216,16 @@ test.describe('the search', () => {
     await page.getByRole('option', { name: /^Extras/ }).click();
     await expect(page).toHaveURL(/\/dashboard\/extras/);
   });
+  test('in the dashboard opens the record it found, on the page already open too', async ({ page }) => {
+    await signIn(page, auth().owner);
+    await open(page, '/dashboard/people');
+    for (const name of ['Nia W.', 'Brian K.']) {
+      await searchFor(page, name);
+      await page.getByRole('option', { name: new RegExp(`^${name}`) }).click();
+      await expect(page.getByRole('button', { name, exact: true, pressed: true })).toBeInViewport();
+      await expect(page.locator('tr[data-picked]')).toHaveCount(1);
+    }
+  });
 });
 
 test('a message never covers a dialog’s close button', async ({ page }) => {
