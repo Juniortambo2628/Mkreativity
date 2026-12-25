@@ -59,6 +59,8 @@ expect "ASCII only" "! LC_ALL=C grep -q '[^ -~]' $ENV"
 KEY="$(val APP_KEY "$ENV")"; DBP="$(val DB_PASSWORD "$ENV")"; ADM="$(val OKJT_ADMIN_PASSWORD "$ENV")"
 
 echo "Second run, DNS now resolves:"
+expect "no message settings before they are set up" "! grep -qE '^OKJT_(SMS|WHATSAPP)_' $ENV"
+printf '%s\n' 'OKJT_WHATSAPP_TOKEN=EAAexample' "OKJT_WHATSAPP_PHONE_NUMBER_ID='123456'" >> "$ENV"
 touch "$ST/resolves"; : > "$ST/calls"
 run; code=$?
 expect "exits 0" "[[ $code == 0 ]]"
@@ -67,6 +69,7 @@ expect "doesn't reset the database password" "! grep -q v-change-database-passwo
 expect "turns on Let's Encrypt and the redirect" "grep -q v-add-letsencrypt-domain $ST/calls && grep -q v-add-web-domain-ssl-force $ST/calls"
 expect "production on https" "[[ \$(val APP_ENV $ENV) == production && \$(val APP_URL $ENV) == https://mkreativity.okjtech.co.ke && \$(val SESSION_SECURE_COOKIE $ENV) == true ]]"
 expect "keeps APP_KEY, DB and admin passwords" "[[ \$(val APP_KEY $ENV) == '$KEY' && \$(val DB_PASSWORD $ENV) == '$DBP' && \$(val OKJT_ADMIN_PASSWORD $ENV) == '$ADM' ]]"
+expect "keeps the WhatsApp settings" "grep -qx \"OKJT_WHATSAPP_TOKEN='EAAexample'\" $ENV && grep -qx \"OKJT_WHATSAPP_PHONE_NUMBER_ID='123456'\" $ENV"
 expect "keeps the admin email" "[[ \$(val OKJT_ADMIN_EMAIL $ENV) == admin@example.test ]]"
 
 echo "Third run, SSL already on:"

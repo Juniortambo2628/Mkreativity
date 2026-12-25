@@ -84,6 +84,18 @@ $config['switches']['sms'] = [
     'description' => 'Signers can get their one-time code by text, to the phone the job has for them, as well as by email.',
     'default' => (bool) env('OKJT_SWITCH_SMS', false),
 ];
+// Reminders on WhatsApp (App\Support\WhatsAppReminder): off until Mkreativity's
+// number is set up with Meta (OKJT_WHATSAPP_* in the server's .env), its
+// templates are approved (config/whatsapp.php) and this is on from the console.
+// Without a token, nothing leaves the server and nobody is offered it.
+$config['whatsapp']['gateway'] = filled(env('OKJT_WHATSAPP_TOKEN'))
+    ? Okjt\Kit\Messaging\WhatsApp\CloudApiGateway::class
+    : Okjt\Kit\Messaging\WhatsApp\LogGateway::class;
+$config['switches']['whatsapp'] = [
+    'label' => 'Reminders on WhatsApp',
+    'description' => 'People can ask for their reminders to sign, to be paid and to renew on WhatsApp as well as by email.',
+    'default' => (bool) env('OKJT_SWITCH_WHATSAPP', false),
+];
 // Plans (config/plans.php): off until the legal review clears pricing. While
 // off, nothing is limited and no link is branded. Plans are given by hand at
 // /admin/plans; nothing is sold.

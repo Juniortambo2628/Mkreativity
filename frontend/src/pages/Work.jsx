@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Container, DetailDialog, Eyebrow } from '@okjt/site';
-import { CalendarClock, Clapperboard, Fingerprint, FolderOpen, LayoutDashboard, ListChecks, LogOut, Palette, Plus, Presentation, ReceiptText, WalletCards } from 'lucide-react';
+import { CalendarClock, Clapperboard, Fingerprint, FolderOpen, LayoutDashboard, ListChecks, LogOut, MessageCircle, Palette, Plus, Presentation, ReceiptText, WalletCards } from 'lucide-react';
 import { useAuth } from '@okjt/dashboard';
 import api from '../services/api';
-import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, PhoneActions, Pill, Row, Section, ShowcaseCard, ShowcaseRow } from '../components/Parts.jsx';
+import { AppPage, Btn, Field, Frost, PageTop, PanelTitle, PhoneActions, Pill, Row, Section, ShowcaseCard, ShowcaseRow, Tick } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import { day, kes } from '../format';
 import { openWorkspace, useWorkspaces } from '../workspace';
@@ -33,6 +33,7 @@ export default function Work() {
   const page = data ? [
     { id: 'start', label: 'Start a Job', icon: Plus, main: true, hidden: !data.can_start, onClick: () => setDialog('start') },
     { id: 'earnings', label: 'Your Earnings', icon: ReceiptText, hidden: s?.earned_this_year == null, onClick: () => setDialog('earnings') },
+    { id: 'whatsapp', label: 'WhatsApp Reminders', icon: MessageCircle, hidden: !(data.whatsapp?.ready || data.whatsapp?.number), onClick: () => setDialog('whatsapp') },
     { id: 'plan', label: 'Your Plan', icon: WalletCards, hidden: !(data.plans_on && data.can_start), onClick: () => setDialog('plan') },
     { id: 'glance', label: 'At a Glance', icon: Presentation, hidden: !user?.is_superadmin, onClick: () => navigate('/admin') },
     { id: 'sign-out', label: 'Sign Out', icon: LogOut, onClick: logout },
@@ -91,6 +92,7 @@ export default function Work() {
       {job && !dialog && <PhoneActions actions={actionsFor(job)} />}
       {dialog === 'start' && <StartJob onClose={close} />}
       {dialog === 'earnings' && <Earnings onClose={close} kraPin={data.kra_pin} />}
+      {dialog === 'whatsapp' && <WhatsAppReminders onClose={close} ready={data.whatsapp.ready} current={data.whatsapp.number} />}
       {dialog === 'plan' && <YourPlan onClose={close} />}
     </AppPage>
   );
@@ -194,6 +196,39 @@ function Earnings({ onClose, kraPin }) {
         ),
       },
     ]} />
+  );
+}
+
+/** Reminders on WhatsApp: your own number, and your yes to being reminded on it. Emails carry on either way. */
+function WhatsAppReminders({ onClose, ready, current }) {
+  const queryClient = useQueryClient();
+  const [number, setNumber] = useState(current || '');
+  const [agree, setAgree] = useState(!!current);
+  const save = useMutation({
+    mutationFn: (body) => api.put('/work/whatsapp', body),
+    onSuccess: (res) => {
+      setNumber(res.data?.number || '');
+      setAgree(!!res.data?.number);
+      queryClient.invalidateQueries({ queryKey: ['work'] });
+    },
+  });
+  const errors = save.error?.response?.data?.errors;
+  return (
+    <DetailDialog open onClose={onClose} eyebrow="Your work" title="WhatsApp Reminders" items={[{ id: 'whatsapp', label: 'Your number', content: (
+      <form onSubmit={(e) => { e.preventDefault(); save.mutate({ number: number.trim(), agree }); }} className="max-w-xl space-y-5">
+        <p className="text-sm leading-relaxed text-body">
+          {ready ? 'Get your reminders to sign, to be paid and to renew on WhatsApp as well as by email.' : 'Reminders on WhatsApp are paused for now. Yours still come by email.'} Each names the job and the date, never a fee, because messages can show on a locked phone.
+        </p>
+        <Field id="whatsapp-number" type="tel" inputMode="tel" autoComplete="tel" label="Your WhatsApp number" placeholder="0712 345 678" value={number} onChange={(e) => setNumber(e.target.value)} required disabled={!ready}
+          error={errors?.number?.[0] || (!errors && save.error?.response?.data?.message)} hint="Only you see it here. WhatsApp, which belongs to Meta, carries the messages." />
+        {ready && <Tick id="whatsapp-agree" label="Send my reminders to this number on WhatsApp. I can turn them off here at any time." checked={agree} onChange={(e) => setAgree(e.target.checked)} error={errors?.agree?.[0]} />}
+        <div className="flex flex-wrap gap-3">
+          {ready && <Btn type="submit" disabled={save.isPending || !agree || number.trim() === (current || '')}>{current ? 'Change it' : 'Save it'}</Btn>}
+          {current && <Btn variant="glass" disabled={save.isPending} onClick={() => save.mutate({ number: null })}>Turn them off</Btn>}
+        </div>
+        <Saved when={save} />
+      </form>
+    ) }]} />
   );
 }
 

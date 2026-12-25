@@ -12,7 +12,7 @@ import { P } from '../photos.js';
  */
 const GOES = [
   'Your name, email and phone on every job you’re on',
-  'The M-Pesa number you gave for your pay',
+  'The M-Pesa number you gave for your pay, and your number for reminders on WhatsApp',
   'Your account, and the codes and messages we sent you',
   'Your email on any report of misuse you sent from the licence check',
 ];

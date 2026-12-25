@@ -20,6 +20,7 @@ use App\Signing\Terms;
 use App\Signing\LicenceNumber;
 use App\Support\Ics;
 use App\Support\KenyanPhone;
+use App\Support\WhatsAppReminder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -44,6 +45,7 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  *   POST /work/{slug}/contact  the contact on set's full number, when someone on the job asks to see it
  *   GET /work/earnings?year=  your earnings statement for a year (CSV), set out for your tax return
  *   PUT /work/kra-pin         your KRA PIN, for that statement
+ *   PUT /work/whatsapp        reminders on WhatsApp: your number and your yes, or neither
  *   GET /work/{slug}/calendar  the shoot day as a calendar file: the call sheet, and the contact on set (number masked)
  *
  * Both are open routes (no X-Workspace): each job is read in its own workspace.
@@ -68,6 +70,8 @@ class WorkController extends Controller
             // Your plan (Your plan on /jobs), once plans are on.
             'plans_on' => \App\Billing\PlanRules::on(),
             'kra_pin' => $user->kra_pin,
+            // Reminders on WhatsApp: whether they can be asked for, and your number once you have.
+            'whatsapp' => ['ready' => app(WhatsAppReminder::class)->isReady(), 'number' => KenyanPhone::display($user->whatsapp_number)],
             'stats' => [
                 'earned_this_year' => $persons->isEmpty() ? null : (int) Payment::withoutGlobalScopes()->whereIn('job_person_id', $persons)
                     ->whereBetween('paid_on', ["{$year}-01-01", "{$year}-12-31"])->sum('amount'),
@@ -297,6 +301,35 @@ class WorkController extends Controller
         $request->user()->forceFill(['kra_pin' => $pin])->save();
 
         return $this->successResponse(['kra_pin' => $pin], $pin ? 'Saved. It goes on your earnings statement.' : 'Taken off.');
+    }
+
+    /**
+     * Your reminders on WhatsApp: your own number, and your yes to being
+     * reminded on it (Meta asks for it, and when). No number turns them off
+     * and takes the number off. Yours to enter, kept encrypted.
+     */
+    public function whatsapp(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate(['number' => 'nullable|string|max:20', 'agree' => 'boolean']);
+        if (blank($data['number'] ?? null)) {
+            $user->forceFill(['whatsapp_number' => null, 'whatsapp_agreed_at' => null])->save();
+
+            return $this->successResponse(['number' => null], 'Turned off, and your number is taken off. Your reminders still come by email.');
+        }
+        if (! app(WhatsAppReminder::class)->isReady()) {
+            return $this->errorResponse('Reminders on WhatsApp aren’t open yet. Yours still come by email.', 422);
+        }
+        $number = KenyanPhone::normalise($data['number']);
+        if (! $number) {
+            throw ValidationException::withMessages(['number' => ['Write your WhatsApp number as a Kenyan mobile number, like 0712 345 678.']]);
+        }
+        if (! ($data['agree'] ?? false)) {
+            throw ValidationException::withMessages(['agree' => ['Tick this to get your reminders on WhatsApp.']]);
+        }
+        $user->forceFill(['whatsapp_number' => $number, 'whatsapp_agreed_at' => now()])->save();
+
+        return $this->successResponse(['number' => KenyanPhone::display($number)], 'Saved. Your next reminder comes on WhatsApp as well as by email.');
     }
 
     private function partLabel(JobPerson $p): string

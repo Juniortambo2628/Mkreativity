@@ -70,7 +70,8 @@ class AdminOverviewTest extends TestCase
             ->assertJsonPath('data.requests.open', 2)
             ->assertJsonPath('data.requests.overdue', 1)
             ->assertJsonPath('data.reports_this_month', 1)
-            ->assertJsonPath('data.texts.ready', false);
+            ->assertJsonPath('data.texts.ready', false)
+            ->assertJsonPath('data.whatsapp', ['ready' => false, 'sent_this_month' => 0]);
 
         $body = $res->getContent();
         foreach (['achieng', 'someone@', 'late@', 'reporter@', 'Achieng O.'] as $personal) {

@@ -233,6 +233,15 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   if what's recorded doesn't cover what reaches them. Each person hears
   their own pay; the brand and agency who and when, no amounts; the job's
   owners and editors the amounts (PR 15).
+* Reminders on WhatsApp (26 December 2026): as well as by email, never in
+  its place, the reminders to sign, to pay and to renew. Only to someone who
+  asked: on Your work they give their own number (kept encrypted, seen only
+  by them) and say yes, and can turn it off; the phone an owner typed is
+  never used. The messages name the job and the date, never a fee, a person
+  or a job's link, because they show on a locked phone. Their words are in
+  `backend/config/whatsapp.php` and Meta approves each one, so a change of
+  words is a new template. Off until the `whatsapp` switch is on and Meta's
+  number is set up (SETUP.md, Needs Kevin).
 * Starting from a past job you own or edit copies the brief and usage
   (not their dates), the people (not their fees, tax, pay-by date or
   M-Pesa number; tax back to the suggested 5%) and, given the new shoot

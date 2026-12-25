@@ -9,6 +9,7 @@ use App\Models\PaymentReminder;
 use App\Models\User;
 use App\Notifications\PaymentReminderNotification;
 use App\Signing\Terms;
+use App\Support\WhatsAppReminder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,8 @@ use Okjt\Kit\Workspace\CurrentWorkspace;
  * been recorded doesn't cover what reaches them. Each once per person,
  * pay-by date and stage. Each person hears about their own pay; the brand
  * and agency get who and when (no amounts); the job's owners and editors
- * get the amounts too.
+ * get the amounts too. Whoever asked for it hears on WhatsApp as well, with
+ * no amounts and no names (App\Support\WhatsAppReminder).
  */
 class RemindPayments extends Command
 {
@@ -31,13 +33,13 @@ class RemindPayments extends Command
 
     protected $description = 'Remind about pay-by dates three days before, and once they pass';
 
-    public function handle(): int
+    public function handle(WhatsAppReminder $whatsapp): int
     {
         $today = now(config('app.local_timezone'))->toDateString();
         $soon = now(config('app.local_timezone'))->addDays(self::DAYS_BEFORE)->toDateString();
         $sent = 0;
 
-        Job::where('status', 'active')->orderBy('id')->each(function (Job $job) use ($today, $soon, &$sent) {
+        Job::where('status', 'active')->orderBy('id')->each(function (Job $job) use ($today, $soon, $whatsapp, &$sent) {
             // Pay-by reminders come with Pro and Studio (and pay as you go jobs) once plans are on.
             if (! PlanRules::jobAllows($job, 'pay_reminders')) {
                 return;
@@ -63,6 +65,7 @@ class RemindPayments extends Command
                 if (filled($person->email)) {
                     $link = rtrim((string) config('app.frontend_url', config('app.url')), '/').'/jobs/'.$job->slug;
                     Notification::route('mail', $person->email)->notify(new PaymentReminderNotification('person', $job->name, [$row], $link));
+                    $whatsapp->toPerson($person, $job, $stage === 'overdue' ? 'mkr_pay_late' : 'mkr_pay_soon', [$job->name, $person->pay_by->format('j F Y')]);
                     $sent++;
                 }
             }
@@ -70,11 +73,13 @@ class RemindPayments extends Command
                 return;
             }
 
+            $count = count($rows).(count($rows) === 1 ? ' payment' : ' payments');
             // The brand and agency on the job: who and when, no amounts.
             $blind = array_map(fn ($r) => ['left' => null] + $r, $rows);
             JobPerson::withoutGlobalScopes()->where('job_id', $job->id)->whereIn('part', Terms::PARTIES)->whereNotNull('email')->get()
-                ->each(function (JobPerson $p) use ($job, $blind, &$sent) {
+                ->each(function (JobPerson $p) use ($job, $blind, $count, $whatsapp, &$sent) {
                     Notification::route('mail', $p->email)->notify(new PaymentReminderNotification('brand', $job->name, $blind));
+                    $whatsapp->toPerson($p, $job, 'mkr_team_pay', [$job->name, $count]);
                     $sent++;
                 });
             // The job's owners and editors: with the amounts.
@@ -83,6 +88,7 @@ class RemindPayments extends Command
                 ->whereIn('role', [config('okjt.roles.owner'), 'editor'])->pluck('user_id');
             foreach (User::whereIn('id', $team)->get() as $user) {
                 $user->notify(new PaymentReminderNotification('brand', $job->name, $rows, $link));
+                $whatsapp->toUser($user, $job, 'mkr_team_pay', [$job->name, $count]);
                 $sent++;
             }
         });

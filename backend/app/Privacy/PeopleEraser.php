@@ -16,7 +16,7 @@ use Okjt\Kit\Privacy\ErasureRequest;
  * this after its own ContactMessageEraser, in one transaction).
  *
  * Found by their email or phone: their account, and every place they are on a
- * job, across all jobs. Their name, email, phone and M-Pesa number go, with
+ * job, across all jobs. Their name, email, phone, M-Pesa and WhatsApp numbers go, with
  * the history of those changes, their sign-in codes, tokens, sessions and
  * notifications, and the messages sent to them.
  *
@@ -45,6 +45,26 @@ class PeopleEraser implements Eraser
         $userIds = $email ? DB::table('users')->whereRaw('lower(email) = ?', [$email])->pluck('id')->all() : [];
         $people = $this->people($email, $phone, $userIds);
         $lines = [];
+        // Messages are logged by phone, so gather every phone of theirs before it goes.
+        $phones = array_filter([$phone]);
+        foreach (DB::table('job_people')->whereIn('id', array_keys($people))->pluck('phone') as $p) {
+            $phones[] = self::phoneKey($p);
+        }
+        // Asked by phone alone, a WhatsApp number that matches comes off; the account it's on stays.
+        $numbers = 0;
+        foreach (DB::table('users')->whereNotNull('whatsapp_number')->get(['id', 'whatsapp_number']) as $u) {
+            $key = self::phoneKey(self::decrypt($u->whatsapp_number));
+            if (in_array($u->id, $userIds)) {
+                $phones[] = $key;
+            } elseif ($phone && $key === $phone) {
+                DB::table('users')->where('id', $u->id)->update(['whatsapp_number' => null, 'whatsapp_agreed_at' => null, 'updated_at' => now()]);
+                $numbers++;
+            }
+        }
+        $phones = array_unique(array_filter($phones));
+        if ($numbers) {
+            $lines[] = 'their number taken off WhatsApp reminders';
+        }
 
         if ($people) {
             self::clearPeople(array_keys($people));
@@ -68,6 +88,8 @@ class PeopleEraser implements Eraser
                 'two_factor_recovery_codes' => null,
                 'two_factor_confirmed_at' => null,
                 'kra_pin' => null,
+                'whatsapp_number' => null,
+                'whatsapp_agreed_at' => null,
                 'current_module' => null,
                 'current_path' => null,
                 'updated_at' => now(),
@@ -88,11 +110,11 @@ class PeopleEraser implements Eraser
                 $lines[] = 'their email taken off '.$reports.' '.($reports === 1 ? 'report' : 'reports').' of misuse';
             }
         }
-        $sent = DB::table('okjt_message_log')->where(function ($q) use ($email, $phone) {
+        $sent = DB::table('okjt_message_log')->where(function ($q) use ($email, $phones) {
             if ($email) {
                 $q->orWhereRaw('lower(recipient) = ?', [$email]);
             }
-            if ($phone) {
+            foreach ($phones as $phone) {
                 $q->orWhere('recipient', 'like', '%'.$phone);
             }
         })->delete();

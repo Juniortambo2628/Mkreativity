@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Notification;
 use App\Signing\Canonical;
 use App\Signing\LicenceNumber;
 use App\Signing\Terms;
+use App\Support\WhatsAppReminder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -132,6 +133,7 @@ class LicenceController extends Controller
                 continue;
             }
             Notification::route('mail', $person->email)->notify(new SigningReminderNotification($job->name, $current->number, $link));
+            app(WhatsAppReminder::class)->toPerson($person, $job, 'mkr_sign', [$job->name, $current->number]);
             SigningReminder::create(['job_id' => $job->id, 'licence_version_id' => $current->id, 'job_person_id' => $person->id, 'sent_by' => $request->user()->id, 'sent_at' => now()]);
             $sent++;
         }
