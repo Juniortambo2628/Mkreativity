@@ -24,8 +24,8 @@ vi.mock('@okjt/dashboard', async (real) => ({
   useAdminAction: (fn) => ({ run: fn, pending: false }),
 }));
 
-function open() {
-  return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Extras /></MemoryRouter></QueryClientProvider>);
+function open(at = '/dashboard/extras') {
+  return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[at]}><Extras /></MemoryRouter></QueryClientProvider>);
 }
 
 describe('the extras check', () => {
@@ -56,5 +56,20 @@ describe('the extras check', () => {
     expect(config.headers['Content-Type']).toBe('multipart/form-data');
     expect(form.get('status')).toBe('clear');
     expect(form.get('proof')).toBe(file);
+  });
+
+  it('opens at the extra the search found, picked, until someone lets it go', async () => {
+    open('/dashboard/extras?pick=2');
+    const row = await screen.findByRole('button', { name: 'Pwani Breeze', pressed: true });
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    fireEvent.click(row);
+    expect(await screen.findByRole('button', { name: 'Pwani Breeze', pressed: false })).toBeInTheDocument();
+  });
+
+  it('marks the extra found for someone who may only look, with nothing to pick', async () => {
+    api.get.mockImplementation((url) => Promise.resolve({ data: url === '/extras' ? { ...EXTRAS, can_edit: false } : [] }));
+    open('/dashboard/extras?pick=2');
+    expect((await screen.findByText('Pwani Breeze')).closest('tr')).toHaveAttribute('data-picked');
+    expect(screen.queryByRole('button', { name: 'Pwani Breeze' })).not.toBeInTheDocument();
   });
 });

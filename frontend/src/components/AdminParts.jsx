@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react';
-import { ActivityPanel, AdminPageHero, AdminPageLayout, AdminSummaryCards, TwoPaneDialog } from '@okjt/dashboard';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ActivityPanel, AdminPageHero, AdminPageLayout, AdminSummaryCards, TwoPaneDialog, useRowSelection } from '@okjt/dashboard';
 import { Button } from '@okjt/ui';
 import api from '../services/api';
 
@@ -39,6 +40,28 @@ export function JobPage({ title, description, stats, sections, onSection, select
       {children}
     </>
   );
+}
+
+/**
+ * The kit's useRowSelection, starting on the record the address names
+ * (`?pick=12`, from the header's search): once its row is there it's picked,
+ * with its actions on the bar, and brought into view. `shown` is for a table
+ * someone may only read: the row found is marked, and rows can't be picked.
+ */
+export function usePickedRow(rows, describe) {
+  const pick = useRowSelection(rows, describe);
+  const [params] = useSearchParams();
+  const wanted = useRef(Number(params.get('pick')) || null);
+  const there = rows.some((r) => r.id === wanted.current);
+  const { onSelect } = pick.table;
+  useEffect(() => {
+    if (!there || !wanted.current) return;
+    onSelect(wanted.current);
+    wanted.current = null; // once: letting the row go is up to them
+    requestAnimationFrame(() => document.querySelector('[data-picked]')?.scrollIntoView?.({ block: 'center' }));
+  }, [there, onSelect]);
+  const { selectedId, rowId } = pick.table;
+  return { ...pick, shown: { selectedId, rowId } };
 }
 
 /** Words above or between a flush section's rows. */

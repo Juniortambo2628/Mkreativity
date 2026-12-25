@@ -11,6 +11,7 @@ import { RESEARCH } from '../research';
 import { dashboard } from '../dashboard.config';
 import Home from '../pages/Home';
 import Landing from '../pages/Landing';
+import api from '../services/api';
 
 let signedIn = false;
 vi.mock('@okjt/dashboard', async (real) => ({ ...(await real()), useAuth: () => ({ isAuthenticated: signedIn }) }));
@@ -86,4 +87,30 @@ describe('a dialog opened by a link', () => {
 it('the dashboard’s search is on, and every page has other words to be found by', () => {
   expect(dashboard.shell.search).toBeTruthy();
   for (const { items } of dashboard.shell.nav) for (const page of items) expect(page.keywords, page.label).toBeTruthy();
+});
+
+describe('the dashboard’s records', () => {
+  const RECORDS = [
+    { type: 'person', id: 4, title: 'Achieng Example', part: 'model', text: 'Lead' },
+    { type: 'call', id: 5, title: 'Hair and make-up', at: '2027-01-14T07:30', text: 'The beach house' },
+    { type: 'extra', id: 6, title: 'Pwani Breeze', kind: 'music', status: 'ask' },
+    { type: 'option', id: 7, title: 'Zola Example', kind: 'talent', status: 'chosen' },
+    { type: 'mood', id: 8, title: 'Beach at dawn' },
+    { type: 'note', id: 9, title: 'Parking' },
+    { type: 'job', id: 10, title: 'Beach Towels', slug: 'beach-towels' },
+  ];
+  it('each say what they are and open their own page at the record', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: RECORDS });
+    const found = await dashboard.shell.search.find('beach');
+    expect(api.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: { q: 'beach' } }));
+    expect(found.map((r) => [r.group, r.to, r.text])).toEqual([
+      ['People', '/dashboard/people?pick=4', 'Model, Lead'],
+      ['Call Sheet', '/dashboard/call-sheet?pick=5', '14 January 2027, 07:30, The beach house'],
+      ['Extras', '/dashboard/extras?pick=6', 'Music, Ask'],
+      ['Shortlists', '/dashboard/shortlists?section=talent&pick=7', 'A person, Chosen'],
+      ['Mood Board', '/dashboard/mood?pick=8', undefined],
+      ['Notes', '/dashboard/notes?pick=9', undefined],
+      ['Your Other Jobs', '/jobs/beach-towels', undefined],
+    ]);
+  });
 });

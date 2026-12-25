@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Eye, Image, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
-import { AdminInput, AdminModal, AdminRecordTable, EmptyState, useAdminAction, useRowSelection, useSection } from '@okjt/dashboard';
+import { AdminInput, AdminModal, AdminRecordTable, EmptyState, useAdminAction, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { AuthPhoto, JobPage, SaveButton } from '../../components/AdminParts';
+import { AuthPhoto, JobPage, SaveButton, usePickedRow } from '../../components/AdminParts';
 import { day, partLabel } from '../../format';
 
 const NEW = { caption: '', link: '' };
@@ -39,7 +39,7 @@ export default function MoodBoard() {
 
   const [section, setSection] = useSection(['board', 'seen']);
   const nameOf = (m) => m.caption || (m.link ? new URL(m.link).hostname : 'No caption');
-  const pick = useRowSelection(section === 'board' ? items : [], (m) => ({
+  const pick = usePickedRow(section === 'board' ? items : [], (m) => ({
     label: nameOf(m),
     actions: [
       { id: 'open', label: 'Open the Link', icon: ExternalLink, readOnly: true, hidden: !m.link, onClick: () => window.open(m.link, '_blank', 'noopener,noreferrer') },
@@ -70,7 +70,7 @@ export default function MoodBoard() {
               {items.map((m) => {
                 const picked = pick.row?.id === m.id;
                 return (
-                  <li key={m.id} className="min-w-0">
+                  <li key={m.id} data-picked={picked || undefined} className="min-w-0">
                     <button type="button" aria-pressed={picked} onClick={() => pick.table.onSelect(picked ? null : m.id)} className="block w-full rounded-2xl text-left">
                       {m.has_photo
                         ? <AuthPhoto path={`/mood/${m.id}/photo?v=${m.photo_version}`} alt={m.caption || 'From the mood board'} className={`aspect-[4/5] w-full rounded-2xl object-cover ${picked ? 'ring-2 ring-accent' : ''}`} />

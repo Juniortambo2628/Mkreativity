@@ -83,7 +83,13 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   tour and the research; a link such as `/how-it-works#try-pay` or
   `/#research-music` opens that dialog (`useLinkedDialog`). The dashboard's
   finds its pages by name and `keywords` (`dashboard.config.js`): a new page
-  needs its own. It doesn't search people, fees or other records.
+  needs its own. Since 25 December 2026 it also finds the open job's records
+  (people, call sheet, extras, shortlists, mood board, notes) and your other
+  jobs by name, from the server (`SearchController`, `src/findRecords.js`):
+  only what everyone on the job's team already sees, viewers included. Fees,
+  payments, tax, M-Pesa numbers and KRA PINs are never searched or given, and
+  no email or phone is given. A record opens its page with its row picked
+  (`?pick=`, `usePickedRow`).
 * Link previews (25 December 2026): every public page's title, description and
   the picture shared with it (`frontend/public/share.jpg`) are in
   `frontend/src/seo.js`; the build writes them to `seo.json` and Laravel puts

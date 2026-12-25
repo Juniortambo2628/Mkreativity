@@ -5,7 +5,7 @@ import { Check, Eye, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
 import { AdminInput, AdminRecordTable, AdminSelect, EmptyState, useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection } from '@okjt/dashboard';
 import { Badge } from '@okjt/ui';
 import api from '../../services/api';
-import { CheckboxGroup, FormDialog, JobPage, Note } from '../../components/AdminParts';
+import { CheckboxGroup, FormDialog, JobPage, Note, usePickedRow } from '../../components/AdminParts';
 import { MEDIA, releaseSummary } from '../../licence';
 import { useFeeAccess } from '../../feeAccess';
 import { PARTS, day, kes, partLabel, taxOn } from '../../format';
@@ -58,7 +58,7 @@ export default function People() {
 
   const requests = access?.requests || [];
   const [section, setSection] = useSection(['people', ...(requests.length ? ['requests'] : [])]);
-  const person = useRowSelection(section === 'people' ? shown : [], (p) => ({
+  const person = usePickedRow(section === 'people' ? shown : [], (p) => ({
     label: p.name,
     actions: [
       { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(p) },

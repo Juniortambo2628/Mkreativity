@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Pencil, Phone, Plus, Save, Trash2 } from 'lucide-react';
 import {
   AdminInput, AdminRecordTable, AdminSelect, AdminTextarea, EditableFieldset, EmptyState,
-  useAdminAction, useFilteredItems, useRowSelection, useSearch, useSection,
+  useAdminAction, useFilteredItems, useSearch, useSection,
 } from '@okjt/dashboard';
 import api from '../../services/api';
-import { FormDialog, JobPage } from '../../components/AdminParts';
+import { FormDialog, JobPage, usePickedRow } from '../../components/AdminParts';
 import { day, partLabel, time } from '../../format';
 
 /** Who everyone on the job calls on the day: someone on the job, with their phone. Never on the public link. */
@@ -61,7 +61,7 @@ export default function CallSheet() {
   const [section, setSection] = useSection(['day', 'contact']);
   const times = (item) => `${time(item.starts_at)}${item.ends_at ? `–${time(item.ends_at)}` : ''}`;
   const severalDays = new Set(items.map((item) => day(item.starts_at))).size > 1;
-  const pick = useRowSelection(section === 'day' ? shown : [], (item) => ({
+  const pick = usePickedRow(section === 'day' ? shown : [], (item) => ({
     label: item.title,
     actions: [
       { id: 'edit', label: 'Edit', icon: Pencil, variant: 'secondary', onClick: () => open(item) },
