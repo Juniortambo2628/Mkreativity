@@ -2,7 +2,8 @@
  * The pictures, by key: P('hero'), P('beach')... A photo in src/photos with
  * that name wins; otherwise the drawn placeholder in src/art is shown. Drop
  * full-size photos in with the same names and they replace the drawings
- * without code changes.
+ * without code changes. Save them as WebP: the same picture at two thirds of
+ * a JPEG's size.
  */
 import studio from './art/studio.svg';
 import beach from './art/beach.svg';
@@ -18,8 +19,8 @@ import day from './art/day.svg';
 
 export const ART = { studio, beach, creator, music, sign, paid, renew, verify, practice, venue, day };
 
-const PHOTOS = Object.fromEntries(Object.entries(import.meta.glob('./photos/*.jpg', { eager: true, import: 'default' }))
-  .map(([k, v]) => [k.split('/').pop().replace('.jpg', ''), v]));
+const PHOTOS = Object.fromEntries(Object.entries(import.meta.glob('./photos/*.{webp,jpg}', { eager: true, import: 'default' }))
+  .map(([k, v]) => [k.split('/').pop().replace(/\.\w+$/, ''), v]));
 const FALLBACK = { hero: 'studio', rooftop: 'venue', billboard: 'renew' };
 
 for (const k of Object.keys(PHOTOS)) if (ART[k]) ART[k] = PHOTOS[k];
