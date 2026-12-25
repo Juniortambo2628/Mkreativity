@@ -82,6 +82,12 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   `/#research-music` opens that dialog (`useLinkedDialog`). The dashboard's
   finds its pages by name and `keywords` (`dashboard.config.js`): a new page
   needs its own. It doesn't search people, fees or other records.
+* Link previews (25 December 2026): every public page's title, description and
+  the picture shared with it (`frontend/public/share.jpg`) are in
+  `frontend/src/seo.js`; the build writes them to `seo.json` and Laravel puts
+  them in the page (the kit's `PageTags`), with `/sitemap.xml`. A new public
+  page needs its own words there. A private link's preview says what kind of
+  page it is, never a name, a job or a fee.
 * One style per shared role, in `frontend/src/ui.js` (titles, huge cards,
   card meta/title/text, panel titles, tags, buttons, stat numbers, radius,
   gutter). No one-off styles.

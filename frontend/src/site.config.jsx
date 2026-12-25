@@ -1,6 +1,7 @@
 import { FileSignature, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@okjt/dashboard';
 import { P, ALT } from './photos.js';
+import { ABOUT, seo } from './seo.js';
 import { SUGGESTIONS, useSearchItems } from './siteSearch.js';
 
 /**
@@ -8,8 +9,6 @@ import { SUGGESTIONS, useSearchItems } from './siteSearch.js';
  * kit's layout and sections show, as in the approved prototype. Colours and
  * fonts are in okjt.config.js.
  */
-const ABOUT = 'Mkreativity gives every shoot and brand deal one link and one signed licence: who is in the work, where it may run, for how long and for what pay.';
-
 export const site = {
   // The pages are dark, so the light logo (white letters) is used everywhere.
   brand: { name: 'Mkreativity', logo: { light: '/brand/logo-light.svg', dark: '/brand/logo-light.svg' } },
@@ -58,20 +57,5 @@ export const site = {
   // TODO(legal review): the terms and privacy notice.
   legal: { documents: [], contact: 'Contact OKJ Technologies through okjtech.co.ke.', lastUpdated: '2026-12-18', seeAlso: [] },
 
-  seo: {
-    origin: 'https://mkreativity.okjtech.co.ke',
-    siteName: 'Mkreativity',
-    locale: 'en_KE',
-    defaultTitle: 'Mkreativity',
-    defaultDescription: ABOUT,
-    pages: {
-      '/': { title: 'Mkreativity', description: ABOUT },
-      '/how-it-works': { title: 'How it works', description: 'One link and one signed licence for every shoot and brand deal: the brief, the people, the call sheet, signatures, payments and renewals.' },
-      '/models': { title: 'For models', description: 'See where your pictures will run, for how long and what each part pays, before you arrive. Sign on your phone; the brand pays you directly.' },
-      '/creators': { title: 'For creators', description: 'Brand deals in plain words: what you make, where it runs, until when, and when you are paid. Your content keeps an end date.' },
-      '/organisers': { title: 'For organisers and brands', description: 'One link for the brief, the people, the call sheet and the licence. Signatures with proof, payment records and renewals in one place.' },
-      '/verify': { title: 'Check a licence', description: 'Check a Mkreativity licence before you run the work. No personal details are shown.' },
-    },
-    resolve: () => undefined,
-  },
+  seo,
 };
