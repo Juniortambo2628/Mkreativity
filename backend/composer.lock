@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "95572de9a9cf084187c1dc4ae3a4629d",
+    "content-hash": "b108037d71e2a65e812c8fa8d3751b21",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2848,23 +2848,23 @@
         },
         {
             "name": "okjt/laravel-kit",
-            "version": "v0.50.0",
+            "version": "v0.55.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Juniortambo2628/okjt-laravel-kit.git",
-                "reference": "7b8958bea2b64ed44d594d70a46607c4b7e6e576"
+                "reference": "f8eef8af4afd19019ce61b80f286c670ce0342c7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Juniortambo2628/okjt-laravel-kit/zipball/7b8958bea2b64ed44d594d70a46607c4b7e6e576",
-                "reference": "7b8958bea2b64ed44d594d70a46607c4b7e6e576",
+                "url": "https://api.github.com/repos/Juniortambo2628/okjt-laravel-kit/zipball/f8eef8af4afd19019ce61b80f286c670ce0342c7",
+                "reference": "f8eef8af4afd19019ce61b80f286c670ce0342c7",
                 "shasum": ""
             },
             "require": {
-                "illuminate/database": "^12.0",
-                "illuminate/http": "^12.0",
-                "illuminate/routing": "^12.0",
-                "illuminate/support": "^12.0",
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/http": "^12.0|^13.0",
+                "illuminate/routing": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
                 "intervention/image": "^3.0",
                 "php": "^8.2",
                 "pragmarx/google2fa": "^8.0|^9.0"
@@ -2874,8 +2874,8 @@
                 "laravel/passkeys": "^0.3",
                 "laravel/sanctum": "^4.0",
                 "laravel/socialite": "^5.0",
-                "orchestra/testbench": "^10.0",
-                "phpunit/phpunit": "^11.5"
+                "orchestra/testbench": "^10.0|^11.0",
+                "phpunit/phpunit": "^11.5|^12.0"
             },
             "suggest": {
                 "barryvdh/laravel-dompdf": "Quote and invoice PDFs (Commerce Documents)",
@@ -2901,12 +2901,12 @@
             "license": [
                 "MIT"
             ],
-            "description": "The server half of the OKJT kit: workspaces and roles, version history, and the middleware that enforces them, for Laravel 12 APIs.",
+            "description": "The server half of the OKJT kit: workspaces and roles, version history, and the middleware that enforces them, for Laravel 12 and 13 APIs.",
             "support": {
                 "issues": "https://github.com/Juniortambo2628/okjt-laravel-kit/issues",
-                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.50.0"
+                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.55.0"
             },
-            "time": "2026-12-25T01:49:43+00:00"
+            "time": "2026-12-28T12:07:37+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",

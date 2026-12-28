@@ -1,7 +1,7 @@
 /*
  * Every public page's title and description: the browser tab, search engines,
  * and the preview when a link is shared. The build writes them to seo.json
- * (scripts/write-seo.mjs), where Laravel reads them (the kit's PageTags),
+ * (the kit's okjt-seo), where Laravel reads them (the kit's PageTags),
  * since WhatsApp and the others don't run the app. Plain JavaScript only: the
  * build reads this file without Vite.
  */
