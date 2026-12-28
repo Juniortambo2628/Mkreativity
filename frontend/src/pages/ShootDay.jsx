@@ -9,10 +9,10 @@ import { day, kes, partLabel, time } from '../format';
 import { openWorkspace } from '../workspace';
 import { download } from '../download';
 import { kenyan } from '../work';
+import { formatDay } from '@okjt/ui/helpers';
 
 // The kit's task list renders links with `href`; the app routes with react-router.
 const RouterLink = ({ href, ...rest }) => <Link to={href} {...rest} />;
-const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** What you have to do on the day: as someone in the job, or as the team running it. */
 export function shootTasks(job, { dashboard } = {}) {
@@ -110,7 +110,7 @@ export default function ShootDay() {
   const status = getLiveStatus(items, now);
   const live = status.next ? { ...status, next: { ...status.next, start: status.next.shown } } : status;
   const notes = job.call_sheet.filter((c) => c.notes).map((c, i) => ({ id: `${slug}-${i}-${c.starts_at}`, title: c.notes, at: `${c.title}, ${time(c.starts_at)}` }));
-  const shoot = job.shoot_on ? weekday.format(kenyan(`${job.shoot_on}T12:00`)) : null;
+  const shoot = formatDay(job.shoot_on, { weekday: 'long', month: 'long', year: false, none: null });
   const dashboard = (to) => { openWorkspace(slug); navigate(to); };
 
   return (

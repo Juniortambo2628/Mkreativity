@@ -3,6 +3,8 @@
 /* The dashboard as dark blurred glass, with its toolbar, button, badge and
    dialog colours: lifted from here into the kit, so its defaults are ours. */
 @import "@okjt/dashboard/glass.css";
+/* "fit": screens tall enough for the dashboard's fixed-height pages, where only the card's body scrolls. */
+@import "@okjt/dashboard/fit.css";
 @font-face { font-family: Geist; src: url(./static/fonts/Geist-Regular.woff2); font-weight: 100 400; }
 @font-face { font-family: Geist; src: url(./static/fonts/Geist-Medium.woff2); font-weight: 500; }
 @font-face { font-family: Geist; src: url(./static/fonts/Geist-SemiBold.woff2); font-weight: 600; }
@@ -14,10 +16,6 @@
 @source "../node_modules/@okjt/site/dist";
 @source "../node_modules/@okjt/dashboard/dist";
 @source "../node_modules/@okjt/companion/dist";
-
-/* "fit": desktop viewports tall enough for the dashboard's fixed-height
-   lists (AdminPageLayout `fill`), where only the rows scroll. */
-@custom-variant fit (@media (min-width: 64rem) and (min-height: 40rem));
 
 :root {
   color-scheme: dark;

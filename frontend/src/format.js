@@ -1,12 +1,11 @@
-/** How money and dates read across Mkreativity: "KES 15,000", "3 January 2027", "07:30". */
-const kesFmt = new Intl.NumberFormat('en-KE', { maximumFractionDigits: 0 });
-export const kes = (n) => `KES ${kesFmt.format(Number(n) || 0)}`;
+/** How money and dates read across Mkreativity: "KES 15,000", "3 January 2027", "07:30" (the kit's, with the month in full). */
+import { formatDay, formatDayTime, formatMoney, formatTime } from '@okjt/ui/helpers';
 
-const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
-const asDate = (v) => (v ? new Date(String(v).length === 10 ? `${v}T00:00` : v) : null);
-export const day = (v) => (asDate(v) ? dayFmt.format(asDate(v)) : '');
-export const time = (v) => (asDate(v) ? timeFmt.format(asDate(v)) : '');
+export const kes = (n) => formatMoney(n);
+export const day = (v) => formatDay(v, { month: 'long' });
+export const time = (v) => formatTime(v);
+/** "18 December 2026, 14:05" */
+export const dayTime = (v) => formatDayTime(v, { month: 'long' });
 
 /** The tax deducted from a fee, to the nearest shilling (as the server works it out). */
 export const taxOn = (total, percent) => Math.round(((Number(total) || 0) * (Number(percent) || 0)) / 100);
@@ -26,10 +25,6 @@ export const PARTS = [
   { value: 'crew', label: 'Crew', one: 'crew member', plural: 'crew' },
 ];
 export const partLabel = (p) => PARTS.find((x) => x.value === p)?.label || p;
-
-const dayTimeFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-/** "18 December 2026, 14:05" */
-export const dayTime = (v) => (asDate(v) ? dayTimeFmt.format(asDate(v)).replace(' at ', ', ') : '');
 
 /** How many people of each part, in words: "1 brand, 2 models and 1 crew member". */
 export const headCount = (counts = {}) => list(PARTS.filter((p) => counts[p.value] > 0).map((p) => `${counts[p.value]} ${counts[p.value] === 1 ? p.one : p.plural}`));
