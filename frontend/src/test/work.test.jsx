@@ -108,6 +108,8 @@ describe('the signed-in pages', () => {
     const part = (name) => fireEvent.click(screen.getByRole('tab', { name }));
     part(/Renew Usage Licence/);
     expect(await screen.findByText(/Renewal at 110%: KES 27,500 to you\./)).toBeInTheDocument();
+    // The renewal reminder, 31 May: the day alone is the big number, so it stays on one line on a phone.
+    expect(screen.getByText('May reminder').previousSibling).toHaveTextContent(/^31$/);
     part(/The People/);
     expect(await screen.findByText('You signed version 2 on 20 December 2026.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Open Shoot Day' }).length).toBeGreaterThan(0);

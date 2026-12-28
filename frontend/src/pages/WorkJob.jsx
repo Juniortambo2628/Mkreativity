@@ -53,6 +53,9 @@ export default function WorkJob() {
     { id: 'day', label: 'Open Shoot Day', icon: CalendarClock, hidden: job.call_sheet.length === 0, onClick: () => navigate(`/jobs/${slug}/day`) },
   ];
 
+  // The day alone is the big number: "31 May" is too wide for a phone's column.
+  const [remindDay, remindMonth] = day(job.renewal?.remind_on).split(' ');
+
   return (
     <AppPage image={P('beach')}>
       <PageTop
@@ -64,7 +67,7 @@ export default function WorkJob() {
         stats={[
           team ? [job.signed ? `${job.signed.count} of ${job.signed.of}` : '–', '', 'signed'] : [you?.signed_at ? 'Signed' : you?.to_sign ? 'To sign' : '–', '', 'your licence'],
           ...(months(w.usage_starts_on, w.usage_ends_on) ? [[months(w.usage_starts_on, w.usage_ends_on), '', 'months licensed']] : []),
-          ...(job.renewal ? [[day(job.renewal.remind_on).replace(/ \d{4}$/, ''), '', 'reminder']] : []),
+          ...(job.renewal ? [[remindDay, '', `${remindMonth} reminder`]] : []),
         ]}
       />
       <Container as="section" className="pb-20">
