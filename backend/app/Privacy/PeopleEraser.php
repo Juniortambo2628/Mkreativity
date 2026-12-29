@@ -78,6 +78,9 @@ class PeopleEraser implements Eraser
             DB::table('sessions')->where('user_id', $id)->delete();
             DB::table('login_codes')->where('user_id', $id)->delete();
             DB::table('notifications')->where('notifiable_type', (new User)->getMorphClass())->where('notifiable_id', $id)->delete();
+            // What they said about a job's mood board goes with them.
+            DB::table('job_mood_comments')->where('user_id', $id)->delete();
+            DB::table('job_mood_likes')->where('user_id', $id)->delete();
             DB::table('users')->where('id', $id)->update([
                 'name' => self::REMOVED,
                 'email' => 'removed-'.$id.'@erased.invalid',

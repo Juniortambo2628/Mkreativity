@@ -5,7 +5,8 @@ import { toast } from 'react-hot-toast';
 import { Banknote, CalendarClock, FileSignature, Image, LayoutDashboard, Music, RefreshCw, ScrollText, Send, Users, Wallet } from 'lucide-react';
 import { Container, Eyebrow, PillLink } from '@okjt/site';
 import api, { apiUrl } from '../services/api';
-import { Actions, AppPage, Btn, Field, MoodGrid, PageTop, PhoneActions, Pill, Row, ShowcaseCard, ShowcaseRow } from '../components/Parts.jsx';
+import { MoodView } from '../components/MoodPiece.jsx';
+import { Actions, AppPage, Btn, Field, PageTop, PhoneActions, Pill, Row, ShowcaseCard, ShowcaseRow } from '../components/Parts.jsx';
 import { P } from '../photos.js';
 import { day, kes, partLabel } from '../format';
 import { EXTRA_STATUS, extraKind, releaseLines, usageLines } from '../licence';
@@ -218,7 +219,7 @@ function Mood({ job }) {
   return (
     <ShowcaseCard image={P('rooftop')} meta="The look of the work" title="The mood board." tag={m.asked && <Pill tone={m.up_to_date ? 'ok' : 'wait'}>{m.up_to_date ? `Seen, ${day(m.seen_at)}` : m.seen_at ? 'New since you looked' : 'Have a look'}</Pill>}>
       {job.link
-        ? <MoodGrid items={m.items} photoUrl={(i) => apiUrl(`/link/${job.link}/mood/${i.id}?v=${i.photo_version}`)} />
+        ? <MoodView items={m.items} photoUrl={(i) => apiUrl(`/link/${job.link}/mood/${i.id}?v=${i.photo_version}`)} />
         : <p className="text-sm text-soft">{m.items.length} on the board. Open it from the job’s dashboard.</p>}
       {m.asked && !m.up_to_date && <Btn onClick={() => seen.mutate()} disabled={seen.isPending}>I’ve seen it</Btn>}
     </ShowcaseCard>

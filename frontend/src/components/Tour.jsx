@@ -76,7 +76,9 @@ function Before() {
         <Line name="Beach house, Diani" note="Good evening light" tag={<Pill tone={on ? 'ok' : 'info'}>{on ? 'Chosen' : 'Option'}</Pill>} />
         <Line name="Rooftop, Nyali" note="Free on the 3rd" tag={<Pill>Option</Pill>} />
       </Panel>
-      <Panel title="Mood board"><div className="grid grid-cols-3 gap-2">{['beach', 'hero', 'rooftop'].map((k) => <div key={k} className="aspect-square rounded-xl bg-cover bg-center" style={{ backgroundImage: `url(${P(k)})` }} />)}</div></Panel>
+      <Panel title="Mood board"><div className="grid grid-cols-3 gap-2">{['beach', 'hero', 'rooftop'].map((k) => <div key={k} className="aspect-square rounded-xl bg-cover bg-center" style={{ backgroundImage: `url(${P(k)})` }} />)}</div>
+        <div className="mt-2 flex h-9 overflow-hidden rounded-xl">{['#F4EDE1', '#D9B88F', '#C98B5A', '#6E8F92', '#24414A'].map((c) => <span key={c} className="flex-1" style={{ backgroundColor: c }} />)}</div>
+        <p className="mt-2 text-xs text-soft">Sea, sand and linen</p></Panel>
     </Screen>
   );
 }
@@ -145,7 +147,7 @@ function Check() {
 export const TOPICS = {
   brief: { label: 'Set up the job', icon: FolderOpen, image: 'rooftop', short: 'The brief, the dates and where the work may run, behind one link.', text: ['Write the job once: what it’s for, where the work may run and until when.', 'Everyone opens the same link. Names, contacts and fees stay inside the job.'], tap: 'Copy Job Link' },
   people: { label: 'People and fees', icon: Users, image: 'hero', short: 'Who’s on the job, and what each person is paid.', text: ['Add each person with their part, their day rate, their usage fee and the tax the brand takes off.', 'The sum is done for you, and each person sees only their own.'], tap: 'See Achieng’s Fee' },
-  before: { label: 'Before the shoot', icon: Images, image: 'beach', short: 'Shortlist places and people, and share the mood board.', text: ['Keep the places and people you’re considering in one list, then choose.', 'The mood board is on the job’s link, and you can see who has looked at it.'], tap: 'Choose the Beach House' },
+  before: { label: 'Before the shoot', icon: Images, image: 'beach', short: 'Shortlist places and people, and share the mood board.', text: ['Keep the places and people you’re considering in one list, then choose.', 'Build the mood board together: photos, colours, notes and links, arranged how you like.', 'It’s on the job’s link, and you can see who has looked at it.'], tap: 'Choose the Beach House' },
   extras: { label: 'Music, places and art', icon: Music, image: 'music', short: 'Everything in the frame: clear, ask or replace.', text: ['Each track, place and artwork is marked clear, ask or replace.', '“Clear” needs proof, and nothing goes out to sign while something is open.'], tap: 'Add the Proof' },
   sign: { label: 'Signing', icon: FileSignature, image: 'sign', short: 'Read it in plain words, then sign on your phone.', text: ['Open the job’s link, enter your email and get a code. Then read your part: where, how long and how much.', 'It’s free to sign, and you keep a record of it.'], tap: 'the box, then Sign My Release' },
   day: { label: 'Shoot day', icon: CalendarClock, image: 'beach', short: 'Call times, the place and who to call.', text: ['The day on one screen, and in your calendar if you’d like it there.', 'Phone numbers stay hidden until someone on the job needs one.'], tap: 'Show the Number' },

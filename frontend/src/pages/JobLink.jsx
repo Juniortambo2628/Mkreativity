@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Frost, MoodGrid, PanelTitle, Phone, Pill, Row } from '../components/Parts.jsx';
+import { MoodView } from '../components/MoodPiece.jsx';
+import { Frost, PanelTitle, Phone, Pill, Row } from '../components/Parts.jsx';
 import { EXTRA_STATUS, extraKind } from '../licence';
 import { BTN } from '../ui.js';
 import { P } from '../photos.js';
@@ -43,7 +44,7 @@ export default function JobLink() {
     job.mood?.length > 0 && { id: 'mood', label: 'The mood board', content: (
       <Frost>
         <PanelTitle className="mb-3">The mood board</PanelTitle>
-        <MoodGrid items={job.mood} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
+        <MoodView items={job.mood} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
       </Frost>
     ) },
     { id: 'usage', label: 'Where it may run', content: (

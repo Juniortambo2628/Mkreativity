@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Okjt\Kit\Support\ApiResponse;
 use Okjt\Kit\Workspace\CurrentWorkspace;
 
@@ -54,8 +55,8 @@ class SearchController extends Controller
                 ->map(fn ($e) => ['id' => $e->id, 'title' => $e->name, 'kind' => $e->kind, 'status' => $e->status]),
             'option' => $this->find(ShortlistOption::query(), ['name', 'detail'], $query)
                 ->map(fn ($o) => ['id' => $o->id, 'title' => $o->name, 'kind' => $o->kind, 'status' => $o->status]),
-            'mood' => $this->find(MoodItem::query(), ['caption'], $query)
-                ->map(fn ($m) => ['id' => $m->id, 'title' => $m->caption]),
+            'mood' => $this->find(MoodItem::query(), ['caption', 'body'], $query)
+                ->map(fn ($m) => ['id' => $m->id, 'title' => $m->caption ?: Str::limit((string) $m->body, 60)]),
             'note' => $this->find(Note::query(), ['title', 'body'], $query)
                 ->map(fn ($n) => ['id' => $n->id, 'title' => $n->title]),
             'job' => $this->find($jobs, ['name'], $query)

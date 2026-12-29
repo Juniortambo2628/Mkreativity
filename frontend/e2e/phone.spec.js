@@ -73,6 +73,14 @@ test.describe('public pages', () => {
 
 test.describe('the job’s link', () => {
   test('link', async ({ page }) => { for (const path of LINK(auth())) await check(page, path); });
+
+  test('its whole mood board', async ({ page }) => {
+    await open(page, LINK(auth())[0]);
+    await page.getByRole('button', { name: 'See the Whole Board' }).click();
+    await expect(page.getByRole('dialog', { name: 'The mood board' })).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await accessibility(page), 'what axe finds').toEqual([]);
+  });
 });
 
 test.describe('someone on the job', () => {
@@ -134,6 +142,44 @@ test.describe('the job’s dashboard', () => {
       }));
       expect(over, path).toEqual({ down: 0, tables: 0 });
     }
+  });
+
+  test('the mood board moves by a drag, saves it and takes it back', async ({ page, request }, info) => {
+    test.skip(info.project.name !== 'laptop', 'a phone moves a piece from the bar');
+    const a = auth();
+    const link = async () => (await (await request.get('http://localhost:8000/api/mood', { headers: { Authorization: `Bearer ${a.owner}`, 'X-Workspace': a.slug, Accept: 'application/json' } })).json()).data.items.find((m) => m.kind === 'link');
+    const { y } = await link();
+    await signIn(page, a.owner);
+    await open(page, '/dashboard/mood');
+    const piece = page.getByRole('button', { name: /^Link:/ }).first();
+    const box = await piece.boundingBox();
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30, box.y + 130, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await link()).y).toBeGreaterThan(y + 100);
+    expect(await accessibility(page), 'with a piece picked').toEqual([]);
+    await page.keyboard.press('Control+z');
+    await expect.poll(async () => (await link()).y).toBe(y);
+  });
+
+  test('the mood board’s bar and dialogs', async ({ page }) => {
+    await signIn(page, auth().owner);
+    await open(page, '/dashboard/mood');
+    await page.getByRole('button', { name: /^Note:/ }).first().click();
+    await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Bigger', exact: true })).toBeVisible();
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.getByRole('button', { name: /^Comment/ }).click();
+    await page.waitForTimeout(500);
+    expect(await accessibility(page), 'the comments').toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Add to the Board' }).click();
+    await page.getByText('Colours', { exact: true }).last().click();
+    await page.waitForTimeout(500);
+    expect(await accessibility(page), 'adding colours').toEqual([]);
   });
 });
 
