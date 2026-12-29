@@ -59,6 +59,10 @@ export default {
         950: '#faf5e8',
       },
     },
+    // Dialogs are white with dark words on the dark pages; their gold is a deep one, to read on white.
+    dialog: {
+      colors: { accent: '#8a6526', accentStrong: '#6e4f1c', accentDark: '#5a4016', accentSoft: '#b08a4c', action: '#8a6526' },
+    },
     fonts: {
       sans: "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
       display: "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",

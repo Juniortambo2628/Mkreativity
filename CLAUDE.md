@@ -63,6 +63,11 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   on your fee. Actions are buttons on a laptop (`Actions`) and the floating
   bar on a phone (`PhoneActions`), from one list. Starting a job, your
   earnings and your plan are `DetailDialog`s.
+* Dialogs and the search window are white with dark words and icons on the
+  dark pages too (Kevin, 29 December 2026; the kit's look, 0.56), two-sided as
+  before, with no lines between the header, body, columns and footer. What a
+  page writes inside one uses the theme's names (`text-ink`, `text-body`,
+  `bg-contrast/5`), never cream, gold or white by hand.
 * Longer forms are two-sided too: `FormDialog` (`AdminParts.jsx`), a section
   at a time; the section the server turned down opens and says so. A form
   with one section stays an `AdminModal`.
