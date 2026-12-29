@@ -35,7 +35,7 @@ export function Field({ id, label, error, hint, as: Tag = 'input', className = '
     <div>
       <label htmlFor={id} className={`block ${PANEL_TITLE}`}>{label}</label>
       <Tag id={id} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined}
-        className={`mt-4 w-full rounded-2xl border border-white/20 bg-black/30 px-4 py-3 text-lg text-ink ${className}`} {...rest} />
+        className={`mt-4 w-full rounded-2xl border border-contrast/20 bg-paper/30 px-4 py-3 text-lg text-ink ${className}`} {...rest} />
       {error && <p id={`${id}-error`} className="mt-2 text-sm text-[#f6b8a8]">{error}</p>}
       {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
     </div>
@@ -57,7 +57,7 @@ export function Tick({ id, label, error, ...rest }) {
 
 export function Row({ k, v }) {
   return (
-    <div className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-white/10 py-3 text-sm last:border-0">
+    <div className="grid grid-cols-[8.5rem_1fr] gap-4 border-b border-contrast/10 py-3 text-sm last:border-0">
       <span className="text-muted">{k}</span><span className="text-ink">{v}</span>
     </div>
   );
@@ -278,7 +278,7 @@ export function MoodGrid({ items, photoUrl }) {
               )}
             </figure>
           ) : (
-            <a href={m.link} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm">
+            <a href={m.link} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 border-b border-contrast/10 py-3 text-sm">
               <span className="min-w-0 text-ink">{m.caption || new URL(m.link).hostname}</span>
               <span className="shrink-0 text-accent underline underline-offset-4">Open</span>
             </a>

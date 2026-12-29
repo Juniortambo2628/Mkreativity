@@ -119,7 +119,7 @@ body {
 .okjt-section-nav [aria-current] { box-shadow: inset 0 0 0 1.5px #1d160d; }
 
 /* Buttons: cream with dark brown words, or clear glass. On cream (the top
-   bar, a card) they turn dark brown so they still stand out. */
+   bar, a card, a dialog) they turn dark brown so they still stand out. */
 .okjt-pill-dark, .okjt-pill-light {
   background: #f3ead5;
   color: #1d160d;
@@ -134,12 +134,12 @@ body {
   color: #faf5e8;
 }
 .okjt-pill-outline:hover, .okjt-pill-glass:hover { background: rgb(255 255 255 / 0.14); }
-:is(.okjt-site-nav-solid, .glass, .glass-strong, .okjt-card) .okjt-pill {
+:is(.okjt-site-nav-solid, .glass, .glass-strong, .okjt-card, .okjt-dialog) .okjt-pill:not(.okjt-dialog .okjt-page-colors *) {
   background: #241c11;
   color: #f3d9a0;
   border-color: transparent;
 }
-:is(.okjt-site-nav-solid, .glass, .glass-strong, .okjt-card) .okjt-pill:hover { background: #3a2e1d; }
+:is(.okjt-site-nav-solid, .glass, .glass-strong, .okjt-card, .okjt-dialog) .okjt-pill:not(.okjt-dialog .okjt-page-colors *):hover { background: #3a2e1d; }
 
 /* Logos are monochrome: white on dark, dark brown on light, their own
    colours on hover. (.logo-light / .logo-dark on any logo image.) */

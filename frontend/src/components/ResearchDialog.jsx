@@ -34,7 +34,7 @@ export default function ResearchDialog({ topic, onClose }) {
               </li>
             ))}
           </ul>
-          <p className="mt-4 border-t border-white/10 pt-4 text-sm text-soft">Our own research, December 2026. It’s here to explain why Mkreativity works the way it does; it isn’t legal advice.</p>
+          <p className="mt-4 border-t border-contrast/10 pt-4 text-sm text-soft">Our own research, December 2026. It’s here to explain why Mkreativity works the way it does; it isn’t legal advice.</p>
         </div>
       ) },
     ]} />
