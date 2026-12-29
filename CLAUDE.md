@@ -285,11 +285,25 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   chooses or drops it, kept with who and when. A chosen place goes on the
   brief, and a chosen person joins the job at no fee yet (tax at the
   suggested 5%). Dropped options and their photos are deleted 90 days
-  later. The mood board (`/dashboard/mood`): photos and links, shown on the
-  job's link to anyone who has it; models, creators and crew mark it seen
-  from their job page, and anything added asks them to look again. Owners
-  and editors see who has. Photos are on the private disk (JPG, PNG or
-  WebP, up to 5 MB) (PR 19).
+  later. The mood board (`/dashboard/mood`) is shown on the job's link to
+  anyone who has it; models, creators and crew mark it seen from their job
+  page, and anything added or changed asks them to look again (moving a
+  piece doesn't). Owners and editors see who has. Photos are on the private
+  disk (JPG, PNG or WebP, up to 5 MB) (PR 19).
+* The mood board is a board to build together (Kevin, 29 December 2026):
+  photos, colour palettes, notes, links, headings and sections, dragged into
+  place, up to 200. It's 1,600 units wide and every page scales it
+  (`src/mood.js`, `app/Support/MoodLayout.php`: the same numbers in both).
+  Owners and editors arrange it, several at once: the page asks for the
+  board every four seconds, with no paid real-time service, shows who else
+  is on it and on which piece, and the latest move wins. Whatever a drag
+  does also works from the keyboard and from the bar (Arrange). Moves can be
+  undone and aren't in the version history. Viewers like and comment;
+  comments and likes are the team's, never on the job's link, and go when
+  someone's details are deleted. Photos are made smaller in the browser
+  before they're sent, which takes off where they were taken. The link and
+  the job page show it as a column to read, and "See the Whole Board" as it
+  was arranged (`components/MoodPiece.jsx`).
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

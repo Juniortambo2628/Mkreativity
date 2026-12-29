@@ -106,6 +106,8 @@ $config['switches']['plans'] = [
     'default' => (bool) env('OKJT_SWITCH_PLANS', false),
 ];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
-$config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read'];
+$config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read',
+    // On the mood board, viewers like and comment; owners and editors arrange it.
+    'api/mood/*/like', 'api/mood/*/comments', 'api/mood/comments/*'];
 
 return $config;

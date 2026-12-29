@@ -160,8 +160,13 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
     Route::post('/shortlists/{option}/use', [ShortlistController::class, 'use']);
     Route::get('/shortlists/{option}/photo', [ShortlistController::class, 'photo']);
     Route::get('/mood', [MoodController::class, 'index']);
-    Route::post('/mood', [MoodController::class, 'store'])->middleware('throttle:30,1,mood');
+    Route::post('/mood', [MoodController::class, 'store'])->middleware('throttle:60,1,mood');
+    Route::post('/mood/arrange', [MoodController::class, 'arrange'])->middleware('throttle:240,1,mood-arrange');
+    Route::delete('/mood/comments/{comment}', [MoodController::class, 'uncomment'])->whereNumber('comment');
     Route::post('/mood/{item}', [MoodController::class, 'update']);
+    Route::post('/mood/{item}/copy', [MoodController::class, 'copy'])->middleware('throttle:30,1,mood-copy');
+    Route::post('/mood/{item}/like', [MoodController::class, 'like'])->middleware('throttle:60,1,mood-like');
+    Route::post('/mood/{item}/comments', [MoodController::class, 'comment'])->middleware('throttle:30,1,mood-comment');
     Route::delete('/mood/{item}', [MoodController::class, 'destroy']);
     Route::get('/mood/{item}/photo', [MoodController::class, 'photo']);
 
