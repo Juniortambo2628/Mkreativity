@@ -304,6 +304,18 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
   before they're sent, which takes off where they were taken. The link and
   the job page show it as a column to read, and "See the Whole Board" as it
   was arranged (`components/MoodPiece.jsx`).
+* Several mood boards (Kevin, 29 December 2026): up to 12 a job, 200 pieces
+  each. A board is on the job's link or only the team's (`shared_at`);
+  putting one on the link asks people to look, and the link, the job page and
+  "who has seen it" only ever know about those. New boards start empty or from
+  an example (`MoodExamples.php`, invented, named "Example", photos cut from
+  the site's own), which is then theirs to change. Photos go on many at once,
+  from the picker, a drop (folders too) or a paste: each has its place straight
+  away, three are sent at a time, and one that fails stays to try again
+  (`useMoodPhotos.js`). Several pieces are picked with Shift or a box drawn on
+  empty board, or "Pick More" on a phone, and move together; double-click
+  writes in place. Zoom and Full Screen sit beside the board's name, not on
+  the bar: they change how you look, nothing on the board.
 * Pages waiting on the legal review show the "Not open yet" page
   (`NotReady`). Examples with invented details say "Example" on the page.
 

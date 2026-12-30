@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\MoodItem;
+use App\Billing\PlanRules;
 use App\Console\Commands\RemindRenewals;
 use App\Models\Brief;
 use App\Models\CallSheetItem;
@@ -11,24 +11,25 @@ use App\Models\FeeAccessRequest;
 use App\Models\Job;
 use App\Models\JobPerson;
 use App\Models\LicenceVersion;
+use App\Models\MoodItem;
 use App\Models\Payment;
 use App\Models\RenewalReminder;
-use App\Support\KraPin;
 use App\Models\Signature;
 use App\Models\User;
-use App\Signing\Terms;
 use App\Signing\LicenceNumber;
+use App\Signing\Terms;
 use App\Support\Ics;
 use App\Support\KenyanPhone;
+use App\Support\KraPin;
 use App\Support\WhatsAppReminder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Okjt\Kit\Notifications\NotifiesWorkspace;
 use Okjt\Kit\Support\ApiResponse;
 use Okjt\Kit\Workspace\CurrentWorkspace;
@@ -68,7 +69,7 @@ class WorkController extends Controller
             'first_name' => strtok(trim($user->name), ' ') ?: $user->name,
             'can_start' => (bool) $user->ownedAccount(),
             // Your plan (Your plan on /jobs), once plans are on.
-            'plans_on' => \App\Billing\PlanRules::on(),
+            'plans_on' => PlanRules::on(),
             'kra_pin' => $user->kra_pin,
             // Reminders on WhatsApp: whether they can be asked for, and your number once you have.
             'whatsapp' => ['ready' => app(WhatsAppReminder::class)->isReady(), 'number' => KenyanPhone::display($user->whatsapp_number)],
@@ -152,11 +153,12 @@ class WorkController extends Controller
 
     private function mood(Job $job, ?JobPerson $person): array
     {
-        $items = MoodItem::withoutGlobalScopes()->where('job_id', $job->id)->orderBy('id')->get();
+        $items = MoodController::onLink($job)->orderBy('id')->get();
         $seen = $person ? DB::table('job_mood_seen')->where('job_person_id', $person->id)->value('seen_at') : null;
         $changed = MoodController::lastChange($job);
 
         return [
+            'boards' => MoodController::boardsOnLink($job),
             'items' => $items->map(fn (MoodItem $i) => MoodController::present($i)),
             'asked' => $person && in_array($person->part, MoodController::LOOKERS, true) && $items->isNotEmpty(),
             'seen_at' => $seen,

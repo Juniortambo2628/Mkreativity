@@ -3,11 +3,15 @@ import { ArrowUpRight, Link2 } from 'lucide-react';
 import { Modal } from '@okjt/ui';
 import { RADIUS } from '../ui.js';
 import { Btn } from './Parts.jsx';
-import { HEX, TONES, WIDTH, boardHeight, hostOf, inReadingOrder, wordsOn } from '../mood';
+import { HEX, TONES, WIDTH, boardHeight, hostOf, inReadingOrder, wordsOn, isOnPaper } from '../mood';
 
 /** Sizes on a board follow its width: `--u` is one of its 1,600 units (set by Board). */
 const text = (units) => ({ fontSize: `calc(var(--u) * ${units})`, lineHeight: 1.35 });
 const pad = (units) => ({ padding: `calc(var(--u) * ${units})` });
+
+/** A card in the page's own colours. Solid, so its words read on a light section too. */
+const CARD = { background: 'color-mix(in srgb, var(--color-contrast) 9%, var(--color-paper))' };
+const DARK = '#1d160d';
 
 /** What a note or a section is drawn on; "plain" takes the page's own colours. */
 const paper = (tone) => { const c = TONES[tone]?.paper; return c ? { backgroundColor: c, color: '#1C140A' } : undefined; };
@@ -38,7 +42,7 @@ function Swatches({ colours, room }) {
 }
 
 /** How a piece looks on the board, filling the place it's given. `photo(item, className)` draws its photo. */
-export function MoodPiece({ item: m, photo }) {
+export function MoodPiece({ item: m, photo, onPaper = false }) {
   const round = 'rounded-[calc(var(--u)*18)]';
   if (m.kind === 'photo') {
     return (
@@ -48,7 +52,7 @@ export function MoodPiece({ item: m, photo }) {
       </span>
     );
   }
-  if (m.kind === 'heading') return <span className="flex h-full w-full items-center overflow-hidden text-left font-display font-light tracking-[-0.03em] text-ink" style={{ ...text(64), lineHeight: 1 }}>{m.caption}</span>;
+  if (m.kind === 'heading') return <span className="flex h-full w-full items-center overflow-hidden text-left font-display font-light tracking-[-0.03em] text-ink" style={{ ...text(64), lineHeight: 1, ...(onPaper && { color: DARK }) }}>{m.caption}</span>;
   if (m.kind === 'section') {
     return (
       <span className={`block h-full w-full border text-left ${round} ${TONES[m.tone]?.paper ? 'border-transparent' : 'border-line bg-contrast/5 text-ink'}`} style={{ ...paper(m.tone), ...pad(28) }}>
@@ -58,7 +62,7 @@ export function MoodPiece({ item: m, photo }) {
   }
   if (m.kind === 'note') {
     return (
-      <span className={`block h-full w-full overflow-hidden text-left ${round} ${TONES[m.tone]?.paper ? '' : 'border border-line bg-contrast/10 text-ink'}`} style={{ ...paper(m.tone), ...pad(24) }}>
+      <span className={`block h-full w-full overflow-hidden text-left ${round} ${TONES[m.tone]?.paper ? '' : 'border border-line text-ink'}`} style={{ ...(TONES[m.tone]?.paper ? paper(m.tone) : CARD), ...pad(24) }}>
         {m.caption && <span className="block font-semibold" style={text(26)}>{m.caption}</span>}
         <span className="block whitespace-pre-line break-words" style={text(26)}>{m.body}</span>
       </span>
@@ -66,14 +70,14 @@ export function MoodPiece({ item: m, photo }) {
   }
   if (m.kind === 'palette') {
     return (
-      <span className={`flex h-full w-full flex-col overflow-hidden border border-line bg-contrast/5 text-left text-ink ${round}`} style={{ ...pad(16), gap: 'calc(var(--u) * 12)' }}>
+      <span className={`flex h-full w-full flex-col overflow-hidden border border-line text-left text-ink ${round}`} style={{ ...CARD, ...pad(16), gap: 'calc(var(--u) * 12)' }}>
         <Swatches colours={m.colours || []} room={m.w - 32} />
         {m.caption && <span className="block truncate" style={text(23)}>{m.caption}</span>}
       </span>
     );
   }
   return (
-    <span className={`flex h-full w-full flex-col justify-between overflow-hidden border border-line bg-contrast/10 text-left text-ink ${round}`} style={pad(22)}>
+    <span className={`flex h-full w-full flex-col justify-between overflow-hidden border border-line text-left text-ink ${round}`} style={{ ...CARD, ...pad(22) }}>
       <Link2 aria-hidden="true" className="shrink-0 text-accent" style={{ width: 'calc(var(--u) * 30)', height: 'calc(var(--u) * 30)' }} />
       <span className="block min-w-0">
         {m.caption && <span className="line-clamp-2 break-words font-medium" style={text(24)}>{m.caption}</span>}
@@ -104,8 +108,8 @@ export function MoodPicture({ items, photo }) {
         {inReadingOrder(items).map((m) => (
           <li key={m.id} className="absolute" style={placeOf(m, height)}>
             {m.link
-              ? <a href={m.link} target="_blank" rel="noopener noreferrer" className="relative block h-full w-full"><MoodPiece item={m} photo={photo} /><span className="sr-only">, opens in a new tab</span>{m.kind === 'photo' && <span aria-hidden="true" className="absolute right-[calc(var(--u)*14)] top-[calc(var(--u)*14)] grid place-items-center rounded-full bg-black/70 text-white" style={{ width: 'calc(var(--u) * 44)', height: 'calc(var(--u) * 44)' }}><ArrowUpRight className="h-1/2 w-1/2" /></span>}</a>
-              : <MoodPiece item={m} photo={photo} />}
+              ? <a href={m.link} target="_blank" rel="noopener noreferrer" className="relative block h-full w-full"><MoodPiece item={m} photo={photo} onPaper={isOnPaper(m, items)} /><span className="sr-only">, opens in a new tab</span>{m.kind === 'photo' && <span aria-hidden="true" className="absolute right-[calc(var(--u)*14)] top-[calc(var(--u)*14)] grid place-items-center rounded-full bg-black/70 text-white" style={{ width: 'calc(var(--u) * 44)', height: 'calc(var(--u) * 44)' }}><ArrowUpRight className="h-1/2 w-1/2" /></span>}</a>
+              : <MoodPiece item={m} photo={photo} onPaper={isOnPaper(m, items)} />}
           </li>
         ))}
       </ul>
@@ -116,9 +120,24 @@ export function MoodPicture({ items, photo }) {
 /*
  * A job's mood board on the public look (the job's link, your job page): a
  * column to read, in the board's order, and the whole board as it was
- * arranged in a dialog. `photoUrl(item)` gives each photo's address.
+ * arranged in a dialog. `photoUrl(item)` gives each photo's address. With
+ * several boards ([{ id, name }]), each has its name and its own.
  */
-export function MoodView({ items, photoUrl }) {
+export function MoodView({ items, boards = [], photoUrl }) {
+  if (boards.length < 2) return <OneBoard items={items} photoUrl={photoUrl} />;
+  return (
+    <div className="space-y-10">
+      {boards.map((b) => (
+        <section key={b.id} aria-label={b.name}>
+          <h3 className="mb-4 font-display text-2xl font-light tracking-[-0.03em] text-ink">{b.name}</h3>
+          <OneBoard name={b.name} items={items.filter((m) => m.board === b.id)} photoUrl={photoUrl} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function OneBoard({ items, name, photoUrl }) {
   const [open, setOpen] = useState(false);
   const photo = (m, className) => <img src={photoUrl(m)} alt={m.caption ? '' : 'From the mood board'} className={className} />; // a caption is read from the piece
   return (
@@ -126,8 +145,8 @@ export function MoodView({ items, photoUrl }) {
       <ul className="grid grid-cols-2 gap-3">
         {inReadingOrder(items).map((m) => <li key={m.id} className={m.kind === 'photo' ? '' : 'col-span-2'}><Told item={m} photoUrl={photoUrl} /></li>)}
       </ul>
-      {items.length > 1 && <Btn variant="glass" className="mt-5 w-full" onClick={() => setOpen(true)}>See the Whole Board</Btn>}
-      <Modal open={open} onClose={() => setOpen(false)} maxWidth="full" title="The mood board">
+      {items.length > 1 && <Btn variant="glass" className="mt-5 w-full" onClick={() => setOpen(true)}>See the Whole Board{name && <span className="sr-only">: {name}</span>}</Btn>}
+      <Modal open={open} onClose={() => setOpen(false)} maxWidth="full" title={name || 'The mood board'}>
         <div tabIndex={0} role="group" aria-label="The whole board" className="overflow-x-auto"><div className="min-w-[56rem]"><MoodPicture items={items} photo={photo} /></div></div>
       </Modal>
     </>

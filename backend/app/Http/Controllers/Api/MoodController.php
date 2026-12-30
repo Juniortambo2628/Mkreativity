@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Job;
 use App\Models\JobPerson;
+use App\Models\MoodBoard;
 use App\Models\MoodItem;
+use App\Support\MoodExamples;
 use App\Support\MoodLayout;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,10 +23,12 @@ use Illuminate\Validation\ValidationException;
 use Okjt\Kit\Notifications\NotifiesWorkspace;
 use Okjt\Kit\Support\ApiResponse;
 use Okjt\Kit\Workspace\CurrentWorkspace;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The mood board: photos, links, notes, colour palettes, headings and
+ * The job's mood boards, up to 12, each on the job's link or kept to the
+ * team. On a board: photos, links, notes, colour palettes, headings and
  * sections, arranged by the job's owners and editors, several at once. The
  * page asks for the board every few seconds, so each sees what the others
  * move and which piece they're on. It's on the job's link for everyone it's
@@ -32,8 +38,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Comments and likes are the team's (viewers too), never on the link.
  *
- *   GET    /mood?on={item}          the board, who has seen it, who is on it (`on`: the piece you've picked)
- *   POST   /mood                    add a piece (multipart for a photo)
+ *   GET    /mood?board={id}&on={item}  the boards, one of them (the first, unless `board` says), who has seen it, who is on it
+ *                                   (`on`: the piece you've picked)
+ *   POST   /mood                    add a piece (multipart for a photo) to `board`, or the first
+ *   POST   /mood/take-off           take several off: { ids }
+ *   GET    /mood/examples           boards to start from (App\Support\MoodExamples)
+ *   POST   /mood/boards             a new board: { name, shared, example? }
+ *   POST   /mood/boards/{board}     its name, and whether it's on the job's link
+ *   DELETE /mood/boards/{board}     the board, with everything on it
  *   POST   /mood/arrange            move, resize or restack pieces: { pieces: [{ id, x, y, w, h, z }] }
  *   POST   /mood/{item}             change what a piece says
  *   POST   /mood/{item}/copy        another one like it
@@ -66,7 +78,10 @@ class MoodController extends Controller
     {
         $job = CurrentWorkspace::get();
         $user = $request->user();
-        $items = MoodItem::orderBy('id')->get();
+        $boards = MoodBoard::withCount('items')->orderBy('id')->get();
+        // One that has just been deleted by someone else: the first, not an error every few seconds.
+        $board = $boards->firstWhere('id', $request->integer('board')) ?? $boards->first();
+        $items = $board ? $board->items()->orderBy('id')->get() : collect();
         $changed = self::lastChange($job);
         $seen = DB::table('job_mood_seen')->where('job_id', $job->id)->pluck('seen_at', 'job_person_id');
         $names = DB::table('users')->whereIn('id', $items->pluck('added_by')->filter())->pluck('name', 'id');
@@ -76,6 +91,8 @@ class MoodController extends Controller
             ->get(['job_mood_comments.id', 'mood_item_id', 'user_id', 'body', 'job_mood_comments.created_at', 'users.name'])->groupBy('mood_item_id');
 
         return $this->successResponse([
+            'board' => $board?->id,
+            'boards' => $boards->map(fn (MoodBoard $b) => self::presentBoard($b) + ['count' => $b->items_count]),
             'items' => $items->map(fn (MoodItem $i) => self::present($i) + [
                 'by' => $names[$i->added_by] ?? null,
                 'likes' => ($likes[$i->id] ?? collect())->count(),
@@ -90,7 +107,7 @@ class MoodController extends Controller
                 'seen_at' => $seen[$p->id] ?? null,
                 'up_to_date' => isset($seen[$p->id]) && (! $changed || Carbon::parse($seen[$p->id])->gte($changed)),
             ]),
-            'here' => $this->here($job, $user, $request->integer('on')),
+            'here' => $this->here($job, $user, $board?->id, $request->integer('on')),
             'can_edit' => in_array($user?->role, ['owner', 'editor'], true),
         ]);
     }
@@ -98,17 +115,21 @@ class MoodController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, null);
-        if (MoodItem::count() >= self::MOST) {
-            throw ValidationException::withMessages(['kind' => 'The board holds up to '.self::MOST.' pieces. Take something off first.']);
+        $board = $this->board($request);
+        if ($board->items()->count() >= self::MOST) {
+            throw ValidationException::withMessages(['kind' => 'A board holds up to '.self::MOST.' pieces. Take something off first, or start another board.']);
         }
         $file = $request->file('photo');
         [$w, $h] = $file ? MoodLayout::photoSize($file->getRealPath()) : MoodLayout::SIZES[$data['kind']];
-        $spot = isset($data['x'], $data['y']) ? [$data['x'], $data['y']] : MoodLayout::place(MoodItem::get(['id', 'x', 'y', 'w', 'h']), $w, $h);
+        // Several photos at once are laid out before they're sent, in their own shape.
+        [$w, $h] = isset($data['w'], $data['h']) ? [$data['w'], $data['h']] : [$w, $h];
+        $spot = isset($data['x'], $data['y']) ? [$data['x'], $data['y']] : MoodLayout::place($board->items()->get(['id', 'x', 'y', 'w', 'h']), $w, $h);
 
         $item = new MoodItem(collect($data)->only(['kind', 'caption', 'link', 'body', 'colours', 'tone'])->all()
             + MoodLayout::fit(['x' => $spot[0], 'y' => $spot[1], 'w' => $w, 'h' => $h])
             // A section goes behind what's there, everything else in front.
-            + ['z' => $data['kind'] === 'section' ? (int) MoodItem::min('z') - 1 : (int) MoodItem::max('z') + 1, 'added_by' => $request->user()->id]);
+            + ['z' => $data['kind'] === 'section' ? (int) $board->items()->min('z') - 1 : (int) $board->items()->max('z') + 1, 'added_by' => $request->user()->id]);
+        $item->mood_board_id = $board->id;
         if ($file) {
             $item->fill([
                 'photo_path' => $file->storeAs('mood/'.CurrentWorkspace::id(), Str::uuid().'.'.strtolower($file->extension()), MoodItem::DISK),
@@ -118,7 +139,7 @@ class MoodController extends Controller
         $item->save();
         // A board is filled many pieces at a time: the bell says so once.
         if (Cache::add('mood-bell:'.CurrentWorkspace::id(), true, now()->addMinutes(10))) {
-            $this->notifyAdmin('MoodAdded', 'Mood board', 'Something new is on the mood board.', 'image', ['link' => '/dashboard/mood']);
+            $this->notifyAdmin('MoodAdded', 'Mood board', 'Something new is on the mood board.', 'image', ['link' => self::link($board->id)]);
         }
 
         return $this->createdResponse(self::present($item), 'On the mood board.');
@@ -156,13 +177,14 @@ class MoodController extends Controller
 
     public function copy(Request $request, MoodItem $item): JsonResponse
     {
-        if (MoodItem::count() >= self::MOST) {
-            return $this->errorResponse('The board holds up to '.self::MOST.' pieces. Take something off first.', 422);
+        $there = MoodItem::where('mood_board_id', $item->mood_board_id);
+        if ($there->count() >= self::MOST) {
+            return $this->errorResponse('A board holds up to '.self::MOST.' pieces. Take something off first, or start another board.', 422);
         }
         $copy = $item->replicate();
         $copy->fill(MoodLayout::fit(['x' => $item->x + 40, 'y' => $item->y + 40, 'w' => $item->w, 'h' => $item->h]) + ['added_by' => $request->user()->id]);
         if ($item->kind !== 'section') {
-            $copy->z = (int) MoodItem::max('z') + 1;
+            $copy->z = (int) $there->max('z') + 1;
         }
         if ($item->photo_path) {
             $copy->photo_path = 'mood/'.CurrentWorkspace::id().'/'.Str::uuid().'.'.pathinfo($item->photo_path, PATHINFO_EXTENSION);
@@ -175,12 +197,95 @@ class MoodController extends Controller
 
     public function destroy(MoodItem $item): JsonResponse
     {
+        $this->remove($item);
+
+        return $this->deletedResponse('Taken off the mood board.');
+    }
+
+    /** Several at once. Pieces someone has taken off already are passed over. */
+    public function takeOff(Request $request): JsonResponse
+    {
+        $data = $request->validate(['ids' => 'required|array|max:'.self::MOST, 'ids.*' => 'integer']);
+        MoodItem::whereIn('id', $data['ids'])->get()->each(fn (MoodItem $i) => $this->remove($i));
+
+        return $this->deletedResponse('Taken off the mood board.');
+    }
+
+    private function remove(MoodItem $item): void
+    {
         if ($item->photo_path) {
             Storage::disk(MoodItem::DISK)->delete($item->photo_path);
         }
         $item->delete();
+    }
 
-        return $this->deletedResponse('Taken off the mood board.');
+    public function examples(): JsonResponse
+    {
+        return $this->successResponse(MoodExamples::all());
+    }
+
+    public function examplePhoto(string $name): BinaryFileResponse
+    {
+        abort_unless($path = MoodExamples::photo($name), 404);
+
+        return response()->file($path, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=86400']);
+    }
+
+    public function storeBoard(Request $request): JsonResponse
+    {
+        $data = $this->boardData($request, ['example' => ['nullable', Rule::in(MoodExamples::ids())]]);
+        if (MoodBoard::count() >= MoodBoard::MOST) {
+            throw ValidationException::withMessages(['name' => 'A job can have up to '.MoodBoard::MOST.' boards. Delete one first.']);
+        }
+        $board = DB::transaction(function () use ($data, $request) {
+            $board = MoodBoard::create(['name' => $data['name'], 'shared_at' => $data['shared'] ? now() : null]);
+            if ($data['example'] ?? null) {
+                MoodExamples::put($data['example'], $board, $request->user()->id);
+            }
+
+            return $board;
+        });
+
+        return $this->createdResponse(self::presentBoard($board), 'Your new board is ready.');
+    }
+
+    public function updateBoard(Request $request, MoodBoard $board): JsonResponse
+    {
+        $data = $this->boardData($request);
+        // Put on the link now: people on the job are asked to look. Already there: they aren't asked again.
+        $board->update(['name' => $data['name'], 'shared_at' => $data['shared'] ? ($board->shared_at ?? now()) : null]);
+
+        return $this->successResponse(self::presentBoard($board), 'Saved');
+    }
+
+    public function destroyBoard(MoodBoard $board): JsonResponse
+    {
+        $photos = $board->items()->whereNotNull('photo_path')->pluck('photo_path')->all();
+        $board->delete(); // its pieces, and what was said about them, go with it
+        Storage::disk(MoodItem::DISK)->delete($photos);
+
+        return $this->deletedResponse('Board deleted.');
+    }
+
+    private function boardData(Request $request, array $more = []): array
+    {
+        return $request->validate(['name' => 'required|string|max:80', 'shared' => 'required|boolean'] + $more, ['name.required' => 'Give the board a name.']);
+    }
+
+    /** The board a piece is added to: the one named, else the job's first, made if there isn't one. */
+    private function board(Request $request): MoodBoard
+    {
+        if ($id = $request->integer('board')) {
+            return MoodBoard::find($id) ?? throw ValidationException::withMessages(['kind' => 'Someone has deleted this board.']);
+        }
+
+        // Several photos arrive at once: they share the board the first of them makes.
+        return Cache::lock('mood-first:'.CurrentWorkspace::id(), 10)->block(5, fn () => MoodBoard::starting());
+    }
+
+    private static function link(int $board, ?int $item = null): string
+    {
+        return "/dashboard/mood?section=board-$board".($item ? "&pick=$item" : '');
     }
 
     public function like(Request $request, MoodItem $item): JsonResponse
@@ -197,7 +302,7 @@ class MoodController extends Controller
     {
         $data = $request->validate(['body' => 'required|string|max:500'], ['body.required' => 'Write something first.']);
         DB::table('job_mood_comments')->insert(['job_id' => $item->job_id, 'mood_item_id' => $item->id, 'user_id' => $request->user()->id, 'body' => $data['body'], 'created_at' => now(), 'updated_at' => now()]);
-        $this->notifyAdmin('MoodComment', 'Mood board', $request->user()->name.' said something about the mood board.', 'message-circle', ['link' => '/dashboard/mood?pick='.$item->id]);
+        $this->notifyAdmin('MoodComment', 'Mood board', $request->user()->name.' said something about the mood board.', 'message-circle', ['link' => self::link($item->mood_board_id, $item->id)]);
 
         return $this->createdResponse(null, 'Said.');
     }
@@ -229,17 +334,34 @@ class MoodController extends Controller
         if (! $job || ! $job->isActive()) {
             return $this->notFoundResponse('This link doesn’t open a job.');
         }
-        $found = MoodItem::withoutGlobalScopes()->where('job_id', $job->id)->find($item);
+        $found = self::onLink($job)->find($item);
 
         return $found ? self::stream($found) : $this->notFoundResponse('That isn’t on the mood board.');
     }
 
-    /** When the board last changed: an item added or changed. (Moving or removing one doesn't ask anyone to look again.) */
+    /** The pieces on the job's link: those of the boards that are shared. */
+    public static function onLink(Job $job): Builder
+    {
+        return MoodItem::withoutGlobalScopes()->where('job_id', $job->id)->whereIn('mood_board_id', MoodBoard::shared($job)->reorder()->select('id'));
+    }
+
+    /** The boards on the job's link that have something on them. */
+    public static function boardsOnLink(Job $job): Collection
+    {
+        return MoodBoard::shared($job)->whereExists(fn ($q) => $q->from('job_mood_items')->whereColumn('mood_board_id', 'job_mood_boards.id'))->get(['id', 'name']);
+    }
+
+    /** When what's on the link last changed: a board put there, or a piece added or changed. (Moving or removing one doesn't ask anyone to look again.) */
     public static function lastChange(Job $job): ?Carbon
     {
-        $at = MoodItem::withoutGlobalScopes()->where('job_id', $job->id)->max('updated_at');
+        $at = max(self::onLink($job)->max('updated_at'), MoodBoard::shared($job)->reorder()->max('shared_at'));
 
         return $at ? Carbon::parse($at) : null;
+    }
+
+    private static function presentBoard(MoodBoard $b): array
+    {
+        return ['id' => $b->id, 'name' => $b->name, 'shared' => $b->shared_at !== null];
     }
 
     /** A piece as people on the job and the link see it: never who added it, or what the team says about it. */
@@ -247,6 +369,7 @@ class MoodController extends Controller
     {
         return [
             'id' => $i->id,
+            'board' => $i->mood_board_id,
             'kind' => $i->kind,
             'caption' => $i->caption,
             'link' => $i->link,
@@ -259,16 +382,16 @@ class MoodController extends Controller
         ];
     }
 
-    /** The others with the board open now, and the piece each has picked. Notes that you are, too. */
-    private function here(Job $job, $user, int $on): array
+    /** The others with this board open now, and the piece each has picked. Notes that you are, too. */
+    private function here(Job $job, $user, ?int $board, int $on): array
     {
         $key = fn ($id) => "mood-here:{$job->id}:{$id}";
-        Cache::put($key($user->id), $on, self::HERE_SECONDS);
+        Cache::put($key($user->id), [$board, $on], self::HERE_SECONDS);
         $others = DB::table('job_user')->join('users', 'users.id', '=', 'job_user.user_id')->where('job_id', $job->id)
             ->where('users.id', '!=', $user->id)->orderBy('users.name')->pluck('users.name', 'users.id');
 
-        return $others->map(fn ($name, $id) => ['id' => $id, 'name' => $name, 'item' => Cache::get($key($id))])
-            ->filter(fn ($p) => $p['item'] !== null)->map(fn ($p) => ['item' => $p['item'] ?: null] + $p)->values()->all();
+        return $others->map(fn ($name, $id) => ['id' => $id, 'name' => $name, 'at' => Cache::get($key($id))])
+            ->filter(fn ($p) => is_array($p['at']) && $p['at'][0] === $board)->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'item' => $p['at'][1] ?: null])->values()->all();
     }
 
     private static function stream(MoodItem $item): StreamedResponse|JsonResponse
@@ -302,6 +425,8 @@ class MoodController extends Controller
             'photo' => ($kind === 'photo' && ! $item ? 'required|' : 'prohibited|').'file|mimes:'.self::PHOTO_TYPES.'|max:'.self::PHOTO_MAX_KB,
             'x' => 'nullable|integer|min:0|max:'.MoodLayout::WIDTH,
             'y' => 'nullable|integer|min:0|max:'.MoodLayout::LONGEST,
+            'w' => 'nullable|integer|min:1|max:'.MoodLayout::WIDTH,
+            'h' => 'nullable|integer|min:1|max:5000',
         ], [
             'caption.required' => 'Give it a name.',
             'link.required' => 'It needs a link.',

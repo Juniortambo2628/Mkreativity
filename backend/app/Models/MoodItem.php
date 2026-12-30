@@ -36,4 +36,14 @@ class MoodItem extends Model
     {
         return $this->caption ?: ($this->body ? Str::limit($this->body, 60) : 'A mood board item');
     }
+
+    /** Brought back from the history after its board was deleted (or from before there were several): it goes on the first. */
+    protected static function booted(): void
+    {
+        static::creating(function (self $item) {
+            if (! $item->mood_board_id || ! MoodBoard::whereKey($item->mood_board_id)->exists()) {
+                $item->mood_board_id = MoodBoard::starting()->id;
+            }
+        });
+    }
 }
