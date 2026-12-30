@@ -162,7 +162,7 @@ export function FormDialog({ open, title, subtitle, sections, errors = {}, onClo
   const index = Math.max(0, sections.findIndex((s) => s.id === active));
   return (
     <TwoPaneDialog open title={title} subtitle={subtitle} active={sections[index].id} onSelect={setActive} onClose={onClose}
-      sections={sections.map((s) => ({ id: s.id, label: s.label, hint: wrong(s) ? 'Something to fix' : s.hint }))}
+      sections={sections.map((s) => ({ id: s.id, label: s.label, hint: s.hint, wrong: wrong(s) }))}
       footer={<SaveButton pending={pending} form={id}>{submitLabel}</SaveButton>}>
       <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="space-y-4">{sections[index].content}</form>
     </TwoPaneDialog>
