@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WIDTH, coloursIn, inReadingOrder, insideOf, mainColours, onBoard, resize, settle, tidy, wordsOn } from '../mood';
+import { WIDTH, coloursIn, filesIn, inBox, inReadingOrder, insideOf, lineUp, mainColours, onBoard, photoPlaces, photosIn, resize, resizeFrom, settle, shift, tidy, together, wordsOn } from '../mood';
 
 const piece = (id, x, y, w = 200, h = 100, kind = 'note') => ({ id, kind, x, y, w, h, z: id });
 const apart = (a, b) => a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h;
@@ -19,6 +19,49 @@ describe('the mood board', () => {
     expect(resize({ ...piece(1, 0, 0, 200, 100, 'photo') }, 400, 999)).toMatchObject({ w: 400, h: 200 });
     expect(resize(piece(1, 0, 0), 304, 148)).toMatchObject({ w: 300, h: 150 });
     expect(resize(piece(1, 1500, 0, 80), 900, 100).w).toBe(100); // never off the edge
+  });
+
+  it('resizes from any corner, and the opposite one stays where it is', () => {
+    expect(resizeFrom(piece(1, 500, 500), 'nw', -100, -50)).toEqual({ x: 400, y: 450, w: 300, h: 150 });
+    expect(resizeFrom(piece(1, 500, 500), 'ne', 100, -50)).toEqual({ x: 500, y: 450, w: 300, h: 150 });
+    expect(resizeFrom({ ...piece(1, 500, 500), kind: 'photo' }, 'sw', -200, 0)).toEqual({ x: 300, y: 500, w: 400, h: 200 });
+    const wide = resizeFrom({ ...piece(1, 500, 60), kind: 'photo' }, 'nw', -900, -900); // no further than the top
+    expect([wide.y, wide.y + wide.h, wide.x + wide.w]).toEqual([0, 160, 700]);
+  });
+
+  it('picks with a box, and moves what’s picked as one, stopping at the edge', () => {
+    const items = [piece(1, 0, 0, 900, 600, 'section'), piece(2, 100, 100), piece(3, 1200, 100)];
+    expect(inBox({ x: 50, y: 50, w: 100, h: 100 }, items)).toEqual([2]); // the section it's drawn on isn't
+    expect(inBox({ x: 0, y: 0, w: 1300, h: 700 }, items)).toEqual([1, 2, 3]);
+    expect(together([1], items).map((m) => m.id)).toEqual([1, 2]);
+    expect(shift([items[1], items[2]], 900, -900).map((m) => [m.x, m.y])).toEqual([[300, 0], [1400, 0]]);
+  });
+
+  it('lines pieces up so none covers another', () => {
+    const lined = lineUp([piece(1, 1300, 100), piece(2, 1310, 110), piece(3, 1320, 120, 400, 300)]);
+    lined.forEach((a) => { expect(a.x + a.w).toBeLessThanOrEqual(WIDTH); lined.forEach((b) => a.id !== b.id && expect(apart(a, b)).toBe(true)); });
+  });
+
+  it('gives many photos their places at once, covering nothing', () => {
+    const there = [piece(1, 0, 0, 1600, 500)];
+    const sizes = Array.from({ length: 12 }, (_, i) => ({ w: 400, h: 300 + (i % 3) * 150 }));
+    for (const at of [null, { x: 800, y: 100 }, { x: 1590, y: 900 }]) {
+      const placed = photoPlaces(sizes, there, at);
+      placed.forEach((a, i) => {
+        expect(onBoard(a)).toEqual(a);
+        [...there, ...placed].forEach((b) => a !== b && expect(apart(a, b), `photo ${i}`).toBe(true));
+      });
+    }
+    expect(photoPlaces([{ w: 100, h: 100 }], there, { x: 800, y: 250 })[0]).toMatchObject({ x: 623 }); // one goes where it's dropped
+  });
+
+  it('keeps the photos from what’s chosen, and opens folders', async () => {
+    const file = (name, type = '') => new File(['x'], name, { type });
+    expect(photosIn([file('a.jpg'), file('b.png', 'image/png'), file('c.pdf', 'application/pdf')])).toMatchObject({ photos: { length: 2 }, others: 1 });
+    const entry = (f) => ({ isFile: true, name: f.name, file: (done) => done(f) });
+    const batches = [[entry(file('a.jpg')), entry(file('.DS_Store'))], [entry(file('b.jpg'))], []];
+    const folder = { isDirectory: true, name: 'Refs', createReader: () => ({ readEntries: (done) => done(batches.shift()) }) };
+    expect((await filesIn({ items: [{ webkitGetAsEntry: () => folder }], files: [] })).map((f) => f.name)).toEqual(['a.jpg', 'b.jpg']);
   });
 
   it('reads top to bottom, then left to right', () => {

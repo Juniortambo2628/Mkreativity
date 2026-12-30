@@ -410,3 +410,5 @@ footer img[src*="okjtech-logo"] { width: 2.5rem; height: 2.5rem; }
 }
 /* A button that can't be used yet, or has done its job. */
 .okjt-pill:disabled { opacity: 0.55; cursor: default; }
+/* Part of a page on the full screen (useFullScreen): the menu, which sits above everything, steps aside. */
+[data-full-screen] #root .admin-sidebar { visibility: hidden; }

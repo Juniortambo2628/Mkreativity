@@ -44,7 +44,7 @@ export default function JobLink() {
     job.mood?.length > 0 && { id: 'mood', label: 'The mood board', content: (
       <Frost>
         <PanelTitle className="mb-3">The mood board</PanelTitle>
-        <MoodView items={job.mood} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
+        <MoodView items={job.mood} boards={job.mood_boards} photoUrl={(m) => apiUrl(`/link/${token}/mood/${m.id}?v=${m.photo_version}`)} />
       </Frost>
     ) },
     { id: 'usage', label: 'Where it may run', content: (

@@ -95,7 +95,7 @@ describe('the dashboard’s records', () => {
     { type: 'call', id: 5, title: 'Hair and make-up', at: '2027-01-14T07:30', text: 'The beach house' },
     { type: 'extra', id: 6, title: 'Pwani Breeze', kind: 'music', status: 'ask' },
     { type: 'option', id: 7, title: 'Zola Example', kind: 'talent', status: 'chosen' },
-    { type: 'mood', id: 8, title: 'Beach at dawn' },
+    { type: 'mood', id: 8, board: 3, title: 'Beach at dawn' },
     { type: 'note', id: 9, title: 'Parking' },
     { type: 'job', id: 10, title: 'Beach Towels', slug: 'beach-towels' },
   ];
@@ -108,7 +108,7 @@ describe('the dashboard’s records', () => {
       ['Call Sheet', '/dashboard/call-sheet?pick=5', '14 January 2027, 07:30, The beach house'],
       ['Extras', '/dashboard/extras?pick=6', 'Music, Ask'],
       ['Shortlists', '/dashboard/shortlists?section=talent&pick=7', 'A person, Chosen'],
-      ['Mood Board', '/dashboard/mood?pick=8', undefined],
+      ['Mood Board', '/dashboard/mood?section=board-3&pick=8', undefined],
       ['Notes', '/dashboard/notes?pick=9', undefined],
       ['Your Other Jobs', '/jobs/beach-towels', undefined],
     ]);

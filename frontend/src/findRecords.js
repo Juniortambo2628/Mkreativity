@@ -10,7 +10,7 @@ const KINDS = {
   call: { group: 'Call Sheet', icon: CalendarClock, to: (r) => `/dashboard/call-sheet?pick=${r.id}`, text: (r) => [r.at && dayTime(r.at), r.text] },
   extra: { group: 'Extras', icon: Music, to: (r) => `/dashboard/extras?pick=${r.id}`, text: (r) => [extraKind(r.kind), EXTRA_STATUS[r.status].label] },
   option: { group: 'Shortlists', icon: ListChecks, to: (r) => `/dashboard/shortlists?section=${r.kind}&pick=${r.id}`, text: (r) => [`A ${optionKind(r.kind).one}`, OPTION_STATUS[r.status].label] },
-  mood: { group: 'Mood Board', icon: Image, to: (r) => `/dashboard/mood?pick=${r.id}` },
+  mood: { group: 'Mood Board', icon: Image, to: (r) => `/dashboard/mood?section=board-${r.board}&pick=${r.id}` },
   note: { group: 'Notes', icon: NotebookPen, to: (r) => `/dashboard/notes?pick=${r.id}` },
   job: { group: 'Your Other Jobs', icon: Clapperboard, to: (r) => `/jobs/${r.slug}` },
 };

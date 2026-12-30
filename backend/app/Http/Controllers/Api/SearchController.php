@@ -56,7 +56,7 @@ class SearchController extends Controller
             'option' => $this->find(ShortlistOption::query(), ['name', 'detail'], $query)
                 ->map(fn ($o) => ['id' => $o->id, 'title' => $o->name, 'kind' => $o->kind, 'status' => $o->status]),
             'mood' => $this->find(MoodItem::query(), ['caption', 'body'], $query)
-                ->map(fn ($m) => ['id' => $m->id, 'title' => $m->caption ?: Str::limit((string) $m->body, 60)]),
+                ->map(fn ($m) => ['id' => $m->id, 'board' => $m->mood_board_id, 'title' => $m->caption ?: Str::limit((string) $m->body, 60)]),
             'note' => $this->find(Note::query(), ['title', 'body'], $query)
                 ->map(fn ($n) => ['id' => $n->id, 'title' => $n->title]),
             'job' => $this->find($jobs, ['name'], $query)

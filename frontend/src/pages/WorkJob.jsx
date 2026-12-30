@@ -219,7 +219,7 @@ function Mood({ job }) {
   return (
     <ShowcaseCard image={P('rooftop')} meta="The look of the work" title="The mood board." tag={m.asked && <Pill tone={m.up_to_date ? 'ok' : 'wait'}>{m.up_to_date ? `Seen, ${day(m.seen_at)}` : m.seen_at ? 'New since you looked' : 'Have a look'}</Pill>}>
       {job.link
-        ? <MoodView items={m.items} photoUrl={(i) => apiUrl(`/link/${job.link}/mood/${i.id}?v=${i.photo_version}`)} />
+        ? <MoodView items={m.items} boards={m.boards} photoUrl={(i) => apiUrl(`/link/${job.link}/mood/${i.id}?v=${i.photo_version}`)} />
         : <p className="text-sm text-soft">{m.items.length} on the board. Open it from the job’s dashboard.</p>}
       {m.asked && !m.up_to_date && <Btn onClick={() => seen.mutate()} disabled={seen.isPending}>I’ve seen it</Btn>}
     </ShowcaseCard>

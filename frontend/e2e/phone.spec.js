@@ -176,10 +176,44 @@ test.describe('the job’s dashboard', () => {
     expect(await accessibility(page), 'the comments').toEqual([]);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Add to the Board' }).click();
+    await page.getByRole('button', { name: 'Add a Piece' }).click();
     await page.getByText('Colours', { exact: true }).last().click();
     await page.waitForTimeout(500);
     expect(await accessibility(page), 'adding colours').toEqual([]);
+  });
+
+  test('many photos at once, a board from an example, and full screen', async ({ page }) => {
+    await signIn(page, auth().owner);
+    await open(page, '/dashboard/mood');
+    // A new board from an example, which the page opens.
+    await page.getByRole('button', { name: 'New Board', exact: true }).click();
+    await page.getByText('Example: Studio, Warm and Plain').click();
+    await expect(page.getByRole('radio', { name: /Studio, Warm and Plain/ })).toBeChecked();
+    await page.waitForTimeout(500);
+    expect(await accessibility(page), 'a new board').toEqual([]);
+    await page.getByRole('button', { name: 'Make the Board' }).click();
+    const canvas = page.getByRole('group', { name: 'The mood board' });
+    await expect(canvas.getByRole('button', { name: /^Section:.*The Set/ })).toBeVisible();
+    // On the whole screen: nothing of the page over it, and the bar still there.
+    await page.getByRole('button', { name: 'Full Screen', exact: true }).click();
+    const full = page.getByRole('region', { name: 'The mood board, full screen' });
+    await expect(full).toBeVisible();
+    const box = await full.boundingBox();
+    expect([box.x, box.width]).toEqual([0, await page.evaluate(() => window.innerWidth)]);
+    expect(await page.evaluate(() => document.elementFromPoint(8, 200).closest('[role=region]')?.getAttribute('aria-label'))).toMatch(/full screen/);
+    const pieces = await canvas.getByRole('button').count();
+    await page.getByLabel('Photos to add').setInputFiles(['beach', 'music', 'sign'].map((f) => `src/photos/${f}.webp`));
+    await expect(canvas.getByRole('button')).toHaveCount(pieces + 3, { timeout: 15_000 });
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(500);
+    expect(await accessibility(page), 'full screen').toEqual([]);
+    await page.getByRole('button', { name: 'Close Full Screen' }).click();
+    await expect(full).toBeHidden();
+    // And the board goes again.
+    await page.getByRole('button', { name: /^More/ }).last().click();
+    await page.getByText('Delete This Board').click();
+    await page.getByRole('button', { name: 'Delete the Board' }).click();
+    await expect(page.getByText('Board deleted')).toBeVisible();
   });
 });
 

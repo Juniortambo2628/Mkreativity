@@ -94,6 +94,83 @@ export function resize(piece, w, h) {
   return onBoard({ ...piece, w: wide, h: wide * shape });
 }
 
+/** A new size from any corner ("nw", "ne", "sw", "se"), dragged this far; the opposite corner stays where it is. */
+export function resizeFrom(piece, corner, dx, dy) {
+  const [west, north] = [corner.includes('w'), corner.includes('n')];
+  const [right, bottom] = [piece.x + piece.w, piece.y + piece.h];
+  // From the left, it's the same as from the right on a board seen in a mirror.
+  let to = resize({ ...piece, x: west ? WIDTH - right : piece.x }, piece.w + (west ? -dx : dx), piece.h + (north ? -dy : dy));
+  if (north && to.h > bottom) to = piece.kind === 'photo' ? { ...to, w: Math.floor((bottom * piece.w) / piece.h), h: bottom } : { ...to, h: bottom };
+  return onBoard({ w: to.w, h: to.h, x: west ? right - to.w : piece.x, y: north ? bottom - to.h : piece.y });
+}
+
+/** A heading on a light section is written in dark. (Everything else brings its own background.) */
+export function isOnPaper(m, items) {
+  if (m.kind !== 'heading') return false;
+  const [under] = items.filter((s) => s.kind === 'section' && insideOf(s, items).some((o) => o.id === m.id)).sort((a, b) => b.z - a.z);
+  return !!TONES[under?.tone]?.paper;
+}
+
+/** The room several pieces take together: { x, y, w, h }. */
+export function around(items) {
+  const [x, y] = [Math.min(...items.map((m) => m.x)), Math.min(...items.map((m) => m.y))];
+  return { x, y, w: Math.max(...items.map((m) => m.x + m.w)) - x, h: Math.max(...items.map((m) => m.y + m.h)) - y };
+}
+const meet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** The pieces a box drawn on the board picks: any it touches, and a section only when it's all inside. */
+export const inBox = (box, items) => items.filter((m) => (m.kind === 'section'
+  ? m.x >= box.x && m.y >= box.y && m.x + m.w <= box.x + box.w && m.y + m.h <= box.y + box.h : meet(box, m))).map((m) => m.id);
+
+/** The picked pieces and, with each picked section, what's on it: what moves together. */
+export function together(ids, items) {
+  const all = new Set(ids);
+  for (const s of items) if (s.kind === 'section' && all.has(s.id)) insideOf(s, items).forEach((m) => all.add(m.id));
+  return items.filter((m) => all.has(m.id));
+}
+
+/** Pieces moved as one, stopping together at the board's edge. */
+export function shift(items, dx, dy) {
+  const all = around(items);
+  const [x, y] = [clamp(dx, -all.x, WIDTH - all.x - all.w), Math.max(dy, -all.y)];
+  return items.map((m) => ({ ...m, ...onBoard({ ...m, x: m.x + x, y: m.y + y }) }));
+}
+
+/** The picked pieces lined up in columns, where they are. */
+export function lineUp(items) {
+  const { x, y, w } = around(items);
+  const width = Math.min(WIDTH, Math.max(w, items.length > 1 ? 780 : 380));
+  return columns(items, Math.min(x, WIDTH - width), y, width).placed;
+}
+
+/**
+ * Where new photos go: in columns, each in its own shape, around the point
+ * they were dropped on, or under everything when there's no point or no room.
+ * `sizes`: [{ w, h }] as the photos are.
+ */
+export function photoPlaces(sizes, items, at = null) {
+  const wide = 355;
+  const count = Math.min(4, sizes.length);
+  const block = count * wide + (count - 1) * 20;
+  const lay = (left, top) => {
+    const ends = Array(count).fill(top);
+    return sizes.map(({ w, h }) => {
+      const col = ends.indexOf(Math.min(...ends));
+      const tall = clamp(Math.round((wide * h) / w) || 450, 120, 900);
+      const place = { x: Math.round(left + col * (wide + 20)), y: Math.round(ends[col]), w: wide, h: tall };
+      ends[col] += tall + 20;
+      return place;
+    });
+  };
+  if (at) {
+    const tall = sizes.length === 1 ? lay(0, 0)[0].h : 0;
+    const there = lay(clamp(at.x - block / 2, 0, WIDTH - block), Math.max(0, at.y - tall / 2));
+    // One goes just where it's dropped; several only where they cover nothing (a section is made to be covered).
+    if (sizes.length === 1 || !there.some((p) => items.some((m) => m.kind !== 'section' && meet(p, m)))) return there;
+  }
+  return lay(20, items.length ? Math.max(...items.map((m) => m.y + m.h)) + 20 : 20);
+}
+
 /** Pieces in columns, the shortest column first. Returns where each goes and where they end. */
 function columns(items, left, top, width, gap = 20) {
   const count = Math.max(1, Math.round((width + gap) / 400));
@@ -203,6 +280,39 @@ export async function readyPhoto(file) {
     const blob = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', 0.86); });
     return blob ? new File([blob], `${file.name.replace(/\.\w+$/, '') || 'photo'}.jpg`, { type: 'image/jpeg' }) : file;
   } catch { return file; }
+}
+
+/** A photo's own size, without drawing it. */
+export const sizeOf = (file) => new Promise((done) => {
+  const picture = new window.Image();
+  const url = URL.createObjectURL(file);
+  const end = (size) => { URL.revokeObjectURL(url); done(size); };
+  picture.onload = () => end({ w: picture.naturalWidth || 4, h: picture.naturalHeight || 5 });
+  picture.onerror = () => end(null);
+  picture.src = url;
+});
+
+const isPhoto = (f) => /^image\/(jpeg|png|webp)$/.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name);
+/** The photos among some files, and how many of the others there were. */
+export const photosIn = (files) => { const photos = [...files].filter(isPhoto); return { photos, others: files.length - photos.length }; };
+
+/** Everything dropped, folders opened up. Read before the drop is over: the browser empties it after. */
+export async function filesIn(dropped) {
+  const entries = [...(dropped.items || [])].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+  const loose = [...dropped.files];
+  if (!entries.some((e) => e.isDirectory)) return loose;
+  const open = async (entry) => {
+    if (entry.isFile) return [await new Promise((done, not) => { entry.file(done, not); })];
+    const reader = entry.createReader();
+    const found = [];
+    for (;;) { // a folder is read a hundred at a time
+      const some = await new Promise((done, not) => { reader.readEntries(done, not); });
+      if (!some.length) break;
+      found.push(...some);
+    }
+    return (await Promise.all(found.filter((e) => !e.name.startsWith('.')).map(open))).flat();
+  };
+  return (await Promise.all(entries.map(open))).flat();
 }
 
 /** The start offered on an empty board. */

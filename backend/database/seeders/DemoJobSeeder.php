@@ -5,11 +5,13 @@ namespace Database\Seeders;
 use App\Models\Brief;
 use App\Models\CallSheetItem;
 use App\Models\Extra;
-use App\Models\MoodItem;
-use App\Models\ShortlistOption;
 use App\Models\Job;
 use App\Models\JobPerson;
+use App\Models\MoodBoard;
+use App\Models\MoodItem;
+use App\Models\ShortlistOption;
 use App\Models\User;
+use App\Support\MoodExamples;
 use Illuminate\Database\Seeder;
 use Okjt\Kit\Workspace\CurrentWorkspace;
 
@@ -88,6 +90,7 @@ class DemoJobSeeder extends Seeder
                 ShortlistOption::create(['kind' => 'location', 'name' => 'A rooftop in Westlands', 'detail' => 'Example: city views, but no sea', 'added_by' => $owner->id]);
             }
             if (MoodItem::count() === 0) {
+                $look = MoodBoard::create(['name' => MoodBoard::FIRST, 'shared_at' => now()]);
                 foreach ([
                     ['kind' => 'section', 'caption' => 'Example: the look', 'tone' => 'plain', 'x' => 20, 'y' => 20, 'w' => 1560, 'h' => 620, 'z' => 0],
                     ['kind' => 'palette', 'caption' => 'Sea, sand and linen', 'colours' => [['hex' => '#F4EDE1', 'name' => 'Linen'], ['hex' => '#D9B88F', 'name' => 'Sand'], ['hex' => '#C98B5A', 'name' => 'Golden hour'], ['hex' => '#6E8F92', 'name' => 'Low tide'], ['hex' => '#24414A', 'name' => 'Deep water']], 'x' => 60, 'y' => 140, 'w' => 700, 'h' => 260, 'z' => 1],
@@ -95,7 +98,12 @@ class DemoJobSeeder extends Seeder
                     ['kind' => 'link', 'caption' => 'Linen by the sea at golden hour', 'link' => 'https://example.com/mood/coastal-linen', 'x' => 1200, 'y' => 140, 'w' => 340, 'h' => 180, 'z' => 3],
                     ['kind' => 'heading', 'caption' => 'Bare feet, no props', 'x' => 60, 'y' => 460, 'w' => 760, 'h' => 120, 'z' => 4],
                 ] as $piece) {
-                    MoodItem::create($piece + ['added_by' => $owner->id]);
+                    $look->items()->create($piece + ['added_by' => $owner->id]);
+                }
+                // Two more, kept to the team: one of the ready-made examples each.
+                foreach (['sea', 'city'] as $example) {
+                    $name = collect(MoodExamples::all())->firstWhere('id', $example)['name'];
+                    MoodExamples::put($example, MoodBoard::create(['name' => "Example: $name"]), $owner->id);
                 }
             }
 
