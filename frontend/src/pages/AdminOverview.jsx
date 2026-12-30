@@ -30,6 +30,7 @@ export default function AdminOverview() {
         actions={<>
           <PillLink to="/privacy/requests" variant="glass" size="lg">Requests to delete</PillLink>
           <PillLink to="/admin/plans" variant="glass" size="lg">Plans</PillLink>
+          <PillLink to="/admin/health" variant="glass" size="lg">System health</PillLink>
           <PillLink to="/jobs" variant="glass" size="lg">Your work</PillLink>
         </>}
         stats={o && [

@@ -230,6 +230,17 @@ Tailwind 4 on `@okjt/*`. Deployed by deploy-kit to the Hestia VPS (SETUP.md).
 * At a glance (`/admin`, superadmins): jobs, licences, renewals due,
   requests to delete and their due dates, reports and texts. Counts, job
   names and dates only (PR 14).
+* Backups, health and browser errors (Kevin, 30 December 2026), all on our own
+  server. Every night at 03:30 Kenyan time, after the clean-up, the whole
+  database goes into a zip in `storage/app/backups` that only the app's own
+  account may read; the newest 14 are kept, so what is deleted at someone's
+  request is gone from them within 14 days. Restoring one brings back what was
+  deleted since: do the finished requests at `/privacy/requests` again. Uploaded
+  files are not in it. `/admin/health` (superadmins) says whether it was made.
+  Errors in someone's browser go to a log for 7 days: the error, the page's
+  path and the browser, never a name or an email, and nothing from a page whose
+  address is a key (`src/errorReports.js`, and `client_errors.skip_paths`): a
+  new page of that kind goes in both.
 * Reminders to sign: on Signing, owners and editors email the job's link
   to everyone on the current version still to sign, at most once a day
   each; each reminder is recorded and shown (PR 15).

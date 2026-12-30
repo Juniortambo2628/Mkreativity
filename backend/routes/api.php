@@ -24,8 +24,10 @@ use App\Http\Controllers\Api\SigningController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\WorkController;
 use Illuminate\Support\Facades\Route;
+use Okjt\Kit\Http\Controllers\ClientErrorController;
 use Okjt\Kit\Http\Controllers\ConsoleController;
 use Okjt\Kit\Http\Controllers\EmailVerificationController;
+use Okjt\Kit\Http\Controllers\HealthController;
 use Okjt\Kit\Http\Controllers\LoginCodeController;
 use Okjt\Kit\Http\Controllers\NotificationController;
 use Okjt\Kit\Http\Controllers\PrivacyController;
@@ -61,6 +63,9 @@ Route::post('/licences/{number}/reports', [LicenceCheckController::class, 'repor
 
 // Anyone may ask for their details to be deleted (the kit's privacy module).
 Route::post('/erasure-requests', [PrivacyController::class, 'request'])->middleware('throttle:5,60,erasure');
+
+// Errors in someone's browser (frontend/src/errorReports.js), to a log kept 7 days.
+Route::post('/client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:30,1,client-errors');
 // Signing from it: a code by email, their part, then the signature and its proof record.
 Route::post('/link/{token}/sign/code', [SigningController::class, 'code'])->middleware('throttle:6,1,signing-code');
 Route::post('/link/{token}/sign/open', [SigningController::class, 'show'])->middleware('throttle:20,1,signing-open');
@@ -190,6 +195,9 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
 
     // Mkreativity at a glance, for the people who run it.
     Route::get('/admin/overview', AdminOverviewController::class)->middleware(EnsureSuperadmin::class);
+
+    // Whether Mkreativity is well: database, email, scheduler, last night's backup.
+    Route::get('/admin/health', HealthController::class)->middleware(EnsureSuperadmin::class);
 
     // Plans given by hand, until Kevin decides how they are paid for.
     Route::prefix('admin/plans')->middleware(EnsureSuperadmin::class)->group(function () {
