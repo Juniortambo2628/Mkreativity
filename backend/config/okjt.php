@@ -50,7 +50,9 @@ $config['workspace']['open_routes'] = [
     'api/link/*',
     'api/licences/*',
     'api/erasure-requests',
+    'api/client-errors',
     'api/admin/overview',
+    'api/admin/health',
     'api/admin/privacy',
     'api/admin/privacy/*',
     'api/admin/plans',
@@ -105,6 +107,17 @@ $config['switches']['plans'] = [
     'description' => 'Each account works within its plan (jobs a month, people on a job, seats and viewers), and Pro and Studio links carry their own logo.',
     'default' => (bool) env('OKJT_SWITCH_PLANS', false),
 ];
+// The nightly backup (routes/console.php), in storage/app/backups: a file only
+// the app's own account may read, because everyone's details are in it.
+$config['backups']['file_mode'] = 0600;
+// The health page (/admin/health): whether the scheduler runs, and whether last
+// night's backup was made (26 hours: a day, and some room).
+$config['health']['scheduler'] = true;
+$config['health']['backup_hours'] = 26;
+// Browser errors (storage/logs/client-errors.log, 7 days). Nothing is kept from
+// pages whose address is itself a key: a job's link, and the emailed links.
+// The same pages are named in frontend/src/errorReports.js.
+$config['client_errors']['skip_paths'] = ['j/', 'verify-email', 'accept-invite'];
 $config['roles']['all'] = ['owner', 'editor', 'viewer'];
 $config['roles']['viewer_writes'] = ['api/fee-access', 'api/logout', 'api/collaboration/heartbeat', 'api/2fa/*', 'api/notifications/mark-read',
     // On the mood board, viewers like and comment; owners and editors arrange it.
