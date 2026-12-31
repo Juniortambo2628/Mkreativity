@@ -412,3 +412,10 @@ footer img[src*="okjtech-logo"] { width: 2.5rem; height: 2.5rem; }
 .okjt-pill:disabled { opacity: 0.55; cursor: default; }
 /* Part of a page on the full screen (useFullScreen): the menu, which sits above everything, steps aside. */
 [data-full-screen] #root .admin-sidebar { visibility: hidden; }
+/* Touch screens: every field you type in is at least 16px. Safari on an iPhone zooms in on a
+   smaller one when it's tapped and never zooms back out, so the next pages scroll sideways.
+   Fields already larger keep their size; people can still pinch to zoom. */
+@media (pointer: coarse) {
+  :root { --field-text: 16px; }
+  :is(input, select, textarea):not([type='checkbox'], [type='radio'], [class*='text-lg'], [class*='text-xl'], [class*='text-2xl']) { font-size: 16px; }
+}

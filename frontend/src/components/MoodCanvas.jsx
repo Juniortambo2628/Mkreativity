@@ -328,7 +328,7 @@ function Writer({ writing, height, onDone, onCancel }) {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || m.kind !== 'note')) { e.preventDefault(); done(true); }
       }}
       className="absolute resize-none select-text rounded-[calc(var(--u)*18)] bg-white text-black outline-2 outline-accent placeholder:text-neutral-500"
-      style={{ ...placeOf({ ...m, h: m.kind === 'section' ? TITLE + 20 : m.h }, height), zIndex: 300003, padding: 'calc(var(--u) * 24)', fontSize: `max(13px, calc(var(--u) * ${size}))`, lineHeight: 1.35 }}
+      style={{ ...placeOf({ ...m, h: m.kind === 'section' ? TITLE + 20 : m.h }, height), zIndex: 300003, padding: 'calc(var(--u) * 24)', fontSize: `max(var(--field-text, 13px), calc(var(--u) * ${size}))`, lineHeight: 1.35 }}
     />
   );
 }

@@ -6,7 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
 /**
  * Every page on a phone: it loads without errors, nothing scrolls sideways,
  * no heading breaks inside a word, and axe finds nothing against WCAG A and
- * AA (names, labels, contrast, zoom). Still mode (?shot=1), so motion
+ * AA (names, labels, contrast, zoom), and no field is small enough for an
+ * iPhone to zoom in on it. Still mode (?shot=1), so motion
  * doesn't move things mid-check.
  */
 const auth = () => JSON.parse(readFileSync(resolve(import.meta.dirname, '.auth.json'), 'utf8'));
@@ -52,6 +53,11 @@ const brokenWords = (page) => page.evaluate(() => {
 
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
+/** Fields under 16px, on a touch screen: Safari on an iPhone zooms in when one is tapped and stays there, so the page scrolls sideways. */
+const zoomingFields = (page) => page.evaluate(() => (!matchMedia('(pointer: coarse)').matches ? [] : [...document.querySelectorAll('input, select, textarea')]
+  .filter((f) => !['checkbox', 'radio', 'range', 'color', 'file', 'hidden', 'button', 'submit'].includes(f.type) && parseFloat(getComputedStyle(f).fontSize) < 16)
+  .map((f) => `${f.getAttribute('aria-label') || f.name || f.id || f.type}: ${getComputedStyle(f).fontSize}`)));
+
 /** What axe finds against WCAG A and AA: names for screen readers, labels, contrast, zoom, structure. */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 async function accessibility(page) {
@@ -63,6 +69,7 @@ async function check(page, path) {
   const errors = await open(page, path);
   expect(errors, 'page errors').toEqual([]);
   expect(await sideways(page), 'scrolls sideways (px)').toBeLessThanOrEqual(1);
+  expect(await zoomingFields(page), 'fields an iPhone zooms in on').toEqual([]);
   expect(await brokenWords(page), 'headings broken inside a word').toEqual([]);
   expect(await accessibility(page), 'what axe finds').toEqual([]);
 }
